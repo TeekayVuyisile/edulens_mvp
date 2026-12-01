@@ -310,6 +310,22 @@ describe('choosing who to write to', () => {
     expect((await as(mother).get(`/learners/${amahle.learner_id}/guardians`)).status).toBe(403);
   });
 
+  it('finds learners staff can write about: a teacher’s classes, or the whole school for admins', async () => {
+    const grade2 = (await pool.query("SELECT * FROM classes WHERE class_name = 'Grade 2A'")).rows[0];
+    await createLearner({ klass: grade2, first_name: 'Thabo' });
+    await createLearner({ school_id: school, first_name: 'Amahlephi', academic_status: 'inactive' });
+
+    const forTeacher = await as(teacher).get('/learners');
+    expect(forTeacher.body.data.learners).toEqual([
+      { learner_id: amahle.learner_id, first_name: 'Amahle', last_name: 'Dlamini', class_name: 'Grade 1A', guardian_count: 2 },
+    ]);
+
+    const forAdmin = await as(admin).get('/learners?search=th');
+    expect(forAdmin.body.data.learners.map((l) => l.first_name)).toEqual(['Thabo']);
+    expect((await as(admin).get('/learners?search=amahle')).body.data.learners).toHaveLength(1); // not the one who left
+    expect((await as(mother).get('/learners')).status).toBe(403);
+  });
+
   it('is closed to the super admin', async () => {
     const superAdmin = await createUser({ role: 'super_admin' });
     expect((await as(superAdmin).get('/conversations')).status).toBe(403);

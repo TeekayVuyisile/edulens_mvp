@@ -41,11 +41,22 @@ const WorksheetDetail = lazy(() => import('./pages/teacher/WorksheetDetail'));
 
 const ChildProgress = lazy(() => import('./pages/parent/ChildProgress'));
 
+const Messages = lazy(() => import('./pages/messages/Messages'));
+const Conversation = lazy(() => import('./pages/messages/Conversation'));
+const Announcement = lazy(() => import('./pages/messages/Announcement'));
+
 const page = (Component) => (
   <Suspense fallback={<FullPageLoader label="Loading page…" />}>
     <Component />
   </Suspense>
 );
+
+// Messages live under each role's own section (/parent/messages, /teacher/messages…).
+const messageRoutes = [
+  <Route key="messages" path="messages" element={page(Messages)} />,
+  <Route key="conversation" path="messages/:conversationId" element={page(Conversation)} />,
+  <Route key="announcement" path="announcements/:announcementId" element={page(Announcement)} />,
+];
 
 /** The route table; exported so tests can mount it inside a MemoryRouter. */
 export const AppRoutes = () => (
@@ -79,10 +90,12 @@ export const AppRoutes = () => (
           <Route path="learners/:learnerId" element={page(LearnerDetail)} />
           <Route path="reports" element={page(Reports)} />
           <Route path="year-end" element={page(YearEnd)} />
+          {messageRoutes}
         </Route>
 
         <Route path="parent" element={<ProtectedRoute allowedRoles={['parent']} />}>
           <Route path="children/:learnerId" element={page(ChildProgress)} />
+          {messageRoutes}
         </Route>
 
         <Route path="teacher" element={<ProtectedRoute allowedRoles={['teacher']} />}>
@@ -96,6 +109,7 @@ export const AppRoutes = () => (
           <Route path="worksheets" element={page(Worksheets)} />
           <Route path="worksheets/new" element={page(WorksheetCreate)} />
           <Route path="worksheets/:worksheetId" element={page(WorksheetDetail)} />
+          {messageRoutes}
         </Route>
       </Route>
     </Route>

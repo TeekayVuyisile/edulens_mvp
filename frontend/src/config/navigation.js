@@ -7,6 +7,7 @@ import {
   LuFileText,
   LuHeart,
   LuLayoutDashboard,
+  LuMessagesSquare,
   LuSchool,
   LuUsers,
   LuUserRoundCog,
@@ -20,8 +21,9 @@ export const ROLE_LABELS = {
 };
 
 /**
- * Sidebar sections per role. Each item: { to, label, icon, end? }.
- * `end` makes the link active only on an exact path match.
+ * Sidebar sections per role. Each item: { to, label, icon, end?, badge? }.
+ * `end` makes the link active only on an exact path match; `badge: 'messages'`
+ * shows the number of unread conversations and announcements.
  */
 export const NAVIGATION = {
   super_admin: [
@@ -47,8 +49,20 @@ export const NAVIGATION = {
         { to: '/school-admin/year-end', label: 'Year end', icon: LuCalendarCheck },
       ],
     },
+    {
+      heading: 'Parents',
+      items: [{ to: '/school-admin/messages', label: 'Messages', icon: LuMessagesSquare, badge: 'messages' }],
+    },
   ],
-  parent: [{ heading: 'Overview', items: [{ to: '/dashboard', label: 'My children', icon: LuHeart }] }],
+  parent: [
+    {
+      heading: 'Overview',
+      items: [
+        { to: '/dashboard', label: 'My children', icon: LuHeart },
+        { to: '/parent/messages', label: 'Messages', icon: LuMessagesSquare, badge: 'messages' },
+      ],
+    },
+  ],
   teacher: [
     { heading: 'Overview', items: [{ to: '/dashboard', label: 'Dashboard', icon: LuLayoutDashboard }] },
     {
@@ -57,6 +71,7 @@ export const NAVIGATION = {
         { to: '/teacher/classes', label: 'My classes', icon: LuSchool },
         { to: '/teacher/assessments', label: 'Assessments', icon: LuClipboardList },
         { to: '/teacher/worksheets', label: 'Worksheets', icon: LuFileText },
+        { to: '/teacher/messages', label: 'Messages', icon: LuMessagesSquare, badge: 'messages' },
       ],
     },
   ],

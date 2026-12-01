@@ -12,6 +12,20 @@ export const toDate = (value) => {
 export const formatDate = (value) =>
   value ? toDate(value).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
+/** 14:05 */
+export const formatTime = (value) =>
+  value ? new Date(value).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '';
+
+/** "Today", "Yesterday" or 12 Oct 2026, for grouping messages by day. */
+export const formatDay = (value, now = new Date()) => {
+  const date = new Date(value);
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(date)) / 86400000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return formatDate(value);
+};
+
 /** Whole years old today for a 'YYYY-MM-DD' birthday. */
 export const ageFrom = (dateOfBirth, today = new Date()) => {
   if (!dateOfBirth) return null;

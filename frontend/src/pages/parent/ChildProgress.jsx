@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
-import { useParams } from 'react-router-dom';
-import { LuChartColumn, LuHeart, LuMail, LuMessageSquareQuote, LuPhone } from 'react-icons/lu';
+import { useNavigate, useParams } from 'react-router-dom';
+import { LuChartColumn, LuHeart, LuMail, LuMessageCircle, LuMessageSquareQuote, LuPhone } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
-import { CAPS_LEVELS, formatDate, fullName, gradeLabel, TERMS } from '../../lib/format';
+import { CAPS_LEVELS, formatDate, fullName, gradeLabel, isCurrentLearner, TERMS } from '../../lib/format';
+import { messagesPath } from '../../lib/messaging';
+import NewMessageModal from '../../components/messages/NewMessageModal';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterTabs from '../../components/ui/FilterTabs';
@@ -16,6 +18,8 @@ const ChildProgress = () => {
   const { data, loading, error, reload } = useApi(`/api/parent/children/${learnerId}`);
   useDocumentTitle(data ? fullName(data.child) : 'My child');
   const [term, setTerm] = useState('all');
+  const [messaging, setMessaging] = useState(false);
+  const navigate = useNavigate();
 
   if (loading && !data) return <FullPageLoader label="Loading…" />;
   if (error && !data) {
@@ -40,6 +44,13 @@ const ChildProgress = () => {
           child.class_name
             ? `${child.class_name} · ${gradeLabel(child.grade_level)} · ${child.academic_year}${child.teacher_first_name ? ` · Class teacher: ${child.teacher_first_name} ${child.teacher_last_name}` : ''}`
             : 'Not in a class yet'
+        }
+        actions={
+          isCurrentLearner(child) && (
+            <Button onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
+              <LuMessageCircle aria-hidden="true" /> Message the teacher
+            </Button>
+          )
         }
       />
 
@@ -171,6 +182,14 @@ const ChildProgress = () => {
           </section>
         </div>
       </div>
+
+      {messaging && (
+        <NewMessageModal
+          learner={child}
+          onClose={() => setMessaging(false)}
+          onSent={(conversation) => navigate(messagesPath('parent', conversation.conversation_id))}
+        />
+      )}
     </>
   );
 };

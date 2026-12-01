@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuArrowRightLeft, LuLogOut, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
+import { LuArrowRightLeft, LuLogOut, LuMessageCircle, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
@@ -22,6 +22,8 @@ import LearnerFormModal from '../../components/learners/LearnerFormModal';
 import MoveLearnerModal from './components/MoveLearnerModal';
 import LearnerStatusDialogs from './components/LearnerStatusDialogs';
 import ParentAccessPanel from './components/ParentAccessPanel';
+import NewMessageModal from '../../components/messages/NewMessageModal';
+import { messagesPath } from '../../lib/messaging';
 
 const LearnerDetail = () => {
   const { learnerId } = useParams();
@@ -83,6 +85,11 @@ const LearnerDetail = () => {
               <LuPencil aria-hidden="true" /> Edit
             </Button>
             {current && (
+              <Button variant="light" onClick={() => setDialog({ type: 'message' })} className="d-inline-flex align-items-center gap-2">
+                <LuMessageCircle aria-hidden="true" /> Message parent
+              </Button>
+            )}
+            {current && (
               <Button onClick={() => setDialog({ type: 'move' })} className="d-inline-flex align-items-center gap-2">
                 <LuArrowRightLeft aria-hidden="true" /> {learner.current_class_id ? 'Move class' : 'Place in a class'}
               </Button>
@@ -114,6 +121,13 @@ const LearnerDetail = () => {
         </div>
       </div>
 
+      {dialog?.type === 'message' && (
+        <NewMessageModal
+          learner={learner}
+          onClose={close}
+          onSent={(conversation) => navigate(messagesPath('school_admin', conversation.conversation_id))}
+        />
+      )}
       {dialog?.type === 'edit' && (
         <LearnerFormModal learner={learner} onClose={close} onSaved={(_, message) => afterChange(message)} />
       )}

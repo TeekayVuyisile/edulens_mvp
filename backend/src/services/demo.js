@@ -20,7 +20,7 @@ export const DEMO_ACCOUNTS = [
     first_name: 'Thandi',
     last_name: 'Nkosi',
     role: 'teacher',
-    description: 'Marks entry, marksheets and AI worksheets',
+    description: 'Marks entry, AI worksheets and parent messages',
   },
   {
     key: 'teacher2',
@@ -37,7 +37,7 @@ export const DEMO_ACCOUNTS = [
     first_name: 'Zanele',
     last_name: 'Dlamini',
     role: 'parent',
-    description: 'Two children’s marks and teacher comments',
+    description: 'Two children’s marks and messages with the teacher',
   },
 ];
 
