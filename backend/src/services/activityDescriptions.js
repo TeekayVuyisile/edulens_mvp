@@ -60,6 +60,10 @@ const PATTERNS = [
   ['POST', '/api/teacher/worksheets/library', 'Saved a worksheet to the library'],
   ['PUT', `/api/teacher/worksheets/library/${ID}`, 'Edited a worksheet'],
   ['DELETE', `/api/teacher/worksheets/library/${ID}`, 'Deleted a worksheet'],
+
+  ['POST', '/api/messages/conversations', 'Started a conversation'],
+  ['POST', `/api/messages/conversations/${ID}/messages`, 'Sent a message'],
+  ['POST', '/api/messages/announcements', 'Sent an announcement'],
 ].map(([method, path, label]) => ({ method, regex: new RegExp(`^${path}$`), label }));
 
 const VERBS = { POST: 'Created', PUT: 'Updated', PATCH: 'Updated', DELETE: 'Deleted' };

@@ -27,6 +27,28 @@ describe('demo seed', () => {
     expect(counts.marks).toBeGreaterThan(100);
   });
 
+  it('fills in genders that match names, home languages, and a conversation for the demo teacher and parent', async () => {
+    await seedDemo();
+
+    const { rows: learners } = await pool.query(
+      "SELECT first_name, gender, home_language FROM learners WHERE first_name IN ('Amahle', 'Bongani', 'Lwazi')"
+    );
+    expect(Object.fromEntries(learners.map((l) => [l.first_name, l.gender]))).toEqual({
+      Amahle: 'Female', Bongani: 'Male', Lwazi: 'Male',
+    });
+    expect(learners.every((l) => l.home_language)).toBe(true);
+
+    const login = async (email) =>
+      (await request(app).post('/api/auth/login').send({ email, password: DEMO_PASSWORD })).body.data.token;
+    const teacher = await login('demo.teacher@example.com');
+    const parent = await login('demo.parent@example.com');
+    const unread = async (token) =>
+      (await request(app).get('/api/messages/unread').set('Authorization', `Bearer ${token}`)).body.data;
+
+    expect(await unread(teacher)).toEqual({ conversations: 1, announcements: 0, notifications: 1 });
+    expect(await unread(parent)).toEqual({ conversations: 0, announcements: 1, notifications: 1 });
+  });
+
   it('can start over with --reset, even after visitors made changes', async () => {
     await seedDemo();
     await pool.query(

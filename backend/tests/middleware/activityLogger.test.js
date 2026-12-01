@@ -55,6 +55,23 @@ describe('buildLogEntry', () => {
 
     expect(entry.action_details.body).toBeNull();
   });
+
+  it('records that a message was sent, never what it said', () => {
+    const entry = buildLogEntry(
+      fakeReq('POST', '/api/messages/conversations/c1/messages', { body: 'Amahle was unwell today' }),
+      { statusCode: 201 },
+      4
+    );
+
+    expect(entry.action_type).toBe('POST /api/messages/conversations/c1/messages');
+    expect(entry.action_details.body).toBeNull();
+  });
+
+  it('skips marking things as read', () => {
+    for (const path of ['/api/messages/conversations/c1/read', '/api/messages/announcements/a1/read', '/api/notifications/read-all', '/api/notifications/n1/read']) {
+      expect(buildLogEntry(fakeReq('POST', path, {}), { statusCode: 200 }, 2)).toBeNull();
+    }
+  });
 });
 
 describe('error responses', () => {
