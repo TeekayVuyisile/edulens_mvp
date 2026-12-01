@@ -6,6 +6,7 @@ import Learner, { CURRENT_STATUSES } from '../models/Learner.js';
 import { withTransaction } from '../db/transaction.js';
 import { onDuplicate } from '../utils/httpError.js';
 import { ageOn, MAX_LEARNER_AGE, MIN_LEARNER_AGE, normaliseGender } from './learnerRules.js';
+import { normaliseLanguage } from './languages.js';
 
 // Reads a class register exported from a spreadsheet, checks every row and
 // says exactly what is wrong with each one, so the admin can fix the file
@@ -19,6 +20,7 @@ const COLUMN_ALIASES = {
   last_name: ['last_name', 'lastname', 'surname', 'learner_surname', 'learner_last_name', 'family_name'],
   date_of_birth: ['date_of_birth', 'dob', 'birth_date', 'birthdate', 'birthday'],
   gender: ['gender', 'sex'],
+  home_language: ['home_language', 'language', 'home_lang', 'mother_tongue', 'first_language'],
   admission_number: ['admission_number', 'admission_no', 'admission', 'learner_number', 'student_number', 'lurits_number'],
   class_name: ['class', 'class_name', 'register_class'],
   guardian_name: ['guardian_name', 'guardian', 'parent_name', 'parent', 'parent_guardian'],
@@ -31,6 +33,7 @@ const FIELD_LABELS = {
   last_name: 'Last name',
   date_of_birth: 'Date of birth',
   gender: 'Gender',
+  home_language: 'Home language',
   admission_number: 'Admission number',
   class_name: 'Class',
   guardian_name: 'Guardian name',
@@ -197,6 +200,7 @@ export const checkRows = async (rows, schoolId, { today = new Date(), classId } 
       last_name: row.last_name ?? '',
       date_of_birth: null,
       gender: null,
+      home_language: null,
       admission_number: row.admission_number || null,
       guardian_name: row.guardian_name || null,
       guardian_phone: row.guardian_phone || null,
@@ -224,6 +228,13 @@ export const checkRows = async (rows, schoolId, { today = new Date(), classId } 
     if (row.gender) {
       data.gender = normaliseGender(row.gender);
       if (!data.gender) fail('gender', `“${row.gender}” isn’t a gender we recognise. Use Male, Female or Other`);
+    }
+
+    if (row.home_language) {
+      data.home_language = normaliseLanguage(row.home_language);
+      if (!data.home_language) {
+        fail('home_language', `“${row.home_language}” isn’t a South African language we recognise. Use a name such as isiZulu, or Other`);
+      }
     }
 
     if (data.guardian_email && !EMAIL.test(data.guardian_email)) fail('guardian_email', 'Guardian email isn’t valid');

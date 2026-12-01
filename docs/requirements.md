@@ -1,0 +1,91 @@
+# Requirements map
+
+What the product has to do, where each requirement stands, and which phase delivers it. This page is updated at
+the end of every phase. How new code is written is covered in [conventions.md](conventions.md).
+
+**Status:** ✅ done · 🟡 partly done · ⬜ not started
+
+## Platform
+
+| Requirement | Status | Where / phase |
+|---|---|---|
+| Secure database and API, with sign-in for staff and parents | ✅ | JWT sessions, invite-only accounts, hashed reset tokens |
+| Role-based permissions (super admin, school admin, teacher, parent) | ✅ | One router per role, guarded once |
+| Each school's data kept separate | ✅ | Every query scoped by school; `tests/security/` |
+| School onboarding (schools, administrators, curricula) | ✅ | Super admin |
+| CAPS-aligned curriculum: subjects, topics, terms, the 7-level scale | ✅ | Curricula, assessments, marks |
+| Learners are records, not accounts | ✅ | Migration 004 |
+| Works on low-end phones and slow connections | 🟡 | Phone layouts done; offline mode in phase 13 |
+| South African languages: a class's language of teaching and a learner's home language | ✅ | Phase 1 (migration 011) |
+
+## Teaching and learning
+
+| Requirement | Status | Where / phase |
+|---|---|---|
+| Teacher dashboard and class progress | ✅ | Teacher dashboard, marksheets |
+| Parent dashboard: a child's progress | ✅ | Parent portal |
+| Progress tracking and reports | 🟡 | School reports done; literacy growth and term reports in phase 12 |
+| Flags for learners who need support | 🟡 | Support notes and low averages; literacy at-risk flags in phase 8 |
+| Printable AI worksheets in South African languages | ✅ | Worksheet maker (7 languages) |
+| Differentiated worksheet sets: one concept at three levels, per group | ⬜ | Phase 11 |
+| Teacher–parent messaging and class announcements | ⬜ | Phases 2–3 |
+| In-app notifications | ⬜ | Phase 2 |
+
+## Literacy
+
+| Requirement | Status | Where / phase |
+|---|---|---|
+| EGRA-style diagnostic assessments (letter sounds, words, oral reading fluency, comprehension) | ⬜ | Phases 6–7 |
+| A literacy profile for each learner, across the year | ⬜ | Phase 8 |
+| At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | ⬜ | Phases 8 and 16 |
+| Learner grouping from assessment results | ⬜ | Phase 9 |
+| Personalised learning pathways | ⬜ | Phase 10 |
+| Literacy analytics for classes and schools | ⬜ | Phase 12 |
+
+## Learning hub
+
+| Requirement | Status | Where / phase |
+|---|---|---|
+| Offline-first use with sync when back online | ⬜ | Phase 13 |
+| AI Learning Buddy (teacher-led, on a class device) | ⬜ | Phase 14 |
+| Educational games (phonics) | ⬜ | Phase 15 |
+
+## Compliance and quality
+
+| Requirement | Status | Where / phase |
+|---|---|---|
+| Child protection: learners never sign in; support and medical notes never reach parents or the AI | ✅ | Parent portal, worksheet prompts |
+| POPIA: privacy notice, guardian consent, data export, retention | ⬜ | Phase 4 |
+| Prototype test report | ⬜ | Phase 5 |
+| Final test report and handover | ⬜ | Phase 17 |
+
+## Beyond the original scope (kept)
+
+These weren't asked for, but a real school needs them, so they stay:
+
+- **Year end:** promote, repeat or graduate every learner, and copy classes into the next year.
+- **Spreadsheet import** of class registers, with a check of every row before anything is saved.
+- **Several schools** run by one super admin.
+- **One-click demo sign-in** for the public demo.
+
+## Phases
+
+| Phase | Delivers |
+|---|---|
+| 1 | Groundwork: this map, [conventions](conventions.md), class and learner languages |
+| 2 | In-app notifications and the messaging API |
+| 3 | Messaging screens and the notification bell |
+| 4 | Privacy and consent (POPIA) |
+| 5 | Prototype test report |
+| 6 | Literacy assessment data model |
+| 7 | Running a literacy assessment (timed reading on a phone or tablet) |
+| 8 | Literacy profile and at-risk flags |
+| 9 | Reading groups |
+| 10 | Learning pathways |
+| 11 | Differentiated worksheet sets |
+| 12 | Literacy analytics and term reports |
+| 13 | Offline mode |
+| 14 | Learning Buddy |
+| 15 | Educational games |
+| 16 | Machine-learning at-risk model (needs pilot data) |
+| 17 | Final test report and handover |

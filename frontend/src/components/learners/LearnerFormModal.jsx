@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
 import { useMutation } from '../../hooks/useMutation';
 import { GENDERS, gradeLabel } from '../../lib/format';
+import { HOME_LANGUAGES } from '../../lib/languages';
 import FormAlert from '../ui/FormAlert';
 
 // Foundation Phase learners are 3–12 (the API checks the same range).
@@ -16,6 +17,7 @@ const blank = {
   last_name: '',
   date_of_birth: '',
   gender: '',
+  home_language: '',
   admission_number: '',
   class_id: '',
   guardian_name: '',
@@ -117,6 +119,22 @@ const LearnerFormModal = ({
                     ))}
                   </Form.Select>
                   {error('gender')}
+                </Form.Group>
+              </Col>
+              <Col sm={6}>
+                <Form.Group controlId="learner-home-language">
+                  <Form.Label>
+                    Home language <span className="text-body-secondary fw-normal">(optional)</span>
+                  </Form.Label>
+                  <Form.Select {...field('home_language')}>
+                    <option value="">Not specified</option>
+                    {HOME_LANGUAGES.map((language) => (
+                      <option key={language} value={language}>
+                        {language}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  {error('home_language')}
                 </Form.Group>
               </Col>
               <Col sm={6}>

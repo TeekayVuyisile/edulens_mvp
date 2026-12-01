@@ -40,7 +40,8 @@ A captioned walkthrough of the demo school, with no sound needed:
 
 Foundation Phase teachers in South Africa track learners against **CAPS** and report on a **7-level achievement
 scale**. Much of that still lives in paper registers, spreadsheets and WhatsApp groups. Edulens keeps it in one place,
-in the language schools already use: grades R–3, terms 1–4, CAPS levels, admission numbers, guardians reached on WhatsApp.
+in the language schools already use: grades R–3, terms 1–4, CAPS levels, admission numbers, guardians reached on WhatsApp,
+and each class's language of teaching alongside every learner's home language (all 12 official languages).
 
 ## What each role can do
 
@@ -201,16 +202,20 @@ frontend/
   src/pages/           pages per role, plus dashboards/
   src/components/      ui/ kit, learners/, worksheets/, charts/, layout/
   src/styles/          theme, UI kit and classroom styles
-database/migrations/   001–010, applied in order
-docs/                  design system, screenshots and the demo video (docs/demo/)
+database/migrations/   001–011, applied in order
+docs/                  requirements map, conventions, design system, screenshots and the demo video (docs/demo/)
 render.yaml            Render blueprint
 ```
 
 ## Roadmap
 
-- Attendance registers and term reports parents can download
-- Notifications to parents when new marks are released
-- Offline-friendly marks entry for schools with patchy connectivity
+The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
+
+- Teacher–parent messaging, class announcements and in-app notifications
+- Privacy and consent tools for POPIA
+- Early-grade reading assessments (letter sounds, oral reading fluency, comprehension), with literacy profiles,
+  reading groups and worksheets differentiated per group
+- Offline mode for schools with patchy connectivity
 
 ---
 

@@ -26,3 +26,7 @@ backend/uploads/
 
 # Test coverage
 coverage/
+
+# Client documents: confidential, never committed
+Edulens Project Scope.pdf
+/private/

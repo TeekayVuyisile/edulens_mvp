@@ -13,7 +13,8 @@ import FilterTabs from '../../components/ui/FilterTabs';
 import WorksheetDocument from '../../components/worksheets/WorksheetDocument';
 import { QUESTION_TYPE_LABELS } from '../../components/worksheets/questionTypes';
 
-const LANGUAGES = ['English', 'Afrikaans', 'isiZulu', 'isiXhosa', 'Sepedi', 'Setswana', 'Sesotho'];
+// Languages the AI writes worksheets in reliably (the API checks the same list).
+const WORKSHEET_LANGUAGES = ['English', 'Afrikaans', 'isiZulu', 'isiXhosa', 'Sepedi', 'Setswana', 'Sesotho'];
 const DIFFICULTIES = { easy: 'Easy', medium: 'Medium', hard: 'Challenging', mixed: 'Mixed' };
 const GENERATION_TIMEOUT = 90_000;
 
@@ -165,7 +166,7 @@ const WorksheetCreate = () => {
                   <Form.Group controlId="ws-language">
                     <Form.Label>Language</Form.Label>
                     <Form.Select value={form.language} onChange={(e) => set({ language: e.target.value })}>
-                      {LANGUAGES.map((l) => (
+                      {WORKSHEET_LANGUAGES.map((l) => (
                         <option key={l}>{l}</option>
                       ))}
                     </Form.Select>

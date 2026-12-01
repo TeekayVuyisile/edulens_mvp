@@ -5,7 +5,8 @@
 
 export const QUESTION_TYPES = ['multiple_choice', 'fill_in_blank', 'short_answer', 'true_false', 'matching'];
 
-export const LANGUAGES = ['English', 'Afrikaans', 'isiZulu', 'isiXhosa', 'Sepedi', 'Setswana', 'Sesotho'];
+// The languages the AI writes worksheets in reliably (a subset of services/languages.js).
+export const WORKSHEET_LANGUAGES = ['English', 'Afrikaans', 'isiZulu', 'isiXhosa', 'Sepedi', 'Setswana', 'Sesotho'];
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'mixed'];
 

@@ -1,4 +1,5 @@
 import { body } from 'express-validator';
+import { HOME_LANGUAGES } from './languages.js';
 
 // What counts as a valid learner record, shared by the forms and the spreadsheet import.
 
@@ -60,6 +61,9 @@ export const learnerValidation = ({ partial = false } = {}) => {
     body('gender')
       .optional({ values: 'falsy' })
       .isIn(GENDERS).withMessage('Choose Male, Female or Other'),
+    body('home_language')
+      .optional({ values: 'falsy' })
+      .isIn(HOME_LANGUAGES).withMessage('Choose a home language from the list'),
     optionalText('admission_number', 50, 'Admission number'),
     optionalText('guardian_name', 255, 'Guardian name'),
     body('guardian_email')

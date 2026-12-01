@@ -36,6 +36,12 @@ const FIRST_NAMES = ['Naledi', 'Thabo', 'Ayanda', 'Kagiso', 'Lerato', 'Sibusiso'
   'Bongani', 'Palesa', 'Tshepo', 'Anele', 'Karabo', 'Nomvula', 'Liam', 'Ayesha', 'Pieter', 'Refilwe', 'Siyabonga',
   'Khanyisile', 'Tumelo', 'Busisiwe'];
 const LAST_NAMES = ['Dlamini', 'Khumalo', 'Mokoena', 'van Wyk', 'Naidoo', 'Mahlangu', 'Botha', 'Zulu', 'Molefe', 'Pillay', 'Sithole', 'Petersen'];
+// Home languages follow the family name, so the demo register looks like a real school's.
+const HOME_LANGUAGE_BY_SURNAME = {
+  Dlamini: 'isiZulu', Khumalo: 'isiZulu', Zulu: 'isiZulu', Sithole: 'isiZulu', Mahlangu: 'isiNdebele',
+  Mokoena: 'Sesotho', Molefe: 'Setswana', 'van Wyk': 'Afrikaans', Botha: 'Afrikaans', Petersen: 'Afrikaans',
+  Naidoo: 'English', Pillay: 'English',
+};
 const COMMENTS = {
   high: ['Excellent work — keep it up!', 'Works neatly and carefully.', 'Shows a strong understanding.'],
   mid: ['Good effort. Practise a little more at home.', 'Getting there — well done for trying.', ''],
@@ -153,8 +159,8 @@ export const seedDemo = async ({ reset = false } = {}) => {
     for (const spec of CLASSES) {
       // Everything goes through this transaction's client (the models' own helpers use the pool).
       const { rows: [klass] } = await client.query(
-        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity)
-         VALUES ($1, $2, $3, $4, 28) RETURNING *`,
+        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity, language_of_teaching)
+         VALUES ($1, $2, $3, $4, 28, 'English') RETURNING *`,
         [school.school_id, spec.name, spec.grade, year]
       );
       await ClassModel.setTeacher(klass.class_id, users[spec.teacher], { isPrimary: true }, client);
@@ -174,6 +180,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
             last_name: last,
             date_of_birth: birthday(spec.age),
             gender: i % 2 ? 'Male' : 'Female',
+            home_language: HOME_LANGUAGE_BY_SURNAME[last] ?? null,
             admission_number: `SP-${year}-${String(nameIndex).padStart(3, '0')}`,
             guardian_name: family ? 'Zanele Dlamini' : `${pick(['Nomsa', 'Johan', 'Fatima', 'Peter', 'Grace'])} ${last}`,
             guardian_phone: `08${2 + (i % 3)} 555 ${String(1000 + nameIndex).slice(-4)}`,
@@ -189,7 +196,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
 
     // One learner still waiting for a class (shows on the admin dashboard).
     await Learner.create(
-      { school_id: school.school_id, first_name: 'Kabelo', last_name: 'Sithole', date_of_birth: birthday(6), gender: 'Male' },
+      { school_id: school.school_id, first_name: 'Kabelo', last_name: 'Sithole', date_of_birth: birthday(6), gender: 'Male', home_language: 'isiZulu' },
       client
     );
 

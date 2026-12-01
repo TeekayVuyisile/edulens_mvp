@@ -9,8 +9,8 @@ import FormAlert from '../ui/FormAlert';
 import FilterTabs from '../ui/FilterTabs';
 
 const TEMPLATE = [
-  'first_name,last_name,date_of_birth,gender,admission_number,class,guardian_name,guardian_phone,guardian_email',
-  'Amahle,Dlamini,2019-03-14,Female,2026-001,Grade 1A,Zanele Dlamini,082 123 4567,zanele@example.com',
+  'first_name,last_name,date_of_birth,gender,home_language,admission_number,class,guardian_name,guardian_phone,guardian_email',
+  'Amahle,Dlamini,2019-03-14,Female,isiZulu,2026-001,Grade 1A,Zanele Dlamini,082 123 4567,zanele@example.com',
 ].join('\r\n');
 
 const downloadTemplate = () => {

@@ -61,8 +61,8 @@ export const createClass = async ({ school_id, ...overrides } = {}) => {
   const n = next();
   const schoolId = school_id ?? (await createSchool()).school_id;
   const { rows } = await pool.query(
-    `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity, language_of_teaching)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
     [
       schoolId,
@@ -70,6 +70,7 @@ export const createClass = async ({ school_id, ...overrides } = {}) => {
       overrides.grade_level ?? '1',
       overrides.academic_year ?? new Date().getFullYear(),
       overrides.max_capacity ?? 30,
+      overrides.language_of_teaching ?? null,
     ]
   );
   return rows[0];

@@ -3,7 +3,7 @@ import { buildUpdateSet } from '../db/sql.js';
 
 // Columns a caller may change through update(); class and status have their own methods.
 const UPDATABLE_COLUMNS = [
-  'first_name', 'last_name', 'admission_number', 'date_of_birth', 'gender',
+  'first_name', 'last_name', 'admission_number', 'date_of_birth', 'gender', 'home_language',
   'has_special_needs', 'special_needs_notes', 'medical_notes',
   'guardian_name', 'guardian_email', 'guardian_phone',
 ];
@@ -16,7 +16,7 @@ export const CURRENT_STATUSES = ['active', 'repeated'];
 export const LEFT_STATUSES = ['inactive', 'graduated', 'archived'];
 
 const LIST_COLUMNS = `
-  l.learner_id, l.first_name, l.last_name, l.admission_number, l.date_of_birth, l.gender,
+  l.learner_id, l.first_name, l.last_name, l.admission_number, l.date_of_birth, l.gender, l.home_language,
   l.academic_status, l.enrollment_date, l.current_class_id, l.has_special_needs,
   l.guardian_name, l.guardian_phone, l.guardian_email, l.created_at,
   c.class_name, c.grade_level, c.academic_year`;

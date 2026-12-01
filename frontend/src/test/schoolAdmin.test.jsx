@@ -124,10 +124,11 @@ describe('Learners', () => {
     await user.type(within(dialog).getByLabelText('Last name'), 'Khumalo');
     expect(within(dialog).getByRole('option', { name: /Grade 1A .*1 places/ })).not.toBeDisabled();
     await user.selectOptions(within(dialog).getByLabelText('Class'), 'class-ra');
+    await user.selectOptions(within(dialog).getByLabelText(/Home language/), 'isiXhosa');
     await user.click(within(dialog).getByRole('button', { name: 'Add learner' }));
 
     expect(await within(dialog).findByText('Enter a valid date of birth')).toBeInTheDocument();
-    expect(requests.at(-1).body).toMatchObject({ first_name: 'Lwazi', class_id: 'class-ra' });
+    expect(requests.at(-1).body).toMatchObject({ first_name: 'Lwazi', class_id: 'class-ra', home_language: 'isiXhosa' });
   });
 
   it('checks a spreadsheet first, explains bad rows, then imports the good ones', async () => {
@@ -188,6 +189,36 @@ describe('Classes', () => {
     const card = screen.getByRole('link', { name: /Grade RA/ });
     expect(within(card).getByText('No class teacher')).toBeInTheDocument();
     expect(within(screen.getByRole('link', { name: /Grade 1A/ })).getByRole('meter')).toHaveAttribute('aria-valuenow', '29');
+  });
+
+  it('creates a class in its language of teaching', async () => {
+    const user = userEvent.setup();
+    const requests = asSchoolAdmin({
+      'GET /api/school-admin/teachers': { status: 'success', data: { teachers: [] } },
+      'POST /api/school-admin/classes': ({ body }) => ({
+        status: 'success',
+        message: 'Grade 2B was created',
+        data: { class: { ...CLASS_1A, class_id: 'class-2b', class_name: 'Grade 2B', ...body } },
+      }),
+      'GET /api/school-admin/classes/class-2b': {
+        status: 'success',
+        data: { class: { ...CLASS_1A, class_id: 'class-2b', class_name: 'Grade 2B', language_of_teaching: 'Sepedi' }, learners: [] },
+      },
+    });
+
+    renderApp('/school-admin/classes');
+    await user.click(await screen.findByRole('button', { name: /Create class/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create a class' });
+    await user.type(within(dialog).getByLabelText('Class name'), 'Grade 2B');
+    const language = within(dialog).getByLabelText('Language of teaching');
+    expect(language).toHaveAccessibleDescription('The language the class learns to read in.');
+    expect(within(language).getAllByRole('option')).toHaveLength(13); // "Not set yet" + 12 official languages
+    await user.selectOptions(language, 'Sepedi');
+    await user.click(within(dialog).getByRole('button', { name: 'Create class' }));
+
+    await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true));
+    expect(requests.find((r) => r.method === 'POST').body).toMatchObject({ class_name: 'Grade 2B', language_of_teaching: 'Sepedi' });
+    expect(await screen.findByText('Grade 1 · 2026 · Sepedi')).toBeInTheDocument();
   });
 
   it('places learners without letting the class overfill', async () => {

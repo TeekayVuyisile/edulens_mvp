@@ -93,11 +93,11 @@ export const createNextClasses = async (schoolId, fromYear, { copyTeachers = fal
     let created = 0;
     for (const klass of current) {
       const { rows } = await client.query(
-        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity, language_of_teaching)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (school_id, class_name, academic_year) DO NOTHING
          RETURNING class_id`,
-        [schoolId, klass.class_name, klass.grade_level, toYear, klass.max_capacity]
+        [schoolId, klass.class_name, klass.grade_level, toYear, klass.max_capacity, klass.language_of_teaching]
       );
       if (!rows[0]) continue;
       created += 1;

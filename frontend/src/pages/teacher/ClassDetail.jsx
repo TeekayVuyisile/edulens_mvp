@@ -214,7 +214,12 @@ const ClassDetail = () => {
     <>
       <PageHeader
         back={{ to: '/teacher/classes', label: 'My classes' }}
-        eyebrow={`${gradeLabel(klass.grade_level)} · ${klass.academic_year} · ${klass.is_primary ? 'You’re the class teacher' : 'Support teacher'}`}
+        eyebrow={[
+          gradeLabel(klass.grade_level),
+          klass.academic_year,
+          klass.language_of_teaching,
+          klass.is_primary ? 'You’re the class teacher' : 'Support teacher',
+        ].filter(Boolean).join(' · ')}
         title={
           <span className="d-inline-flex flex-wrap align-items-center gap-3">
             {klass.class_name}

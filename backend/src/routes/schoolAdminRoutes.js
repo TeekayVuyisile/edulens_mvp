@@ -4,6 +4,7 @@ import { requireSchoolAdmin } from '../middleware/authMiddleware.js';
 import { validate, validateUuidParams } from '../middleware/validationMiddleware.js';
 import { CLASS_GRADES } from '../models/Class.js';
 import { learnerValidation } from '../services/learnerRules.js';
+import { TEACHING_LANGUAGES } from '../services/languages.js';
 import { uploadSpreadsheet } from '../middleware/uploadMiddleware.js';
 import { getDashboard } from '../controllers/schoolAdmin/dashboardController.js';
 import * as teachers from '../controllers/schoolAdmin/teachersController.js';
@@ -126,6 +127,9 @@ const classRules = (creating) => {
     maybe(body('grade_level')).isIn(CLASS_GRADES).withMessage('Choose Grade R, 1, 2 or 3'),
     maybe(body('academic_year')).isInt({ min: 2000, max: 2100 }).withMessage('Enter a year such as 2026').toInt(),
     body('max_capacity').optional().isInt({ min: 1, max: 60 }).withMessage('Capacity must be between 1 and 60').toInt(),
+    body('language_of_teaching')
+      .optional({ values: 'falsy' })
+      .isIn(TEACHING_LANGUAGES).withMessage('Choose the language the class is taught in'),
   ];
 };
 

@@ -17,7 +17,7 @@ const TeacherClassCard = ({ klass }) => (
       <span>
         <span className="el-class-card__name d-block">{klass.class_name}</span>
         <span className="el-cell-secondary">
-          {gradeLabel(klass.grade_level)} · {klass.academic_year}
+          {[gradeLabel(klass.grade_level), klass.academic_year, klass.language_of_teaching].filter(Boolean).join(' · ')}
         </span>
       </span>
       {klass.is_active ? (

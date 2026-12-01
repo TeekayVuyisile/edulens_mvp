@@ -97,6 +97,8 @@ export const DetailsPanel = ({ learner }) => {
           </dd>
           <dt>Gender</dt>
           <dd>{learner.gender || '—'}</dd>
+          <dt>Home language</dt>
+          <dd>{learner.home_language || '—'}</dd>
           <dt>Admission no.</dt>
           <dd>{learner.admission_number || '—'}</dd>
           <dt>Enrolled</dt>

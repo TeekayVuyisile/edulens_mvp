@@ -8,7 +8,7 @@ import { learnerValidation } from '../services/learnerRules.js';
 import { CLASS_GRADES } from '../models/Class.js';
 import {
   DIFFICULTIES,
-  LANGUAGES,
+  WORKSHEET_LANGUAGES,
   MAX_QUESTIONS,
   MIN_QUESTIONS,
   QUESTION_TYPES,
@@ -102,7 +102,7 @@ router.post('/worksheets/generate', validate([
     .withMessage(`Choose ${MIN_QUESTIONS} to ${MAX_QUESTIONS} questions`).toInt(),
   body('question_types').isArray({ min: 1 }).withMessage('Choose at least one kind of question'),
   body('question_types.*').isIn(QUESTION_TYPES).withMessage('Unknown question type'),
-  body('language').isIn(LANGUAGES).withMessage('Choose a language'),
+  body('language').isIn(WORKSHEET_LANGUAGES).withMessage('Choose a language'),
   body('specific_instructions').optional({ values: 'null' }).isString().isLength({ max: 500 })
     .withMessage('Keep extra instructions under 500 characters'),
 ]), worksheets.generate);

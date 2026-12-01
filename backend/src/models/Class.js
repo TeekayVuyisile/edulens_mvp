@@ -6,7 +6,7 @@ import { CURRENT_STATUSES } from './Learner.js';
 export const CLASS_GRADES = ['R', '1', '2', '3'];
 
 // Columns a caller may change through update(); everything else is ignored.
-const UPDATABLE_COLUMNS = ['class_name', 'grade_level', 'academic_year', 'term_number', 'max_capacity'];
+const UPDATABLE_COLUMNS = ['class_name', 'grade_level', 'academic_year', 'term_number', 'max_capacity', 'language_of_teaching'];
 
 // Current learners in a class, as a correlated subquery on `c`.
 const LEARNER_COUNT = `(SELECT COUNT(*)::int FROM learners l
@@ -24,15 +24,18 @@ const TEACHERS_JSON = `COALESCE((
 
 class ClassModel {
   /** Creates a class and, optionally, makes `teacher_id` its class teacher. */
-  static async create({ school_id, class_name, grade_level, academic_year, max_capacity, teacher_id }, assignedBy) {
+  static async create(
+    { school_id, class_name, grade_level, academic_year, max_capacity, language_of_teaching, teacher_id },
+    assignedBy
+  ) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
-        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO classes (school_id, class_name, grade_level, academic_year, max_capacity, language_of_teaching)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING *`,
-        [school_id, class_name.trim(), grade_level, academic_year, max_capacity || 30]
+        [school_id, class_name.trim(), grade_level, academic_year, max_capacity || 30, language_of_teaching || null]
       );
       if (teacher_id) {
         await ClassModel.setTeacher(rows[0].class_id, teacher_id, { isPrimary: true, assignedBy }, client);
@@ -64,7 +67,7 @@ class ClassModel {
 
     const { rows } = await pool.query(
       `SELECT c.class_id, c.class_name, c.grade_level, c.academic_year, c.max_capacity, c.is_active,
-              c.primary_teacher_id, c.created_at,
+              c.language_of_teaching, c.primary_teacher_id, c.created_at,
               ${LEARNER_COUNT} AS learner_count,
               ${TEACHERS_JSON} AS teachers
        FROM classes c
@@ -142,7 +145,9 @@ class ClassModel {
   }
 
   static async update(classId, updateData) {
-    const { setClause, values, nextParam } = buildUpdateSet(updateData, UPDATABLE_COLUMNS);
+    const data = { ...updateData };
+    if (data.language_of_teaching === '') data.language_of_teaching = null;
+    const { setClause, values, nextParam } = buildUpdateSet(data, UPDATABLE_COLUMNS);
     if (!setClause) return null;
     const { rows } = await pool.query(
       `UPDATE classes SET ${setClause}, updated_at = CURRENT_TIMESTAMP
@@ -230,7 +235,7 @@ class ClassModel {
     }
     const { rows } = await pool.query(
       `SELECT c.class_id, c.class_name, c.grade_level, c.academic_year, c.max_capacity, c.is_active,
-              cta.is_primary, ${LEARNER_COUNT} AS learner_count, ${TEACHERS_JSON} AS teachers,
+              c.language_of_teaching, cta.is_primary, ${LEARNER_COUNT} AS learner_count, ${TEACHERS_JSON} AS teachers,
               (SELECT COUNT(*)::int FROM assessments a WHERE a.class_id = c.class_id) AS assessment_count,
               (SELECT ROUND(AVG(g.percentage), 1)::float FROM grades g
                JOIN assessments a ON a.assessment_id = g.assessment_id

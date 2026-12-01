@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
 import { useMutation } from '../../../hooks/useMutation';
 import { CLASS_GRADES, gradeLabel } from '../../../lib/format';
+import { TEACHING_LANGUAGES } from '../../../lib/languages';
 import FormAlert from '../../../components/ui/FormAlert';
 
 /**
@@ -16,6 +17,7 @@ const ClassFormModal = ({ klass, teachers = [], defaultYear, onClose, onSaved })
     grade_level: klass?.grade_level ?? '1',
     academic_year: String(klass?.academic_year ?? defaultYear ?? new Date().getFullYear()),
     max_capacity: String(klass?.max_capacity ?? 30),
+    language_of_teaching: klass?.language_of_teaching ?? '',
     teacher_id: '',
   });
   const save = useMutation();
@@ -34,6 +36,7 @@ const ClassFormModal = ({ klass, teachers = [], defaultYear, onClose, onSaved })
       grade_level: form.grade_level,
       academic_year: Number(form.academic_year),
       max_capacity: Number(form.max_capacity),
+      language_of_teaching: form.language_of_teaching,
     };
     const result = editing
       ? await save.run('put', `/api/school-admin/classes/${klass.class_id}`, body)
@@ -84,6 +87,21 @@ const ClassFormModal = ({ klass, teachers = [], defaultYear, onClose, onSaved })
                 <Form.Label>Places</Form.Label>
                 <Form.Control {...field('max_capacity')} type="number" inputMode="numeric" min={1} max={60} required />
                 {error('max_capacity')}
+              </Form.Group>
+            </Col>
+            <Col xs={12}>
+              <Form.Group controlId="class-language">
+                <Form.Label>Language of teaching</Form.Label>
+                <Form.Select {...field('language_of_teaching')} aria-describedby="class-language-help">
+                  <option value="">Not set yet</option>
+                  {TEACHING_LANGUAGES.map((language) => (
+                    <option key={language} value={language}>
+                      {language}
+                    </option>
+                  ))}
+                </Form.Select>
+                <Form.Text id="class-language-help">The language the class learns to read in.</Form.Text>
+                {error('language_of_teaching')}
               </Form.Group>
             </Col>
             {!editing && (
