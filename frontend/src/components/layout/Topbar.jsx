@@ -4,6 +4,7 @@ import { LuChevronDown, LuLogOut, LuMenu, LuUser } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
 import { ROLE_LABELS } from '../../config/navigation';
 import BrandMark from '../ui/BrandMark';
+import NotificationBell from './NotificationBell';
 
 const initials = (user) => `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase();
 
@@ -31,6 +32,7 @@ const Topbar = ({ onOpenMenu }) => {
       </Link>
 
       <div className="ms-auto d-flex align-items-center gap-2">
+        <NotificationBell />
         <Dropdown align="end">
           <Dropdown.Toggle as="button" type="button" className="el-user-menu" aria-label="Account menu">
             <span className="el-avatar" aria-hidden="true">

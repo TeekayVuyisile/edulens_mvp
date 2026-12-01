@@ -6,6 +6,7 @@ import { HttpError } from '../utils/httpError.js';
 import {
   getConversation,
   learnerGuardians,
+  searchLearners,
   listConversations,
   markConversationRead,
   sendMessage,
@@ -65,6 +66,7 @@ router.get('/conversations/:conversationId', validate([
 router.post('/conversations/:conversationId/messages', validate([deviceId('id'), messageBody()]), sendMessage);
 router.post('/conversations/:conversationId/read', markConversationRead);
 
+router.get('/learners', staffOnly, validate([query('search').optional().isString().isLength({ max: 100 })]), searchLearners);
 router.get('/learners/:learnerId/guardians', staffOnly, learnerGuardians);
 
 router.get('/announcements', validate([query('class_id').optional().isUUID(), ...paging]), listAnnouncements);

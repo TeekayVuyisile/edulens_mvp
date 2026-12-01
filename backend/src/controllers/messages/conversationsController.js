@@ -197,6 +197,11 @@ export const markConversationRead = async (req, res) => {
   ok(res, undefined, 'Marked as read');
 };
 
+// GET /api/messages/learners?search= (staff): learners they can write about
+export const searchLearners = async (req, res) => {
+  ok(res, { learners: await Conversation.reachableLearners(req.user, { search: req.query.search?.trim() }) });
+};
+
 // GET /api/messages/learners/:learnerId/guardians (staff): who can be written to about this learner
 export const learnerGuardians = async (req, res) => {
   const learner = await reachableLearner(req.user, req.params.learnerId);

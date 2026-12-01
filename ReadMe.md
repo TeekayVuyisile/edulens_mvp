@@ -48,9 +48,9 @@ and each class's language of teaching alongside every learner's home language (a
 | Role | Highlights |
 |---|---|
 | **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · platform dashboard |
-| **School admin** | Invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
-| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing |
-| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · read-only |
+| **School admin** | Read every parent conversation and write to a class or the whole school · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
+| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements |
+| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements |
 
 Learners don't have accounts; they're records the school manages. Staff and parents are **invited** and set their own
 passwords: admins never see or choose anyone's password. Invitation links can be emailed or shared on WhatsApp.
@@ -64,9 +64,9 @@ page. A banner shows while you're in a demo account, with a button to try anothe
 
 | Role | Try this |
 |---|---|
-| Teacher | Assessments → *Reading for meaning* (half marked) · Grade 1A marksheet · Worksheets → *New worksheet* |
+| Teacher | Assessments → *Reading for meaning* (half marked) · Grade 1A marksheet · Worksheets → *New worksheet* · Messages (a parent is waiting for a reply) |
 | School admin | Dashboard → Reports → Year end · open a learner and invite a parent |
-| Parent | Amahle (Grade 1A) and Lwazi (Grade 3A); try it on your phone |
+| Parent | Amahle (Grade 1A) and Lwazi (Grade 3A) · the bell (a new announcement) · *Message the teacher*; try it on your phone |
 
 The demo is **Sunflower Primary (Demo)**, with 4 classes, 25 learners, five assessments per class with marks and comments,
 learners who need support, and one learner waiting for a class. It is shared, so other visitors may have changed things.
@@ -122,7 +122,7 @@ flowchart LR
   subgraph API[Express 5 API]
     R[Role routers<br/>super-admin · school-admin · teacher · parent] --> C[Controllers]
     C --> M[Models<br/>parameterised SQL]
-    C --> S[Services<br/>import · year end · worksheets · invites]
+    C --> S[Services<br/>import · year end · worksheets · invites · notifications]
   end
   UI -- "/api + JWT" --> R
   M --> DB[(PostgreSQL 17<br/>Neon in production)]
@@ -153,6 +153,10 @@ flowchart LR
   Year end runs in one transaction and only once per school and year. Every placement is kept in class history.
 - **Real-world inputs.** The register import accepts `DD/MM/YYYY` dates, common column spellings, and phone numbers that
   Excel stripped of their leading 0. It shows every row's problems before anything is saved.
+- **Private messaging by design.** Each parent account has its own conversation with the school, so separated
+  parents never read each other's messages. School admins can read every conversation (child protection), and every
+  screen says who can read it. Notifications and emails carry a title and a link, never the message, and the activity
+  log records that a message was sent but not what it said.
 - **Accessible, phone-first UI.** WCAG AA contrast, labelled inputs with inline errors, `aria-invalid` on bad marks,
   keyboard-friendly marks entry, reduced-motion support, and tables that fold into cards at 390px.
 
@@ -202,7 +206,7 @@ frontend/
   src/pages/           pages per role, plus dashboards/
   src/components/      ui/ kit, learners/, worksheets/, charts/, layout/
   src/styles/          theme, UI kit and classroom styles
-database/migrations/   001–011, applied in order
+database/migrations/   001–012, applied in order
 docs/                  requirements map, conventions, design system, screenshots and the demo video (docs/demo/)
 render.yaml            Render blueprint
 ```
@@ -211,7 +215,6 @@ render.yaml            Render blueprint
 
 The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
 
-- Teacher–parent messaging, class announcements and in-app notifications
 - Privacy and consent tools for POPIA
 - Early-grade reading assessments (letter sounds, oral reading fluency, comprehension), with literacy profiles,
   reading groups and worksheets differentiated per group

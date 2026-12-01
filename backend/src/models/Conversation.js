@@ -212,6 +212,36 @@ class Conversation {
     return rows;
   }
 
+  /**
+   * Current learners staff may write about (a teacher's classes, or the whole school
+   * for a school admin), with how many parents have accounts. For choosing who to write to.
+   */
+  static async reachableLearners(user, { search, limit = 20 } = {}) {
+    const { values, add } = params();
+    const conditions = [`l.school_id = ${add(user.schoolId)}`, `l.academic_status = ANY(${add(CURRENT_STATUSES)})`];
+    if (user.role === 'teacher') {
+      conditions.push(`EXISTS (SELECT 1 FROM class_teacher_assignments cta
+                               WHERE cta.class_id = l.current_class_id AND cta.teacher_id = ${add(user.userId)})`);
+    }
+    if (search) {
+      const term = add(`%${search}%`);
+      conditions.push(`(l.first_name ILIKE ${term} OR l.last_name ILIKE ${term}
+                        OR (l.first_name || ' ' || l.last_name) ILIKE ${term} OR l.admission_number ILIKE ${term})`);
+    }
+    const { rows } = await pool.query(
+      `SELECT l.learner_id, l.first_name, l.last_name, c.class_name,
+              (SELECT COUNT(*)::int FROM guardian_links gl JOIN users u ON u.user_id = gl.guardian_id AND u.is_active
+               WHERE gl.learner_id = l.learner_id) AS guardian_count
+       FROM learners l
+       LEFT JOIN classes c ON c.class_id = l.current_class_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY l.first_name, l.last_name
+       LIMIT ${add(limit)}`,
+      values
+    );
+    return rows;
+  }
+
   /** Active parent accounts linked to a learner, with any conversation already open with them. */
   static async guardiansOf(learnerId) {
     const { rows } = await pool.query(

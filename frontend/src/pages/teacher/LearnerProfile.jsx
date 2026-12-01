@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Button, Table } from 'react-bootstrap';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuClipboardList, LuPencil, LuSchool } from 'react-icons/lu';
+import { LuClipboardList, LuMessageCircle, LuPencil, LuSchool } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { formatDate, formatMarks, fullName, gradeLabel } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import LearnerFormModal from '../../components/learners/LearnerFormModal';
+import NewMessageModal from '../../components/messages/NewMessageModal';
+import { messagesPath } from '../../lib/messaging';
 import {
   ClassHistoryPanel,
   DetailsPanel,
@@ -23,6 +25,8 @@ const LearnerProfile = () => {
   const { data, loading, error, reload } = useApi(`/api/teacher/learners/${learnerId}`);
   useDocumentTitle(data ? fullName(data.learner) : 'Learner');
   const [editing, setEditing] = useState(false);
+  const [messaging, setMessaging] = useState(false);
+  const navigate = useNavigate();
 
   if (loading && !data) return <FullPageLoader label="Loading learner…" />;
   if (error && !data) {
@@ -43,9 +47,14 @@ const LearnerProfile = () => {
         title={fullName(learner)}
         description={learner.class_name && `${learner.class_name} · ${gradeLabel(learner.grade_level)} · ${learner.academic_year}`}
         actions={
-          <Button variant="light" onClick={() => setEditing(true)} className="d-inline-flex align-items-center gap-2">
-            <LuPencil aria-hidden="true" /> Edit details
-          </Button>
+          <>
+            <Button variant="light" onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
+              <LuMessageCircle aria-hidden="true" /> Message parent
+            </Button>
+            <Button variant="light" onClick={() => setEditing(true)} className="d-inline-flex align-items-center gap-2">
+              <LuPencil aria-hidden="true" /> Edit details
+            </Button>
+          </>
         }
       />
 
@@ -113,6 +122,13 @@ const LearnerProfile = () => {
         </div>
       </div>
 
+      {messaging && (
+        <NewMessageModal
+          learner={learner}
+          onClose={() => setMessaging(false)}
+          onSent={(conversation) => navigate(messagesPath('teacher', conversation.conversation_id))}
+        />
+      )}
       {editing && (
         <LearnerFormModal
           learner={learner}

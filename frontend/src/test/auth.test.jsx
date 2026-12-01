@@ -71,7 +71,7 @@ describe('role guard', () => {
 
     const [nav] = await screen.findAllByRole('navigation', { name: 'Main navigation' });
     const labels = [...nav.querySelectorAll('a')].map((a) => a.textContent);
-    expect(labels).toEqual(['Dashboard', 'My classes', 'Assessments', 'Worksheets']);
+    expect(labels).toEqual(['Dashboard', 'My classes', 'Assessments', 'Worksheets', 'Messages']);
   });
 
   it('sends a signed-in user away from the sign-in page', async () => {
@@ -96,7 +96,7 @@ describe('sign in', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('403')).toBeInTheDocument();
-    expect(requests.at(-1)).toMatchObject({
+    expect(requests.findLast((r) => r.url === '/api/auth/login')).toMatchObject({
       method: 'POST',
       url: '/api/auth/login',
       body: { email: 'thandi@school.co.za', password: 'Password123!' },
