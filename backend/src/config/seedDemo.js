@@ -36,6 +36,14 @@ const FIRST_NAMES = ['Naledi', 'Thabo', 'Ayanda', 'Kagiso', 'Lerato', 'Sibusiso'
   'Bongani', 'Palesa', 'Tshepo', 'Anele', 'Karabo', 'Nomvula', 'Liam', 'Ayesha', 'Pieter', 'Refilwe', 'Siyabonga',
   'Khanyisile', 'Tumelo', 'Busisiwe'];
 const LAST_NAMES = ['Dlamini', 'Khumalo', 'Mokoena', 'van Wyk', 'Naidoo', 'Mahlangu', 'Botha', 'Zulu', 'Molefe', 'Pillay', 'Sithole', 'Petersen'];
+// Genders that match the first names (several, like Karabo, are used for boys and girls).
+const GENDER_BY_NAME = {
+  Naledi: 'Female', Thabo: 'Male', Ayanda: 'Female', Kagiso: 'Male', Lerato: 'Female', Sibusiso: 'Male',
+  Mpho: 'Male', Zinhle: 'Female', Bongani: 'Male', Palesa: 'Female', Tshepo: 'Male', Anele: 'Female',
+  Karabo: 'Male', Nomvula: 'Female', Liam: 'Male', Ayesha: 'Female', Pieter: 'Male', Refilwe: 'Female',
+  Siyabonga: 'Male', Khanyisile: 'Female', Tumelo: 'Male', Busisiwe: 'Female', Amahle: 'Female', Lwazi: 'Male',
+};
+
 // Home languages follow the family name, so the demo register looks like a real school's.
 const HOME_LANGUAGE_BY_SURNAME = {
   Dlamini: 'isiZulu', Khumalo: 'isiZulu', Zulu: 'isiZulu', Sithole: 'isiZulu', Mahlangu: 'isiNdebele',
@@ -93,6 +101,57 @@ const ensureCurriculum = async (client) => {
     subjects[name] = { subjectId: subject.subject_id, topicIds: topicRows.map((t) => t.topic_id) };
   }
   return { curriculumId: caps.curriculum_id, subjects };
+};
+
+/**
+ * A conversation about Amahle's reading (the parent's thank-you is still unread
+ * for the teacher) and an announcement to Grade 1A the parent hasn't read yet.
+ */
+const seedMessages = async (client, { schoolId, klass, learner, parentId, teacherId }) => {
+  const { rows: [conversation] } = await client.query(
+    `INSERT INTO conversations (school_id, learner_id, guardian_id, started_by, created_at, last_message_at)
+     VALUES ($1, $2, $3, $3, NOW() - INTERVAL '2 days', NOW() - INTERVAL '3 hours')
+     RETURNING conversation_id`,
+    [schoolId, learner.learner_id, parentId]
+  );
+  const thread = [
+    [parentId, '2 days', 'Good morning Ms Nkosi. Amahle says the new reading words are hard. How can I help her at home?'],
+    [teacherId, '1 day 20 hours', 'Good morning Mrs Dlamini, thank you for asking. Please read her reader with her for ten minutes each evening and let her point to every word as she reads. This week’s sight words are in her homework book.'],
+    [parentId, '3 hours', 'Thank you, we started last night and she read the whole page!'],
+  ];
+  for (const [sender, ago, body] of thread) {
+    await client.query(
+      'INSERT INTO messages (conversation_id, sender_id, body, created_at) VALUES ($1, $2, $3, NOW() - $4::interval)',
+      [conversation.conversation_id, sender, body, ago]
+    );
+  }
+  await client.query(
+    `INSERT INTO conversation_reads (conversation_id, user_id, last_read_at)
+     VALUES ($1, $2, NOW() - INTERVAL '3 hours'), ($1, $3, NOW() - INTERVAL '1 day 20 hours')`,
+    [conversation.conversation_id, parentId, teacherId]
+  );
+  await client.query(
+    `INSERT INTO notifications (user_id, kind, title, link, source_id, created_at, read_at)
+     VALUES ($1, 'message', 'Zanele Dlamini sent a message about Amahle Dlamini', $3, $5, NOW() - INTERVAL '3 hours', NULL),
+            ($2, 'message', 'Thandi Nkosi sent you a message about Amahle', $4, $5, NOW() - INTERVAL '1 day 20 hours', NOW() - INTERVAL '1 day')`,
+    [teacherId, parentId, `/teacher/messages/${conversation.conversation_id}`, `/parent/messages/${conversation.conversation_id}`,
+      conversation.conversation_id]
+  );
+
+  const { rows: [announcement] } = await client.query(
+    `INSERT INTO announcements (school_id, class_id, author_id, title, body, recipient_count, created_at)
+     VALUES ($1, $2, $3, 'Library books go home on Fridays',
+             'From this week every learner takes a library book home on Friday. Please read it together over the weekend and send it back on Monday in the plastic sleeve. Thank you for reading with your children!',
+             1, NOW() - INTERVAL '1 day')
+     RETURNING announcement_id`,
+    [schoolId, klass.class_id, teacherId]
+  );
+  await client.query(
+    `INSERT INTO notifications (user_id, kind, title, link, source_id, created_at)
+     VALUES ($1, 'announcement', $2, $3, $4, NOW() - INTERVAL '1 day')`,
+    [parentId, `${klass.class_name}: Library books go home on Fridays`,
+      `/parent/announcements/${announcement.announcement_id}`, announcement.announcement_id]
+  );
 };
 
 export const seedDemo = async ({ reset = false } = {}) => {
@@ -179,7 +238,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
             first_name: first,
             last_name: last,
             date_of_birth: birthday(spec.age),
-            gender: i % 2 ? 'Male' : 'Female',
+            gender: GENDER_BY_NAME[first] ?? null,
             home_language: HOME_LANGUAGE_BY_SURNAME[last] ?? null,
             admission_number: `SP-${year}-${String(nameIndex).padStart(3, '0')}`,
             guardian_name: family ? 'Zanele Dlamini' : `${pick(['Nomsa', 'Johan', 'Fatima', 'Peter', 'Grace'])} ${last}`,
@@ -239,6 +298,14 @@ export const seedDemo = async ({ reset = false } = {}) => {
         [users['demo.parent@example.com'], learner.learner_id]
       );
     }
+
+    await seedMessages(client, {
+      schoolId: school.school_id,
+      klass: learnersByClass['Grade 1A'].klass,
+      learner: learnersByClass['Grade 1A'].learners[0],
+      parentId: users['demo.parent@example.com'],
+      teacherId: users['demo.teacher@example.com'],
+    });
   });
 
   return { created: true };

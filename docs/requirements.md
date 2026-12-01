@@ -28,8 +28,8 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | Flags for learners who need support | 🟡 | Support notes and low averages; literacy at-risk flags in phase 8 |
 | Printable AI worksheets in South African languages | ✅ | Worksheet maker (7 languages) |
 | Differentiated worksheet sets: one concept at three levels, per group | ⬜ | Phase 11 |
-| Teacher–parent messaging and class announcements | ⬜ | Phases 2–3 |
-| In-app notifications | ⬜ | Phase 2 |
+| Teacher–parent messaging and class announcements | 🟡 | API done in phase 2 (migration 012); screens in phase 3 |
+| In-app notifications (and email when it is set up) | 🟡 | API done in phase 2; the bell in phase 3 |
 
 ## Literacy
 

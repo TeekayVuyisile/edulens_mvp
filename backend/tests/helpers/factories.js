@@ -109,6 +109,15 @@ export const createLearner = async ({ klass, school_id, ...overrides } = {}) => 
   return rows[0];
 };
 
+/** Links a parent account to a learner (what inviting a parent does). */
+export const linkGuardian = async (parent, learner, relationship = 'Mother') => {
+  await pool.query('INSERT INTO guardian_links (guardian_id, learner_id, relationship) VALUES ($1, $2, $3)', [
+    parent.user_id,
+    learner.learner_id,
+    relationship,
+  ]);
+};
+
 /** Records a mark for a learner in an assessment. */
 export const createGrade = async ({ assessment, learner, teacher, percentage = 60 }) => {
   const marks = (percentage / 100) * (assessment.total_marks ?? 20);

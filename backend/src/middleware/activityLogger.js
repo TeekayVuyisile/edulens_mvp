@@ -3,8 +3,12 @@ import pool from '../config/database.js';
 // Only changes are worth an audit trail; page views (GET) would flood the table.
 const LOGGED_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-// Request bodies for these endpoints carry credentials and are never stored.
-const UNLOGGED_BODY_PATHS = /^\/api\/auth\//;
+// Request bodies for these endpoints are never stored: auth bodies carry
+// credentials, and messages are private between a parent and the school.
+const UNLOGGED_BODY_PATHS = /^\/api\/(auth|messages)\//;
+
+// Marking things as read is not worth an audit entry (it would flood the activity feed).
+const UNLOGGED_PATHS = /^\/api\/(messages|notifications)\/(.+\/)?read(-all)?$/;
 
 const SENSITIVE_KEY = /pass(word)?|token|secret|authorization/i;
 
@@ -24,6 +28,7 @@ export const buildLogEntry = (req, res, durationMs) => {
   if (!LOGGED_METHODS.has(req.method)) return null;
 
   const path = req.originalUrl.split('?')[0];
+  if (UNLOGGED_PATHS.test(path)) return null;
   return {
     user_id: req.user?.userId ?? null,
     school_id: req.user?.schoolId ?? null,

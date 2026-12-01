@@ -17,6 +17,8 @@ import schoolAdminRoutes from './routes/schoolAdminRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 import curriculumRoutes from './routes/curriculumRoutes.js';
 import parentRoutes from './routes/parentRoutes.js';
+import messageRoutes from './routes/messageRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
 const isTest = process.env.NODE_ENV === 'test';
@@ -104,6 +106,8 @@ app.use('/api/school-admin', schoolAdminRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/curriculum', curriculumRoutes);
 app.use('/api/parent', parentRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 if (serveFrontend) {
   // Hashed files under /assets never change, so they can be cached for a year.
