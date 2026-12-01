@@ -8,6 +8,7 @@ import './styles/components.css';
 import './styles/ui-kit.css';
 import './styles/classroom.css';
 import './styles/messages.css';
+import './styles/privacy.css';
 import App from './App.jsx';
 import { wakeServer } from './lib/serverStatus';
 

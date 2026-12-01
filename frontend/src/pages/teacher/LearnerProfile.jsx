@@ -10,6 +10,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import LearnerFormModal from '../../components/learners/LearnerFormModal';
 import NewMessageModal from '../../components/messages/NewMessageModal';
+import ConsentPanel from '../../components/learners/ConsentPanel';
 import { messagesPath } from '../../lib/messaging';
 import {
   ClassHistoryPanel,
@@ -37,7 +38,7 @@ const LearnerProfile = () => {
     );
   }
 
-  const { learner, history, performance, marks } = data;
+  const { learner, history, performance, marks, consents } = data;
 
   return (
     <>
@@ -119,6 +120,7 @@ const LearnerProfile = () => {
           <GuardianPanel learner={learner} onEdit={() => setEditing(true)} />
           <SupportPanel learner={learner} />
           <DetailsPanel learner={learner} />
+          <ConsentPanel learner={learner} consents={consents} />
         </div>
       </div>
 

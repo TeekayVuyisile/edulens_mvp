@@ -6,7 +6,7 @@ import StatusBadge from '../ui/StatusBadge';
 
 // Panels for a learner's record, shared by the School Admin and Teacher pages.
 
-const Panel = ({ id, title, subtitle, badge, children }) => (
+export const Panel = ({ id, title, subtitle, badge, children }) => (
   <section className="el-panel" aria-labelledby={id}>
     <div className="el-panel__header">
       <div>

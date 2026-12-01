@@ -47,6 +47,9 @@ const SELECT = (me) => `
          lm.body AS last_message, lm.created_at AS last_message_sent_at,
          ls.first_name AS last_sender_first_name, ls.last_name AS last_sender_last_name,
          (lm.sender_id = ${me}) AS last_message_mine,
+         COALESCE((SELECT NOT c2.granted FROM consents c2
+            WHERE c2.learner_id = cv.learner_id AND c2.guardian_id = cv.guardian_id AND c2.purpose = 'messaging'
+            ORDER BY c2.created_at DESC LIMIT 1), false) AS messaging_declined,
          (SELECT COUNT(*)::int FROM messages m
           WHERE m.conversation_id = cv.conversation_id
             AND m.sender_id IS DISTINCT FROM ${me}
@@ -246,7 +249,10 @@ class Conversation {
   static async guardiansOf(learnerId) {
     const { rows } = await pool.query(
       `SELECT u.user_id, u.first_name, u.last_name, gl.relationship, u.last_login,
-              cv.conversation_id
+              cv.conversation_id,
+              COALESCE((SELECT NOT c2.granted FROM consents c2
+            WHERE c2.learner_id = gl.learner_id AND c2.guardian_id = u.user_id AND c2.purpose = 'messaging'
+            ORDER BY c2.created_at DESC LIMIT 1), false) AS messaging_declined
        FROM guardian_links gl
        JOIN users u ON u.user_id = gl.guardian_id AND u.is_active
        LEFT JOIN conversations cv ON cv.learner_id = gl.learner_id AND cv.guardian_id = u.user_id

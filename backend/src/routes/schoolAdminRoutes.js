@@ -14,6 +14,8 @@ import { getPerformance } from '../controllers/schoolAdmin/reportsController.js'
 import * as yearEnd from '../controllers/schoolAdmin/yearEndController.js';
 import * as guardians from '../controllers/schoolAdmin/guardiansController.js';
 import { OUTCOMES } from '../services/yearEnd.js';
+import * as privacy from '../controllers/schoolAdmin/privacyController.js';
+import { CONSENT_PURPOSES } from '../services/privacy.js';
 
 const router = express.Router();
 
@@ -96,6 +98,15 @@ router.post('/learners/import', uploadSpreadsheet, learners.importLearnersFromFi
 router.get('/learners/:learnerId', learners.getLearner);
 router.put('/learners/:learnerId', validate(learnerValidation({ partial: true })), learners.updateLearner);
 router.delete('/learners/:learnerId', learners.deleteLearner);
+
+router.get('/learners/:learnerId/consents', privacy.learnerConsents);
+router.post('/learners/:learnerId/consents', validate([
+  body('purpose').isIn(CONSENT_PURPOSES).withMessage('Choose what the form is about'),
+  body('granted').isBoolean({ strict: true }).withMessage('Choose whether the parent agreed'),
+  body('guardian_id').optional({ values: 'falsy' }).isUUID().withMessage('Choose a parent'),
+  body('note').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }).withMessage('Keep the note under 300 characters'),
+]), privacy.recordPaperConsent);
+router.get('/learners/:learnerId/export', privacy.exportLearner);
 
 router.patch('/learners/:learnerId/status', validate([
   body('academic_status').isIn(['active', 'inactive']).withMessage('Status must be active or inactive'),
@@ -187,5 +198,18 @@ router.post('/year-end/complete', validate([
   body('decisions.*.outcome').isIn(OUTCOMES).withMessage(`Outcome must be one of ${OUTCOMES.join(', ')}`),
   body('decisions.*.class_id').optional({ values: 'null' }).isUUID().withMessage('Invalid class id'),
 ]), yearEnd.completeYear);
+
+// ---- Privacy (POPIA) ---------------------------------------------------------------
+
+router.get('/privacy', privacy.getPrivacy);
+router.put('/privacy/information-officer', validate([
+  requiredText('name', 'Name', 150),
+  email('email'),
+  phone('phone'),
+]), privacy.updateInformationOfficer);
+router.post('/privacy/anonymise', validate([
+  body('learner_ids').isArray({ min: 1, max: 1000 }).withMessage('Choose the records to anonymise'),
+  body('learner_ids.*').isUUID(),
+]), privacy.anonymise);
 
 export default router;

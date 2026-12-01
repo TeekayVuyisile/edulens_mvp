@@ -49,7 +49,7 @@ describe('Parent portal', () => {
     expect(within(card).getByText(/Grade 2A · Grade 2 · Naledi Khumalo/)).toBeInTheDocument();
     expect(within(card).getByText('Level 6')).toBeInTheDocument();
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Privacy']);
   });
 
   it("shows marks with the teacher's comments, filtered by term", async () => {

@@ -13,6 +13,13 @@ export const findLearnerOr404 = async (learnerId, schoolId) => {
   return learner;
 };
 
+/** A learner whose record can still be changed (anonymised records are kept for reports only). */
+export const findEditableLearner = async (learnerId, schoolId) => {
+  const learner = await findLearnerOr404(learnerId, schoolId);
+  if (learner.anonymised_at) throw badRequest('This record has been anonymised and can no longer be changed');
+  return learner;
+};
+
 export const findClassOr404 = async (classId, schoolId) => {
   const klass = await ClassModel.findInSchool(classId, schoolId);
   if (!klass) throw notFound('Class not found');

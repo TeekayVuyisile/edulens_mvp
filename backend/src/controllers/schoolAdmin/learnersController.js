@@ -1,9 +1,10 @@
 import Learner, { CURRENT_STATUSES } from '../../models/Learner.js';
+import Consent from '../../models/Consent.js';
 import { importLearners, importMessage } from '../../services/learnerImport.js';
 import { withTransaction } from '../../db/transaction.js';
 import { badRequest, conflict, onDuplicate } from '../../utils/httpError.js';
 import { created, ok, pageParams } from '../../utils/respond.js';
-import { findLearnerOr404, requireRoomInClass } from './scope.js';
+import { findEditableLearner, findLearnerOr404, requireRoomInClass } from './scope.js';
 
 const DUPLICATE_ADMISSION = 'Another learner already has this admission number';
 
@@ -45,16 +46,17 @@ export const createLearner = async (req, res) => {
 // GET /api/school-admin/learners/:learnerId
 export const getLearner = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
-  const [history, performance] = await Promise.all([
+  const [history, performance, consents] = await Promise.all([
     Learner.history(learner.learner_id),
     Learner.performanceBySubject(learner.learner_id),
+    Consent.summary(learner.learner_id),
   ]);
-  ok(res, { learner, history, performance });
+  ok(res, { learner, history, performance, consents });
 };
 
 // PUT /api/school-admin/learners/:learnerId
 export const updateLearner = async (req, res) => {
-  const existing = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
+  const existing = await findEditableLearner(req.params.learnerId, req.user.schoolId);
   const merged = {
     first_name: req.body.first_name ?? existing.first_name,
     last_name: req.body.last_name ?? existing.last_name,
@@ -72,7 +74,7 @@ export const updateLearner = async (req, res) => {
 // PATCH /api/school-admin/learners/:learnerId/status  { academic_status: 'active' | 'inactive' }
 // "inactive" means the learner left the school; they are taken out of their class.
 export const setLearnerStatus = async (req, res) => {
-  const existing = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
+  const existing = await findEditableLearner(req.params.learnerId, req.user.schoolId);
   const leaving = req.body.academic_status === 'inactive';
 
   await withTransaction(async (client) => {
@@ -91,7 +93,7 @@ export const setLearnerStatus = async (req, res) => {
 // PATCH /api/school-admin/learners/:learnerId/class  { class_id: uuid | null }
 export const setLearnerClass = async (req, res) => {
   const schoolId = req.user.schoolId;
-  const existing = await findLearnerOr404(req.params.learnerId, schoolId);
+  const existing = await findEditableLearner(req.params.learnerId, schoolId);
   if (!CURRENT_STATUSES.includes(existing.academic_status)) {
     throw badRequest('Only learners at the school can be placed in a class');
   }

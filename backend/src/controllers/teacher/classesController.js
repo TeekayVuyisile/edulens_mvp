@@ -2,6 +2,7 @@ import pool from '../../config/database.js';
 import Assessment from '../../models/Assessment.js';
 import ClassModel from '../../models/Class.js';
 import Learner from '../../models/Learner.js';
+import Consent from '../../models/Consent.js';
 import { withTransaction } from '../../db/transaction.js';
 import { importLearners, importMessage } from '../../services/learnerImport.js';
 import { conflict, onDuplicate } from '../../utils/httpError.js';
@@ -110,12 +111,13 @@ export const importLearnersToClass = async (req, res) => {
 // GET /api/teacher/learners/:learnerId
 export const getLearner = async (req, res) => {
   const learner = await findLearnerForTeacher(req.params.learnerId, req.user);
-  const [history, performance, marks] = await Promise.all([
+  const [history, performance, marks, consents] = await Promise.all([
     Learner.history(learner.learner_id),
     Learner.performanceBySubject(learner.learner_id),
     Learner.marks(learner.learner_id),
+    Consent.summary(learner.learner_id),
   ]);
-  ok(res, { learner, history, performance, marks });
+  ok(res, { learner, history, performance, marks, consents });
 };
 
 // PUT /api/teacher/learners/:learnerId — details, guardian contacts and support notes
