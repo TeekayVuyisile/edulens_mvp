@@ -35,7 +35,12 @@ const Login = () => {
     <AuthLayout
       title="Sign in"
       subtitle="Welcome back. Sign in with your school email address."
-      footer={<>Don’t have an account? Your school administrator creates accounts for staff.</>}
+      footer={
+        <>
+          Don’t have an account? Your school administrator creates accounts for staff.{' '}
+          <Link to="/privacy">How we use your information</Link>
+        </>
+      }
     >
       <FormAlert variant="info">{!error && notice}</FormAlert>
       <FormAlert variant="danger">{error}</FormAlert>

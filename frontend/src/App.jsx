@@ -42,6 +42,9 @@ const WorksheetDetail = lazy(() => import('./pages/teacher/WorksheetDetail'));
 const ChildProgress = lazy(() => import('./pages/parent/ChildProgress'));
 
 const Messages = lazy(() => import('./pages/messages/Messages'));
+const PrivacyNotice = lazy(() => import('./pages/PrivacyNotice'));
+const ParentPrivacy = lazy(() => import('./pages/parent/Privacy'));
+const SchoolPrivacy = lazy(() => import('./pages/school-admin/Privacy'));
 const Conversation = lazy(() => import('./pages/messages/Conversation'));
 const Announcement = lazy(() => import('./pages/messages/Announcement'));
 
@@ -67,6 +70,7 @@ export const AppRoutes = () => (
     </Route>
     {/* Reachable signed in or out: the link arrives by email. */}
     <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/privacy" element={page(PrivacyNotice)} />
 
     <Route element={<ProtectedRoute />}>
       <Route element={<AppShell />}>
@@ -90,11 +94,13 @@ export const AppRoutes = () => (
           <Route path="learners/:learnerId" element={page(LearnerDetail)} />
           <Route path="reports" element={page(Reports)} />
           <Route path="year-end" element={page(YearEnd)} />
+          <Route path="privacy" element={page(SchoolPrivacy)} />
           {messageRoutes}
         </Route>
 
         <Route path="parent" element={<ProtectedRoute allowedRoles={['parent']} />}>
           <Route path="children/:learnerId" element={page(ChildProgress)} />
+          <Route path="privacy" element={page(ParentPrivacy)} />
           {messageRoutes}
         </Route>
 

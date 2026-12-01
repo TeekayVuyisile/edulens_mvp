@@ -85,19 +85,27 @@ class Announcement {
     return rows[0].n;
   }
 
-  /** Active parent accounts with a current child in the class (or anywhere at the school). */
+  /**
+   * Active parent accounts with a current child in the class (or anywhere at the
+   * school). A parent who has turned off messages about every one of those
+   * children still sees the announcement in the app, but gets no email (email: null).
+   */
   static async parentsFor({ schoolId, classId }) {
     const { rows } = await pool.query(
-      `SELECT DISTINCT u.user_id, u.email, u.first_name, u.role
+      `SELECT u.user_id, u.email, u.first_name, u.role,
+              bool_and(COALESCE((SELECT NOT c.granted FROM consents c
+                                 WHERE c.learner_id = l.learner_id AND c.guardian_id = u.user_id AND c.purpose = 'messaging'
+                                 ORDER BY c.created_at DESC LIMIT 1), false)) AS messaging_declined
        FROM guardian_links gl
        JOIN learners l ON l.learner_id = gl.learner_id
        JOIN users u ON u.user_id = gl.guardian_id AND u.is_active
        WHERE l.school_id = $1
          AND l.academic_status = ANY($3)
-         AND ($2::uuid IS NULL OR l.current_class_id = $2)`,
+         AND ($2::uuid IS NULL OR l.current_class_id = $2)
+       GROUP BY u.user_id, u.email, u.first_name, u.role`,
       [schoolId, classId ?? null, CURRENT_STATUSES]
     );
-    return rows;
+    return rows.map(({ messaging_declined: declined, ...parent }) => (declined ? { ...parent, email: null } : parent));
   }
 
   /**

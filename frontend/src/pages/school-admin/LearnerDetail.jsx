@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Button } from 'react-bootstrap';
+import { Alert, Button } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuArrowRightLeft, LuLogOut, LuMessageCircle, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
+import { LuArrowRightLeft, LuDownload, LuLogOut, LuMessageCircle, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
+import http, { errorMessage } from '../../lib/http';
+import ConsentPanel from '../../components/learners/ConsentPanel';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
-import { fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
+import { formatDate, fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
 import {
   ClassHistoryPanel,
   DetailsPanel,
@@ -45,8 +47,22 @@ const LearnerDetail = () => {
     );
   }
 
-  const { learner, history, performance } = data;
+  const { learner, history, performance, consents } = data;
   const current = isCurrentLearner(learner);
+  const anonymised = Boolean(learner.anonymised_at);
+
+  // Everything held about the learner, for a POPIA access request.
+  const downloadData = async () => {
+    try {
+      const res = await http.get(`/api/school-admin/learners/${learner.learner_id}/export`, { responseType: 'blob' });
+      const name = res.headers['content-disposition']?.match(/filename="(.+)"/)?.[1] ?? 'learner-data.json';
+      const url = URL.createObjectURL(res.data);
+      Object.assign(document.createElement('a'), { href: url, download: name }).click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
 
   const afterChange = (message, type) => {
     close();
@@ -81,9 +97,11 @@ const LearnerDetail = () => {
         }
         actions={
           <>
-            <Button variant="light" onClick={() => setDialog({ type: 'edit' })} className="d-inline-flex align-items-center gap-2">
-              <LuPencil aria-hidden="true" /> Edit
-            </Button>
+            {!anonymised && (
+              <Button variant="light" onClick={() => setDialog({ type: 'edit' })} className="d-inline-flex align-items-center gap-2">
+                <LuPencil aria-hidden="true" /> Edit
+              </Button>
+            )}
             {current && (
               <Button variant="light" onClick={() => setDialog({ type: 'message' })} className="d-inline-flex align-items-center gap-2">
                 <LuMessageCircle aria-hidden="true" /> Message parent
@@ -96,17 +114,29 @@ const LearnerDetail = () => {
             )}
             <RowActions
               label={`More actions for ${fullName(learner)}`}
-              items={[
-                current
-                  ? { label: 'Mark as left school', icon: LuLogOut, onClick: () => setDialog({ type: 'leave', learner }) }
-                  : { label: 'Return to school', icon: LuUndo2, onClick: () => setDialog({ type: 'return', learner }) },
-                null,
-                { label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDialog({ type: 'delete', learner }) },
-              ]}
+              items={
+                anonymised
+                  ? [{ label: 'Download data', icon: LuDownload, onClick: downloadData }]
+                  : [
+                      current
+                        ? { label: 'Mark as left school', icon: LuLogOut, onClick: () => setDialog({ type: 'leave', learner }) }
+                        : { label: 'Return to school', icon: LuUndo2, onClick: () => setDialog({ type: 'return', learner }) },
+                      { label: 'Download data', icon: LuDownload, onClick: downloadData },
+                      null,
+                      { label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDialog({ type: 'delete', learner }) },
+                    ]
+              }
             />
           </>
         }
       />
+
+      {anonymised && (
+        <Alert variant="secondary">
+          This record was anonymised on {formatDate(learner.anonymised_at)}, once the retention period had passed. Only marks remain, for the
+          school’s reports.
+        </Alert>
+      )}
 
       <div className="el-split">
         <div className="el-stack">
@@ -115,9 +145,18 @@ const LearnerDetail = () => {
         </div>
         <div className="el-stack">
           <DetailsPanel learner={learner} />
-          <GuardianPanel learner={learner} onEdit={() => setDialog({ type: 'edit' })} />
-          <ParentAccessPanel learner={learner} />
-          <SupportPanel learner={learner} />
+          {!anonymised && <GuardianPanel learner={learner} onEdit={() => setDialog({ type: 'edit' })} />}
+          {!anonymised && <ParentAccessPanel learner={learner} />}
+          {!anonymised && <SupportPanel learner={learner} />}
+          <ConsentPanel
+            learner={learner}
+            consents={consents}
+            canRecord
+            onChanged={(message) => {
+              toast.success(message);
+              reload();
+            }}
+          />
         </div>
       </div>
 

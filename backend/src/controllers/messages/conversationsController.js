@@ -1,5 +1,6 @@
 import pool from '../../config/database.js';
 import Announcement from '../../models/Announcement.js';
+import Consent from '../../models/Consent.js';
 import Conversation, { isCurrentLearner } from '../../models/Conversation.js';
 import Guardian from '../../models/Guardian.js';
 import Notification from '../../models/Notification.js';
@@ -44,6 +45,9 @@ const findOr404 = async (user, conversationId) => {
 const closedReason = (conversation) => {
   if (!isCurrentLearner(conversation.learner_status)) {
     return `${conversation.learner_first_name} has left the school, so this conversation is closed`;
+  }
+  if (conversation.messaging_declined) {
+    return `${conversation.guardian_first_name} ${conversation.guardian_last_name} has turned off messages about ${conversation.learner_first_name}. They can turn them back on under Privacy.`;
   }
   if (!conversation.guardian_active) {
     return `${conversation.guardian_first_name} ${conversation.guardian_last_name} can no longer sign in, so this conversation is closed`;
@@ -121,14 +125,23 @@ export const startConversation = async (req, res) => {
   if (!isCurrentLearner(learner.academic_status)) {
     throw badRequest(`${learner.first_name} has left the school, so new conversations can’t be started`);
   }
+  if (user.role === 'parent' && (await Consent.messagingDeclined(learner.learner_id, user.userId))) {
+    throw badRequest(`You’ve turned off messages about ${learner.first_name}. Turn them back on under Privacy to write to the school.`);
+  }
   if (user.role !== 'parent') {
     if (!guardianId) {
       throw badRequest('Choose a parent to write to', { errors: [{ path: 'guardian_id', msg: 'Choose a parent' }] });
     }
     const guardians = await Conversation.guardiansOf(learner.learner_id);
-    if (!guardians.some((g) => g.user_id === guardianId)) {
+    const guardian = guardians.find((g) => g.user_id === guardianId);
+    if (!guardian) {
       throw badRequest(`This parent isn’t linked to ${learner.first_name} or can no longer sign in`, {
         errors: [{ path: 'guardian_id', msg: 'Choose one of the learner’s parents' }],
+      });
+    }
+    if (guardian.messaging_declined) {
+      throw badRequest(`${guardian.first_name} ${guardian.last_name} has turned off messages about ${learner.first_name}`, {
+        errors: [{ path: 'guardian_id', msg: 'This parent has turned off messages' }],
       });
     }
   }

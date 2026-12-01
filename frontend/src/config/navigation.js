@@ -9,6 +9,7 @@ import {
   LuLayoutDashboard,
   LuMessagesSquare,
   LuSchool,
+  LuShieldCheck,
   LuUsers,
   LuUserRoundCog,
 } from 'react-icons/lu';
@@ -47,6 +48,7 @@ export const NAVIGATION = {
         { to: '/school-admin/learners', label: 'Learners', icon: LuUsers },
         { to: '/school-admin/reports', label: 'Reports', icon: LuChartColumn },
         { to: '/school-admin/year-end', label: 'Year end', icon: LuCalendarCheck },
+        { to: '/school-admin/privacy', label: 'Privacy', icon: LuShieldCheck },
       ],
     },
     {
@@ -60,6 +62,7 @@ export const NAVIGATION = {
       items: [
         { to: '/dashboard', label: 'My children', icon: LuHeart },
         { to: '/parent/messages', label: 'Messages', icon: LuMessagesSquare, badge: 'messages' },
+        { to: '/parent/privacy', label: 'Privacy', icon: LuShieldCheck },
       ],
     },
   ],

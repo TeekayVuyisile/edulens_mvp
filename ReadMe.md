@@ -48,9 +48,9 @@ and each class's language of teaching alongside every learner's home language (a
 | Role | Highlights |
 |---|---|
 | **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · platform dashboard |
-| **School admin** | Read every parent conversation and write to a class or the whole school · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
+| **School admin** | Read every parent conversation and write to a class or the whole school · **POPIA tools**: Information Officer, consent overview and paper forms, a learner's data as a download, anonymising old records · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
 | **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements |
-| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements |
+| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements · **privacy choices** per child |
 
 Learners don't have accounts; they're records the school manages. Staff and parents are **invited** and set their own
 passwords: admins never see or choose anyone's password. Invitation links can be emailed or shared on WhatsApp.
@@ -66,7 +66,7 @@ page. A banner shows while you're in a demo account, with a button to try anothe
 |---|---|
 | Teacher | Assessments → *Reading for meaning* (half marked) · Grade 1A marksheet · Worksheets → *New worksheet* · Messages (a parent is waiting for a reply) |
 | School admin | Dashboard → Reports → Year end · open a learner and invite a parent |
-| Parent | Amahle (Grade 1A) and Lwazi (Grade 3A) · the bell (a new announcement) · *Message the teacher*; try it on your phone |
+| Parent | Amahle (Grade 1A) and Lwazi (Grade 3A) · the bell (a new announcement) · *Message the teacher* · the privacy prompt; try it on your phone |
 
 The demo is **Sunflower Primary (Demo)**, with 4 classes, 25 learners, five assessments per class with marks and comments,
 learners who need support, and one learner waiting for a class. It is shared, so other visitors may have changed things.
@@ -157,6 +157,11 @@ flowchart LR
   parents never read each other's messages. School admins can read every conversation (child protection), and every
   screen says who can read it. Notifications and emails carry a title and a link, never the message, and the activity
   log records that a message was sent but not what it said.
+- **POPIA by design.** A public [privacy notice](https://edulens-lms-app.onrender.com/privacy), an Information Officer per
+  school, and consent per child and purpose (school record, messages, AI materials), never pre-ticked and kept as a
+  history, whether answered in the app or recorded from a paper form. Turning messages off really stops them. A
+  school can download everything held about a learner for an access request, and records are anonymised 10 years after
+  a learner leaves (a database trigger records when they left; `npm run retention -- --apply` or the Privacy page).
 - **Accessible, phone-first UI.** WCAG AA contrast, labelled inputs with inline errors, `aria-invalid` on bad marks,
   keyboard-friendly marks entry, reduced-motion support, and tables that fold into cards at 390px.
 
@@ -206,7 +211,7 @@ frontend/
   src/pages/           pages per role, plus dashboards/
   src/components/      ui/ kit, learners/, worksheets/, charts/, layout/
   src/styles/          theme, UI kit and classroom styles
-database/migrations/   001–012, applied in order
+database/migrations/   001–013, applied in order
 docs/                  requirements map, conventions, design system, screenshots and the demo video (docs/demo/)
 render.yaml            Render blueprint
 ```
@@ -215,7 +220,6 @@ render.yaml            Render blueprint
 
 The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
 
-- Privacy and consent tools for POPIA
 - Early-grade reading assessments (letter sounds, oral reading fluency, comprehension), with literacy profiles,
   reading groups and worksheets differentiated per group
 - Offline mode for schools with patchy connectivity

@@ -6,6 +6,7 @@ import Assessment from '../models/Assessment.js';
 import ClassModel from '../models/Class.js';
 import Learner from '../models/Learner.js';
 import { DEMO_ACCOUNTS, DEMO_SCHOOL_CODE } from '../services/demo.js';
+import { PRIVACY_NOTICE_VERSION } from '../services/privacy.js';
 
 // Demo data for trying Edulens (and for portfolio reviewers): one school with a
 // login for every role, classes, learners, marks and a parent.
@@ -104,6 +105,26 @@ const ensureCurriculum = async (client) => {
 };
 
 /**
+ * Privacy: the school recorded Amahle's signed admission form (the demo parent
+ * hasn't answered in the app yet, so they see the privacy prompt), and one
+ * learner left more than ten years ago, so their record is due to be anonymised.
+ */
+const seedPrivacy = async (client, { schoolId, learner, adminId }) => {
+  await client.query(
+    `INSERT INTO consents (learner_id, purpose, granted, method, recorded_by, notice_version, note)
+     VALUES ($1, 'data_processing', true, 'paper_form', $2, $3, 'Signed admission form')`,
+    [learner.learner_id, adminId, PRIVACY_NOTICE_VERSION]
+  );
+  const { rows: [former] } = await client.query(
+    `INSERT INTO learners (school_id, first_name, last_name, date_of_birth, gender, academic_status, enrollment_date)
+     VALUES ($1, 'Sipho', 'Mahlangu', '2006-04-12', 'Male', 'graduated', '2012-01-11')
+     RETURNING learner_id`,
+    [schoolId]
+  );
+  await client.query(`UPDATE learners SET left_at = '2015-12-04' WHERE learner_id = $1`, [former.learner_id]);
+};
+
+/**
  * A conversation about Amahle's reading (the parent's thank-you is still unread
  * for the teacher) and an announcement to Grade 1A the parent hasn't read yet.
  */
@@ -189,9 +210,11 @@ export const seedDemo = async ({ reset = false } = {}) => {
     const { curriculumId, subjects } = await ensureCurriculum(client);
 
     const { rows: [school] } = await client.query(
-      `INSERT INTO schools (school_name, school_code, contact_email, contact_phone, address, city, province)
+      `INSERT INTO schools (school_name, school_code, contact_email, contact_phone, address, city, province,
+                            information_officer_name, information_officer_email, information_officer_phone)
        VALUES ('Sunflower Primary (Demo)', $1, 'office@sunflower.example.com', '011 555 0100',
-               '12 Jacaranda Street', 'Johannesburg', 'Gauteng')
+               '12 Jacaranda Street', 'Johannesburg', 'Gauteng',
+               'Lindiwe Mokoena (Principal)', 'privacy@sunflower.example.com', '011 555 0100')
        RETURNING school_id`,
       [DEMO_SCHOOL_CODE]
     );
@@ -298,6 +321,12 @@ export const seedDemo = async ({ reset = false } = {}) => {
         [users['demo.parent@example.com'], learner.learner_id]
       );
     }
+
+    await seedPrivacy(client, {
+      schoolId: school.school_id,
+      learner: learnersByClass['Grade 1A'].learners[0],
+      adminId: users['demo.admin@example.com'],
+    });
 
     await seedMessages(client, {
       schoolId: school.school_id,

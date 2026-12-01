@@ -5,7 +5,7 @@ import User from '../../models/User.js';
 import { issueAccountLink } from '../../services/accountLinks.js';
 import { badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { created, ok } from '../../utils/respond.js';
-import { findLearnerOr404 } from './scope.js';
+import { findEditableLearner, findLearnerOr404 } from './scope.js';
 
 /** "Zanele Dlamini" → { first: 'Zanele', last: 'Dlamini' } (for prefilling from the learner record). */
 const splitName = (name = '') => {
@@ -22,7 +22,7 @@ export const listGuardians = async (req, res) => {
 // POST /api/school-admin/learners/:learnerId/guardians  { email, first_name?, last_name?, phone?, relationship? }
 // Invites a new parent account, or links an existing parent (e.g. a sibling's) to this learner.
 export const inviteGuardian = async (req, res) => {
-  const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
+  const learner = await findEditableLearner(req.params.learnerId, req.user.schoolId);
   const email = req.body.email;
   const school = await School.getById(learner.school_id);
   const childName = `${learner.first_name} ${learner.last_name}`;

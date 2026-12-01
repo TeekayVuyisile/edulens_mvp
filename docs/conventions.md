@@ -28,6 +28,11 @@ Phase 13 lets teachers work offline and sync later. A phone may send the same re
 | **Contact** | Guardian name, phone, email; staff emails | School staff | Never |
 | **School content** | Worksheets, curricula, reading passages | Staff of that school (worksheets), everyone (curricula) | Yes |
 
+- Consent records (`consents`) are learner records. Honour them: a parent's `messaging` answer stops messages and
+  emails to that parent about that child; `ai_materials` must be checked by any feature that gives a learner's work or
+  level to the AI (the Learning Buddy, phase 14).
+- Anything new that identifies a learner or parent must also be cleared by `anonymiseLearners` in
+  `services/retention.js` (records are anonymised 10 years after a learner leaves).
 - New columns are put in a class in the migration's header comment.
 - Parent endpoints list the columns they return. They never use `SELECT *` on `learners`.
 - AI prompts are built from school content and grade/level/language only, never from learner records.

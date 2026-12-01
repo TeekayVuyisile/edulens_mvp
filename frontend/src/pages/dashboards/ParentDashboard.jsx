@@ -1,6 +1,6 @@
 import { Button } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { LuChevronRight, LuHeart } from 'react-icons/lu';
+import { LuChevronRight, LuHeart, LuShieldCheck } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { gradeLabel, greeting, initials, timeAgo } from '../../lib/format';
@@ -14,6 +14,8 @@ const ParentDashboard = () => {
   const { user } = useAuth();
   const { data, error, reload } = useApi('/api/parent/children');
   const children = data?.children ?? [];
+  const consents = useApi('/api/parent/consents');
+  const waiting = (consents.data?.children ?? []).filter((c) => c.needs_answer);
 
   if (error && !data) {
     return (
@@ -29,6 +31,24 @@ const ParentDashboard = () => {
         title={`${greeting()}, ${user.first_name}`}
         description="See how your children are doing at school: their marks, and what their teachers say."
       />
+
+      {waiting.length > 0 && (
+        <section className="el-callout mb-4" aria-labelledby="privacy-callout">
+          <LuShieldCheck className="el-callout__icon" aria-hidden="true" />
+          <div className="el-callout__text">
+            <h2 id="privacy-callout" className="el-callout__title">
+              Your privacy choices
+            </h2>
+            <p className="mb-0">
+              Please tell the school how it may use {waiting.map((c) => c.first_name).join(' and ')}’s information. It takes a
+              minute, and you can change your answers at any time.
+            </p>
+          </div>
+          <Link to="/parent/privacy" className="btn btn-primary">
+            Review now
+          </Link>
+        </section>
+      )}
 
       {!data ? (
         <div className="el-chart-placeholder" />

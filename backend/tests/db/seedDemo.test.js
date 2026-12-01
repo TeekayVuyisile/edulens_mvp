@@ -23,7 +23,7 @@ describe('demo seed', () => {
              (SELECT COUNT(*)::int FROM learners) AS learners,
              (SELECT COUNT(*)::int FROM grades) AS marks,
              (SELECT COUNT(*)::int FROM guardian_links) AS links`);
-    expect(counts).toMatchObject({ classes: 4, learners: 25, links: 2 });
+    expect(counts).toMatchObject({ classes: 4, learners: 26, links: 2 }); // 25 at school, 1 who left long ago
     expect(counts.marks).toBeGreaterThan(100);
   });
 

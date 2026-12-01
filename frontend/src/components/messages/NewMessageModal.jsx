@@ -80,7 +80,8 @@ const GuardianPicker = ({ learner, value, onChange, error }) => {
   const selected = guardians.find((g) => g.user_id === value);
 
   // With a single parent, choose them straight away.
-  const only = guardians.length === 1 ? guardians[0].user_id : null;
+  const reachable = guardians.filter((g) => !g.messaging_declined);
+  const only = guardians.length === 1 && reachable.length === 1 ? reachable[0].user_id : null;
   useEffect(() => {
     if (only && !value) onChange(only);
   }, [only, value, onChange]);
@@ -104,8 +105,9 @@ const GuardianPicker = ({ learner, value, onChange, error }) => {
           name="message-guardian"
           id={`message-guardian-${g.user_id}`}
           checked={value === g.user_id}
+          disabled={g.messaging_declined}
           onChange={() => onChange(g.user_id)}
-          label={`${g.first_name} ${g.last_name}${g.relationship ? ` (${g.relationship})` : ''}`}
+          label={`${g.first_name} ${g.last_name}${g.relationship ? ` (${g.relationship})` : ''}${g.messaging_declined ? ': has turned off messages' : ''}`}
           isInvalid={Boolean(error)}
         />
       ))}
