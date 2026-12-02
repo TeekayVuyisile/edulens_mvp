@@ -62,6 +62,15 @@ const plan = async () => {
   const literacyForms = await api('/api/super-admin/literacy/forms', { token: superAdmin });
   const tClass = tClasses.classes[0].class_id;
   const tLearner = (await api(`/api/teacher/classes/${tClass}`, { token: teacher })).learners[0].learner_id;
+  // A class with reading results (the demo has them for Grades 1–3).
+  let reading;
+  for (const c of tClasses.classes) {
+    const { assessments } = await api(`/api/teacher/literacy/assessments?class_id=${c.class_id}`, { token: teacher });
+    if (assessments.length) {
+      reading = { classId: c.class_id, sitting: assessments[0] };
+      break;
+    }
+  }
 
   return [
     { role: 'public', token: null, pages: ['/login', '/forgot-password', '/privacy'] },
@@ -81,6 +90,10 @@ const plan = async () => {
         '/teacher/messages',
         `/teacher/messages/${tConversations.conversations[0].conversation_id}`,
         '/profile',
+        `/teacher/classes/${reading.classId}?tab=reading`,
+        `/teacher/literacy/assess/${reading.sitting.learner_id}`,
+        `/teacher/literacy/results/${reading.sitting.literacy_assessment_id}`,
+        `/teacher/literacy/forms/${reading.sitting.form_id}/sheet`,
       ],
       dialogs: [{ page: '/teacher/messages', button: /New message/ }],
     },

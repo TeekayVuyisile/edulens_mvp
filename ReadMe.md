@@ -49,7 +49,7 @@ and each class's language of teaching alongside every learner's home language (a
 |---|---|
 | **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · **literacy assessment forms** (EGRA-style letter, word and story tasks) and the benchmarks results are compared with · platform dashboard |
 | **School admin** | Read every parent conversation and write to a class or the whole school · **POPIA tools**: Information Officer, consent overview and paper forms, a learner's data as a download, anonymising old records · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
-| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements |
+| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements · **run reading assessments on a phone** (timer, tap the words read wrongly, printable learner sheet) |
 | **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements · **privacy choices** per child |
 
 Learners don't have accounts; they're records the school manages. Staff and parents are **invited** and set their own
@@ -233,8 +233,7 @@ render.yaml            Render blueprint
 
 The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
 
-- The teacher's screen for running a reading assessment on a phone (timer, tap a word to mark it), then literacy
-  profiles, reading groups and worksheets differentiated per group
+- Literacy profiles with at-risk flags, reading groups and worksheets differentiated per group
 - Offline mode for schools with patchy connectivity
 
 ---

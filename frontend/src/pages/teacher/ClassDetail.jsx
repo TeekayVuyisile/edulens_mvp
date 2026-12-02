@@ -16,8 +16,9 @@ import FullPageLoader from '../../components/ui/FullPageLoader';
 import LearnerFormModal from '../../components/learners/LearnerFormModal';
 import ImportLearnersModal from '../../components/learners/ImportLearnersModal';
 import AssessmentFormModal from './components/AssessmentFormModal';
+import ClassReadingTab from '../../components/literacy/ClassReadingTab';
 
-const TABS = ['learners', 'marks', 'assessments'];
+const TABS = ['learners', 'marks', 'assessments', 'reading'];
 
 const Percent = ({ value }) =>
   value === null || value === undefined ? (
@@ -256,11 +257,13 @@ const ClassDetail = () => {
                 { value: 'learners', label: 'Learners', count: learners.length },
                 { value: 'marks', label: 'Marksheet' },
                 { value: 'assessments', label: 'Assessments' },
+                { value: 'reading', label: 'Reading' },
               ]}
             />
           </div>
           {tab === 'learners' && <LearnersTab learners={learners} klass={klass} onAdd={() => setDialog('learner')} />}
           {tab === 'marks' && <MarksheetTab classId={klass.class_id} />}
+          {tab === 'reading' && <ClassReadingTab klass={klass} learners={learners} />}
           {tab === 'assessments' && (
             <AssessmentsTab classId={klass.class_id} canCreate={klass.is_active} onCreate={() => setDialog('assessment')} />
           )}

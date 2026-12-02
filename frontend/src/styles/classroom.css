@@ -621,6 +621,7 @@
   .el-skip-link,
   .el-no-print,
   .el-page-header,
+  .el-demo-banner,
   [data-react-hot-toast] {
     display: none !important;
   }

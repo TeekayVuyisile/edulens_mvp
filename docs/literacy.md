@@ -1,7 +1,7 @@
 # Literacy assessments (EGRA style)
 
 How Edulens records early grade reading assessments: what a form is, how results are scored, and what the client
-still needs to confirm. Phase 6 built the data model, the API and the super admin's content screens; phase 7 adds the
+still needs to confirm. Phase 6 built the data model, the API and the super admin's content screens; phase 7 added the
 teacher's screen for running an assessment on a phone or tablet. See the [requirements map](requirements.md).
 
 ## What is assessed
@@ -35,6 +35,29 @@ score the same way:
   part of the story the learner read are asked. The score is out of all the questions, so a learner who read further
   can score higher.
 - Marks on items the learner never reached are refused, as is time left over when the learner didn't finish.
+
+## Running an assessment (teachers)
+
+One teacher and one learner, side by side, about 10 minutes. The learner reads from a **printed sheet**; the teacher
+marks on their phone or tablet and never on paper.
+
+1. **Start:** from the class's **Reading** tab (who is still to assess this term, with each learner's latest scores),
+   or **Assess reading** on a learner's page. The form for the class's grade and language is chosen, with every task
+   ticked; untick any to leave them out. Reading comprehension needs oral reading, so they go together.
+2. **Print the learner's sheet** once per form (`/teacher/literacy/forms/:formId/sheet`): the letter and word grids and
+   the story in large print, one task per page, in the same rows as the teacher's screen. Laminate it and reuse it.
+3. **Each task** starts with *What to say*. Timed tasks have a large timer: tap **Start the timer** when the learner
+   begins, tap any item read wrongly or skipped (tap again to undo), and either **Learner finished** or wait for the
+   time to run out and tap the last item read. If the first items are all wrong, the screen offers **Stop this task**
+   (the stop rule). Spoken tasks have *Correct / Wrong / No answer* for each item; comprehension questions about the
+   part of the story the learner didn't reach are shown as *not asked*.
+4. **Check and save:** each task's score, then optional notes, then **Save the results**. The results page shows the
+   scores and the marks behind them (crossed-out mistakes, the last item read, unread items).
+
+**Nothing is lost.** Finished tasks are kept on the device while the assessment is in progress, so a reload or a closed
+tab carries on from the next task. The sitting's id is made on the device when it starts, so pressing *Save* again
+after a network error never records it twice. Only the teacher who recorded a result can delete it (for mistakes, such
+as the wrong learner).
 
 ## Forms
 

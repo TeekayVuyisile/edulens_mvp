@@ -40,6 +40,9 @@ const AssessmentDetail = lazy(() => import('./pages/teacher/AssessmentDetail'));
 const Worksheets = lazy(() => import('./pages/teacher/Worksheets'));
 const WorksheetCreate = lazy(() => import('./pages/teacher/WorksheetCreate'));
 const WorksheetDetail = lazy(() => import('./pages/teacher/WorksheetDetail'));
+const AssessReading = lazy(() => import('./pages/teacher/literacy/Assess'));
+const ReadingResult = lazy(() => import('./pages/teacher/literacy/Result'));
+const LearnerSheet = lazy(() => import('./pages/teacher/literacy/LearnerSheet'));
 
 const ChildProgress = lazy(() => import('./pages/parent/ChildProgress'));
 
@@ -119,6 +122,9 @@ export const AppRoutes = () => (
           <Route path="worksheets" element={page(Worksheets)} />
           <Route path="worksheets/new" element={page(WorksheetCreate)} />
           <Route path="worksheets/:worksheetId" element={page(WorksheetDetail)} />
+          <Route path="literacy/assess/:learnerId" element={page(AssessReading)} />
+          <Route path="literacy/results/:literacyAssessmentId" element={page(ReadingResult)} />
+          <Route path="literacy/forms/:formId/sheet" element={page(LearnerSheet)} />
           {messageRoutes}
         </Route>
       </Route>

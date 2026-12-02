@@ -61,7 +61,8 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | T-05 | *Worksheets* → *New worksheet* → generate. | Without an AI key: a clear "not set up yet" message. With a key: a worksheet to edit, save and print. | API `teacher/worksheets.test.js`, `teacher/aiProviders.test.js`; UI `worksheets.test.jsx` |
 | T-06 | *Messages* → reply to a parent; send a class announcement. | The reply appears at once; the announcement says how many parents it went to. | Smoke; API `messages/*.test.js`; UI `messages.test.jsx` |
 | T-07 | Try to open another class's learner or assessment by changing the address. | "Not found". | API `security/scoping.test.js` |
-| T-08 | Record a literacy assessment (API until phase 7 adds the screen): letter sounds, oral reading and comprehension; send it twice. | Scores per minute and % are worked out by the server; questions beyond where the learner read can't be marked; the second send changes nothing. | API `literacy/results.test.js`, `literacy/scoring.test.js` |
+| T-08 | Class → *Reading* → *Assess* a learner on a phone: print the learner sheet; run letter sounds (mark a few mistakes, let time run out, tap the last letter read), oral reading (*Learner finished*), then comprehension; save. | The timer counts down; only questions on the part of the story the learner read are asked; the review shows each score; the results page shows the marks. | UI `assessReading.test.jsx`; API `literacy/results.test.js`, `literacy/scoring.test.js` |
+| T-09 | Start an assessment, finish one task, reload the page; then mark the first 10 letters wrong in letter sounds. | It carries on from the next task; the stop rule is offered and scores 0. | UI `assessReading.test.jsx` |
 
 ## Parent
 

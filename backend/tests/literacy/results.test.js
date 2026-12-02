@@ -131,6 +131,12 @@ describe('recording a literacy assessment (teacher)', () => {
     expect(closed.body.message).toMatch(/no longer active/);
   });
 
+  it('tells the assessment screen whether the learner’s class is active, and its language', async () => {
+    await pool.query("UPDATE classes SET language_of_teaching = 'English' WHERE class_id = $1", [klass.class_id]);
+    const res = await request(app).get(`/api/teacher/learners/${learner.learner_id}`).set(authHeader(teacher));
+    expect(res.body.data.learner).toMatchObject({ class_is_active: true, language_of_teaching: 'English', grade_level: '1' });
+  });
+
   it('lists the published forms, with their content for running a sitting', async () => {
     const list = await request(app).get('/api/teacher/literacy/forms?grade=1&language=English').set(authHeader(teacher));
     expect(list.body.data.forms.map((f) => f.form_id)).toEqual([GRADE_1]);
