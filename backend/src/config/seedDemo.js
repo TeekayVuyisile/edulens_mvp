@@ -15,6 +15,8 @@ import ReadingGroup from '../models/ReadingGroup.js';
 import { LearningPathway } from '../models/Pathway.js';
 import { ensureStarterActivities } from '../services/literacy/starterActivities.js';
 import { planSteps } from '../services/literacy/pathways.js';
+import WorksheetSet from '../models/WorksheetSet.js';
+import { levelForGroup } from '../services/worksheets/levels.js';
 
 // Demo data for trying Edulens (and for portfolio reviewers): one school with a
 // login for every role, classes, learners, marks, literacy results and a parent.
@@ -307,6 +309,59 @@ const seedPathways = async (client, { schoolId, year, learnersByClass }) => {
   }
 };
 
+// Grade 1A gets one three-level set on the b sound, with each reading group
+// given the level closest to its learners. Written here (no AI call) so the demo
+// works without an API key.
+const seedWorksheetSet = async (client, { schoolId, year, learnersByClass }) => {
+  const { klass, teacherId, learners } = learnersByClass['Grade 1A'];
+  const groups = await ReadingGroup.forClass(klass.class_id, client);
+  const profiles = await LiteracyAssessment.profiles(learners.map((l) => l.learner_id), { year, client });
+  const levelOf = new Map(profiles.map((p) => [p.learner_id, p.level]));
+  const choice = (prompt, options, answer) => ({
+    type: 'multiple_choice', prompt, options, pairs: [], answer, marks: 1,
+  });
+  const sheet = (title, instructions, notes, questions) => ({ title, instructions, teacher_notes: notes, questions });
+  await WorksheetSet.create({
+    schoolId,
+    classId: klass.class_id,
+    teacherId,
+    concept: 'The sound b',
+    skill: 'letter_sounds',
+    gradeLevel: klass.grade_level,
+    language: 'English',
+    worksheets: {
+      support: sheet(
+        'Words that start with b',
+        'Tap the word that starts with b.',
+        'Shorter practice with familiar words.',
+        [choice('Which word starts with b?', ['ball', 'sun', 'cat'], 'ball')]
+      ),
+      core: sheet(
+        'Find the b sound',
+        'Read the word and tap your answer.',
+        'The main practice of the b sound.',
+        [
+          choice('Which word starts with b?', ['book', 'dog', 'mat'], 'book'),
+          choice('Which word does not start with b?', ['bus', 'bag', 'pen'], 'pen'),
+        ]
+      ),
+      extend: sheet(
+        'Think about the b sound',
+        'Read carefully, then tap your answer.',
+        'A little longer, with one question to think about.',
+        [
+          choice('Sam has a bun and a pen. Which one starts with b?', ['bun', 'pen'], 'bun'),
+          choice('Which word has the b sound at the end?', ['cab', 'cat', 'cup'], 'cab'),
+        ]
+      ),
+    },
+    assignments: groups.map((group) => ({
+      group_id: group.group_id,
+      level: levelForGroup(group.members.map((member) => ({ level: levelOf.get(member.learner_id) ?? null }))),
+    })),
+  }, client);
+};
+
 export const seedDemo = async ({ reset = false } = {}) => {
   const allowed = process.env.DEMO_SEED_ALLOW === 'true' || process.env.SEED_DEMO === 'true';
   if (process.env.NODE_ENV === 'production' && !allowed) {
@@ -471,6 +526,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
     await seedLiteracy(client, { schoolId: school.school_id, year, learnersByClass });
     await seedReadingGroups(client, { schoolId: school.school_id, year, learnersByClass });
     await seedPathways(client, { schoolId: school.school_id, year, learnersByClass });
+    await seedWorksheetSet(client, { schoolId: school.school_id, year, learnersByClass });
   });
 
   return { created: true };

@@ -1,7 +1,11 @@
+import { WORKSHEET_LEVELS } from './levels.js';
+
 // The shape of a worksheet. The AI is asked for exactly this JSON (OpenAI
 // structured outputs), and every worksheet — generated or edited by a teacher —
 // is checked against it before it is stored. The frontend renders it as React
 // elements, so no AI-written HTML ever reaches the page.
+
+export { WORKSHEET_LEVELS };
 
 export const QUESTION_TYPES = ['multiple_choice', 'fill_in_blank', 'short_answer', 'true_false', 'matching'];
 
@@ -119,3 +123,28 @@ export const validateWorksheet = (input) => {
 };
 
 export const totalMarks = (worksheet) => worksheet.questions.reduce((n, q) => n + q.marks, 0);
+
+/** One concept, three levels. Each level is a normal worksheet. */
+export const WORKSHEET_SET_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: WORKSHEET_LEVELS,
+  properties: {
+    support: WORKSHEET_JSON_SCHEMA,
+    core: WORKSHEET_JSON_SCHEMA,
+    extend: WORKSHEET_JSON_SCHEMA,
+  },
+};
+
+/** Checks three worksheets. Returns { levels } or { errors }. */
+export const validateWorksheetSet = (input) => {
+  if (!input || typeof input !== 'object') return { errors: ['The worksheet set is empty'] };
+  const errors = [];
+  const levels = {};
+  for (const level of WORKSHEET_LEVELS) {
+    const { worksheet, errors: problems } = validateWorksheet(input[level]);
+    if (!worksheet) errors.push(...problems.map((problem) => `${level}: ${problem}`));
+    else levels[level] = worksheet;
+  }
+  return errors.length > 0 ? { errors } : { levels };
+};

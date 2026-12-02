@@ -73,6 +73,9 @@ const plan = async () => {
     }
   }
 
+  const library = await api('/api/teacher/worksheets/library', { token: teacher });
+  const setSheet = library.worksheets.find((w) => w.set_id);
+
   return [
     { role: 'public', token: null, pages: ['/login', '/forgot-password', '/privacy'] },
     {
@@ -87,9 +90,12 @@ const plan = async () => {
         `/teacher/assessments/${tAssessments.assessments[0].assessment_id}`,
         `/teacher/learners/${tLearner}`,
         '/teacher/worksheets',
+        '/teacher/worksheets/new',
+        '/teacher/worksheets/sets/new',
+        `/teacher/worksheets/sets/${setSheet.set_id}`,
+        `/teacher/worksheets/${setSheet.worksheet_id}/do`,
         '/teacher/activities',
         `/teacher/activities/${literacyActivities.activities[0].activity_id}`,
-        '/teacher/worksheets/new',
         '/teacher/messages',
         `/teacher/messages/${tConversations.conversations[0].conversation_id}`,
         '/profile',

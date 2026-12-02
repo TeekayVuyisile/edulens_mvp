@@ -27,7 +27,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | Progress tracking and reports | 🟡 | School reports done; literacy growth and term reports in phase 12 |
 | Flags for learners who need support | ✅ | Support notes and low averages; phase 8: reading levels from the literacy benchmarks (needs support, needs urgent support) on the class and learner pages |
 | Printable AI worksheets in South African languages | ✅ | Worksheet maker (7 languages) |
-| Differentiated worksheet sets: one concept at three levels, per group | ⬜ | Phase 11 |
+| Differentiated worksheet sets: one concept at three levels, per group | ✅ | Phase 11: support, core and extend for one idea, each reading group assigned the closest level; printable, and a learner can answer on a class device |
 | Teacher–parent messaging and class announcements | ✅ | Phases 2–3: `/api/messages`, Messages pages for parents, teachers and school admins |
 | In-app notifications (and email when it is set up) | ✅ | Phases 2–3: `/api/notifications`, the bell in the top bar |
 

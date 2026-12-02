@@ -1,6 +1,7 @@
 import ClassModel from '../models/Class.js';
 import { LiteracyAssessment } from '../models/Literacy.js';
 import ReadingGroup from '../models/ReadingGroup.js';
+import WorksheetSet from '../models/WorksheetSet.js';
 import { suggestGroups } from './literacy/groups.js';
 
 /**
@@ -9,7 +10,11 @@ import { suggestGroups } from './literacy/groups.js';
  * and (when asked for) the groups suggested from the literacy profiles.
  */
 export const classGroupsView = async (klass, user, { suggest = false } = {}) => {
-  const [learners, groups] = await Promise.all([ClassModel.learners(klass.class_id), ReadingGroup.forClass(klass.class_id)]);
+  const [learners, groups, sheets] = await Promise.all([
+    ClassModel.learners(klass.class_id),
+    ReadingGroup.forClass(klass.class_id),
+    WorksheetSet.forClassGroups(klass.class_id),
+  ]);
   const profiles = await LiteracyAssessment.profiles(
     learners.map((l) => l.learner_id),
     { user, year: klass.academic_year }
@@ -24,6 +29,7 @@ export const classGroupsView = async (klass, user, { suggest = false } = {}) => 
         grouped.add(m.learner_id);
         return { ...m, level: levelOf.get(m.learner_id) ?? null };
       }),
+      worksheets: sheets.filter((sheet) => sheet.group_id === g.group_id),
     })),
     ungrouped: learners
       .filter((l) => !grouped.has(l.learner_id))

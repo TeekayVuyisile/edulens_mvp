@@ -79,8 +79,10 @@ const PrivacyNotice = () => {
 
         <h2>Artificial intelligence</h2>
         <p>
-          Teachers can ask an AI service to write worksheets. It is given the subject, topic, grade and language only.
-          Learners’ names, marks and other details are never sent to it.
+          Teachers can ask an AI service to write worksheets. It is given the subject, topic, grade and language only,
+          or for a worksheet set the idea, the reading skill, the grade and the language. Learners’ names, marks and
+          other details are never sent to it. When a learner answers a worksheet on a class device, those answers stay
+          in the school’s records.
         </p>
 
         <h2>Your choices</h2>

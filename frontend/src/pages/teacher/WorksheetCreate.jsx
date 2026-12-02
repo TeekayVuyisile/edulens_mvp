@@ -295,7 +295,7 @@ const WorksheetCreate = () => {
                 {recent.data.requests.slice(0, 5).map((r) => (
                   <li key={r.request_id}>
                     {r.status === 'completed' ? (
-                      <Link to={`/teacher/worksheets/new?request=${r.request_id}`} className="el-list-link">
+                      <Link to={r.kind === 'set' ? `/teacher/worksheets/sets/new?request=${r.request_id}` : `/teacher/worksheets/new?request=${r.request_id}`} className="el-list-link">
                         <span className="min-w-0">
                           <span className="el-cell-primary d-block text-truncate">{r.title}</span>
                           <span className="el-cell-secondary">

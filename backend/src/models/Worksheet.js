@@ -6,6 +6,7 @@ import pool from '../config/database.js';
 const LIBRARY_COLUMNS = `
   w.worksheet_id, w.request_id, w.teacher_id, w.school_id, w.worksheet_title, w.curriculum_name,
   w.subject_name, w.topic_name, w.grade_level, w.difficulty, w.language, w.created_at, w.updated_at,
+  w.set_id, w.level, s.concept, s.class_id AS set_class_id, c.class_name AS set_class_name,
   u.first_name AS teacher_first_name, u.last_name AS teacher_last_name,
   COALESCE(jsonb_array_length(w.content -> 'questions'), 0) AS question_count`;
 
@@ -75,6 +76,7 @@ class Worksheet {
   static async recentRequests(teacherId, limit = 10) {
     const { rows } = await pool.query(
       `SELECT r.request_id, r.status, r.grade_level, r.created_at, r.generated_content ->> 'title' AS title,
+              r.generated_content ->> 'kind' AS kind,
               s.subject_name, t.topic_name,
               EXISTS (SELECT 1 FROM worksheet_library w WHERE w.request_id = r.request_id) AS saved
        FROM worksheet_requests r
@@ -113,12 +115,14 @@ class Worksheet {
     if (owner) add('w.teacher_id = ?', owner);
     if (grade) add('w.grade_level = ?', grade);
     if (subject) add('w.subject_name = ?', subject);
-    if (search) add('(w.worksheet_title ILIKE ? OR w.topic_name ILIKE ? OR w.subject_name ILIKE ?)', `%${search}%`);
+    if (search) add('(w.worksheet_title ILIKE ? OR w.topic_name ILIKE ? OR w.subject_name ILIKE ? OR s.concept ILIKE ?)', `%${search}%`);
 
     const { rows } = await pool.query(
       `SELECT ${LIBRARY_COLUMNS}
        FROM worksheet_library w
        LEFT JOIN users u ON u.user_id = w.teacher_id
+       LEFT JOIN worksheet_sets s ON s.set_id = w.set_id
+       LEFT JOIN classes c ON c.class_id = s.class_id
        WHERE ${conditions.join(' AND ')}
        ORDER BY w.created_at DESC
        LIMIT 200`,
@@ -132,6 +136,8 @@ class Worksheet {
       `SELECT ${LIBRARY_COLUMNS}, w.content
        FROM worksheet_library w
        LEFT JOIN users u ON u.user_id = w.teacher_id
+       LEFT JOIN worksheet_sets s ON s.set_id = w.set_id
+       LEFT JOIN classes c ON c.class_id = s.class_id
        WHERE w.worksheet_id = $1 AND w.school_id = $2`,
       [worksheetId, schoolId]
     );

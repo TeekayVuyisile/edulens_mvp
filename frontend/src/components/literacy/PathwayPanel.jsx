@@ -256,6 +256,11 @@ const PathwayPanel = ({ learner, role = 'teacher' }) => {
                     {/* The stage already says "Stretch". */}
                     {s.reason !== 'stretch' && ` · ${STEP_REASONS[s.reason]}`}
                   </div>
+                  {role === 'teacher' && learner.current_class_id && (
+                    <Link to={`/teacher/worksheets/sets/new?class=${learner.current_class_id}&skill=${s.skill}&grade=${learner.grade_level}`}>
+                      Make a worksheet for this skill
+                    </Link>
+                  )}
                   {s.status !== 'todo' && (
                     <div className="el-cell-secondary">
                       {STATUS_LABEL[s.status]} {formatDate(s.completed_at)}

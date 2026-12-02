@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuFileText, LuPencil, LuPrinter, LuTrash2 } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPrinter, LuTablet, LuTrash2 } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
@@ -78,6 +78,11 @@ const WorksheetDetail = () => {
               <Button onClick={() => print(false)} className="d-inline-flex align-items-center gap-2">
                 <LuPrinter aria-hidden="true" /> Print
               </Button>
+              {worksheet.content && (
+                <Button as={Link} to={`/teacher/worksheets/${worksheetId}/do`} variant="light" className="d-inline-flex align-items-center gap-2">
+                  <LuTablet aria-hidden="true" /> Do this with a learner
+                </Button>
+              )}
               <RowActions
                 label={`More actions for ${worksheet.worksheet_title}`}
                 items={[

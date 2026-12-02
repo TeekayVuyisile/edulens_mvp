@@ -70,6 +70,7 @@ export const anonymiseLearners = async (learnerIds, { years } = {}) => {
       'UPDATE learning_pathway_steps s SET note = NULL FROM learning_pathways p WHERE p.pathway_id = s.pathway_id AND p.learner_id = ANY($1)',
       [ids]
     );
+    await client.query('UPDATE worksheet_attempts SET answers = \'[]\'::jsonb WHERE learner_id = ANY($1)', [ids]);
     await client.query(
       `UPDATE learners SET
          first_name = 'Former', last_name = 'learner', date_of_birth = NULL, gender = NULL,

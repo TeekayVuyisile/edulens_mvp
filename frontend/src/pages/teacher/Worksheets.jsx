@@ -9,6 +9,21 @@ import FilterTabs from '../../components/ui/FilterTabs';
 import SearchInput from '../../components/ui/SearchInput';
 import EmptyState from '../../components/ui/EmptyState';
 
+const libraryCards = (worksheets) => {
+  const cards = [];
+  const seen = new Set();
+  for (const worksheet of worksheets) {
+    if (worksheet.set_id) {
+      if (seen.has(worksheet.set_id)) continue;
+      seen.add(worksheet.set_id);
+      cards.push({ kind: 'set', ...worksheet });
+    } else {
+      cards.push({ kind: 'sheet', worksheet });
+    }
+  }
+  return cards;
+};
+
 const Worksheets = () => {
   useDocumentTitle('Worksheets');
   const [scope, setScope] = useState('school');
@@ -27,11 +42,16 @@ const Worksheets = () => {
     <>
       <PageHeader
         title="Worksheets"
-        description="Printable worksheets your school has made, with answer keys. Make a new one with AI in under a minute."
+        description="Worksheets your school has made. A set is one idea at three levels, one for each reading group. Learners can print them or answer on a device."
         actions={
-          <Button as={Link} to="/teacher/worksheets/new" className="d-inline-flex align-items-center gap-2">
-            <LuSparkles aria-hidden="true" /> New worksheet
-          </Button>
+          <div className="d-flex flex-wrap gap-2">
+            <Button as={Link} to="/teacher/worksheets/sets/new" className="d-inline-flex align-items-center gap-2">
+              <LuSparkles aria-hidden="true" /> New worksheet set
+            </Button>
+            <Button as={Link} to="/teacher/worksheets/new" variant="light" className="d-inline-flex align-items-center gap-2">
+              <LuFileText aria-hidden="true" /> New worksheet
+            </Button>
+          </div>
         }
       />
 
@@ -69,22 +89,32 @@ const Worksheets = () => {
           <EmptyState
             icon={LuFileText}
             title={filtering ? 'No worksheets match' : 'No worksheets yet'}
-            action={!filtering && <Button as={Link} to="/teacher/worksheets/new">Make the first one</Button>}
+            action={!filtering && <Button as={Link} to="/teacher/worksheets/sets/new">Make the first set</Button>}
           >
             {filtering ? 'Try a different search or filter.' : 'Worksheets you and your colleagues save appear here, ready to print.'}
           </EmptyState>
         </section>
       ) : (
         <div className="el-worksheet-cards">
-          {worksheets.map((w) => (
-            <Link key={w.worksheet_id} to={`/teacher/worksheets/${w.worksheet_id}`} className="el-worksheet-card">
+          {libraryCards(worksheets).map((card) => card.kind === 'set' ? (
+            <Link key={card.set_id} to={`/teacher/worksheets/sets/${card.set_id}`} className="el-worksheet-card">
               <span className="el-cell-secondary">
-                {[w.subject_name, gradeLabel(w.grade_level), w.language !== 'English' && w.language].filter(Boolean).join(' · ')}
+                {[card.set_class_name, gradeLabel(card.grade_level), '3 levels'].filter(Boolean).join(' · ')}
               </span>
-              <span className="el-cell-primary fs-6">{w.worksheet_title}</span>
-              {w.topic_name && <span className="el-cell-secondary">{w.topic_name}</span>}
+              <span className="el-cell-primary fs-6">{card.concept}</span>
               <span className="el-cell-secondary mt-auto">
-                {w.question_count} questions · {w.teacher_first_name} {w.teacher_last_name} · {formatDate(w.created_at)}
+                {card.teacher_first_name} {card.teacher_last_name} · {formatDate(card.created_at)}
+              </span>
+            </Link>
+          ) : (
+            <Link key={card.worksheet.worksheet_id} to={`/teacher/worksheets/${card.worksheet.worksheet_id}`} className="el-worksheet-card">
+              <span className="el-cell-secondary">
+                {[card.worksheet.subject_name, gradeLabel(card.worksheet.grade_level), card.worksheet.language !== 'English' && card.worksheet.language].filter(Boolean).join(' · ')}
+              </span>
+              <span className="el-cell-primary fs-6">{card.worksheet.worksheet_title}</span>
+              {card.worksheet.topic_name && <span className="el-cell-secondary">{card.worksheet.topic_name}</span>}
+              <span className="el-cell-secondary mt-auto">
+                {card.worksheet.question_count} questions · {card.worksheet.teacher_first_name} {card.worksheet.teacher_last_name} · {formatDate(card.worksheet.created_at)}
               </span>
             </Link>
           ))}
