@@ -2,6 +2,8 @@
 //
 // kind: grid (letters or words, timed) · passage (story read aloud, timed) ·
 //       sounds (first sounds) · questions (on the oral reading story) · listening (story read to the learner)
+// stopAfter: the stop rule; if the first N items are all wrong, the teacher stops (score 0).
+// columns: items per row on the learner's sheet (the teacher's screen uses the same rows).
 
 export const SUBTASKS = {
   initial_sound: {
@@ -9,6 +11,7 @@ export const SUBTASKS = {
     description: 'The teacher says a word; the learner says its first sound.',
     kind: 'sounds',
     unit: 'percent',
+    stopAfter: 5,
   },
   letter_sounds: {
     label: 'Letter sounds',
@@ -16,6 +19,8 @@ export const SUBTASKS = {
     kind: 'grid',
     unit: 'per_minute',
     itemNoun: ['letter', 'letters'],
+    stopAfter: 10,
+    columns: 10,
   },
   familiar_words: {
     label: 'Familiar words',
@@ -23,6 +28,8 @@ export const SUBTASKS = {
     kind: 'grid',
     unit: 'per_minute',
     itemNoun: ['word', 'words'],
+    stopAfter: 5,
+    columns: 5,
   },
   nonwords: {
     label: 'Made-up words',
@@ -30,12 +37,16 @@ export const SUBTASKS = {
     kind: 'grid',
     unit: 'per_minute',
     itemNoun: ['word', 'words'],
+    stopAfter: 5,
+    columns: 5,
   },
   oral_reading: {
     label: 'Oral reading fluency',
     description: 'The learner reads a short story aloud.',
     kind: 'passage',
     unit: 'per_minute',
+    itemNoun: ['word', 'words'],
+    stopAfter: 10,
   },
   reading_comprehension: {
     label: 'Reading comprehension',
@@ -57,6 +68,9 @@ export const SUBTASK_KEYS = Object.keys(SUBTASKS);
 
 export const isTimed = (subtask) => ['grid', 'passage'].includes(SUBTASKS[subtask]?.kind);
 
+/** Subtasks the learner reads from a printed sheet (the others are spoken by the teacher). */
+export const ON_LEARNER_SHEET = ['letter_sounds', 'familiar_words', 'nonwords', 'oral_reading'];
+
 /** How a score is measured, e.g. "correct per minute" or "% correct". */
 export const unitLabel = (subtask, { short = false } = {}) => {
   const def = SUBTASKS[subtask];
@@ -65,8 +79,37 @@ export const unitLabel = (subtask, { short = false } = {}) => {
   return short ? 'per min' : `correct ${def.itemNoun[1]} per minute`;
 };
 
+/** A score with its unit: "34 per min", "28 words/min", "60%". */
+export const formatScore = (subtask, score) =>
+  SUBTASKS[subtask].unit === 'percent' ? `${Math.round(score)}%` : `${Math.round(score)} ${unitLabel(subtask, { short: true })}`;
+
 /** The words of a passage, as the learner reads them. */
 export const passageWords = (passage) => (passage ?? '').trim().split(/\s+/).filter(Boolean);
+
+/** What the learner reads or answers in a form subtask. */
+export const itemsOf = (content) => {
+  const { kind } = SUBTASKS[content.subtask];
+  if (kind === 'passage') return passageWords(content.passage);
+  if (kind === 'questions' || kind === 'listening') return content.questions;
+  return content.items;
+};
+
+/**
+ * A preview of the score from what the teacher marked, worked out as the server does
+ * (the server's score is the one saved). Returns { attempted, correct, total, score }.
+ */
+export const previewScore = (content, result) => {
+  const total = itemsOf(content).length;
+  if (isTimed(content.subtask)) {
+    const attempted = result.last_attempted + 1;
+    const correct = attempted - result.incorrect.length;
+    const score = result.discontinued ? 0 : (correct * 60) / result.seconds_used;
+    return { attempted, correct, total, score: Math.round(score * 100) / 100 };
+  }
+  const attempted = result.answers.filter((a) => a !== null).length;
+  const correct = result.answers.filter((a) => a === 'correct').length;
+  return { attempted, correct, total, score: total ? Math.round((correct / total) * 10000) / 100 : 0 };
+};
 
 export const FORM_STATUSES = ['draft', 'published', 'archived'];
 

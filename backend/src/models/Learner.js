@@ -118,7 +118,7 @@ class Learner {
   /** Full record, or undefined when the learner is not in this school. */
   static async findInSchool(learnerId, schoolId) {
     const { rows } = await pool.query(
-      `SELECT l.*, c.class_name, c.grade_level, c.academic_year,
+      `SELECT l.*, c.class_name, c.grade_level, c.academic_year, c.language_of_teaching, c.is_active AS class_is_active,
               t.user_id AS teacher_id, t.first_name AS teacher_first_name, t.last_name AS teacher_last_name
        FROM learners l
        LEFT JOIN classes c ON c.class_id = l.current_class_id

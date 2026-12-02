@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuClipboardList, LuMessageCircle, LuPencil, LuSchool } from 'react-icons/lu';
+import { LuBookOpenCheck, LuClipboardList, LuMessageCircle, LuPencil, LuSchool } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { formatDate, formatMarks, fullName, gradeLabel } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
@@ -11,6 +11,7 @@ import FullPageLoader from '../../components/ui/FullPageLoader';
 import LearnerFormModal from '../../components/learners/LearnerFormModal';
 import NewMessageModal from '../../components/messages/NewMessageModal';
 import ConsentPanel from '../../components/learners/ConsentPanel';
+import ReadingPanel from '../../components/literacy/ReadingPanel';
 import { messagesPath } from '../../lib/messaging';
 import {
   ClassHistoryPanel,
@@ -49,6 +50,11 @@ const LearnerProfile = () => {
         description={learner.class_name && `${learner.class_name} · ${gradeLabel(learner.grade_level)} · ${learner.academic_year}`}
         actions={
           <>
+            {learner.class_is_active && (
+              <Link to={`/teacher/literacy/assess/${learner.learner_id}`} className="btn btn-primary d-inline-flex align-items-center gap-2">
+                <LuBookOpenCheck aria-hidden="true" /> Assess reading
+              </Link>
+            )}
             <Button variant="light" onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
               <LuMessageCircle aria-hidden="true" /> Message parent
             </Button>
@@ -62,6 +68,7 @@ const LearnerProfile = () => {
       <div className="el-split">
         <div className="el-stack">
           <SubjectMarksPanel learner={learner} performance={performance} />
+          <ReadingPanel learner={learner} />
 
           <section className="el-panel" aria-labelledby="all-marks-heading">
             <div className="el-panel__header">
