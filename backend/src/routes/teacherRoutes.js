@@ -18,10 +18,12 @@ import * as classes from '../controllers/teacher/classesController.js';
 import * as assessments from '../controllers/teacher/assessmentsController.js';
 import * as worksheets from '../controllers/teacher/worksheetsController.js';
 import * as literacy from '../controllers/teacher/literacyController.js';
+import * as readingGroups from '../controllers/teacher/readingGroupsController.js';
+import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['assessmentId', 'classId', 'formId', 'learnerId', 'literacyAssessmentId', 'requestId', 'resourceId', 'worksheetId']);
+validateUuidParams(router, ['assessmentId', 'classId', 'formId', 'groupId', 'learnerId', 'literacyAssessmentId', 'requestId', 'resourceId', 'worksheetId']);
 
 router.use(requireTeacher);
 
@@ -149,5 +151,33 @@ router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
 router.get('/literacy/profiles', validate([query('class_id').isUUID().withMessage('Choose a class')]), literacy.classProfiles);
 router.get('/literacy/learners/:learnerId/profile', literacy.learnerProfile);
 router.delete('/literacy/assessments/:literacyAssessmentId', literacy.deleteSitting);
+
+// ---- Reading groups -----------------------------------------------------------------
+
+const groupFields = (required) => [
+  required
+    ? body('name').isString().trim().isLength({ min: 1, max: 60 }).withMessage('Give the group a name (up to 60 characters)')
+    : body('name').optional().isString().trim().isLength({ min: 1, max: 60 }).withMessage('Give the group a name (up to 60 characters)'),
+  body('focus_skill').optional({ values: 'null' }).isIn(SUBTASK_KEYS).withMessage('Choose a reading skill'),
+  body('notes').optional({ values: 'null' }).isString().isLength({ max: 500 }).withMessage('Keep notes under 500 characters'),
+];
+const learnerIdsField = (optional) => [
+  (optional ? body('learner_ids').optional() : body('learner_ids')).isArray({ max: 60 }).withMessage('Choose up to 60 learners'),
+  body('learner_ids.*').isUUID().withMessage('Invalid learner'),
+];
+
+router.get('/classes/:classId/reading-groups', readingGroups.listGroups);
+router.post('/classes/:classId/reading-groups', validate([
+  body('id').optional().isUUID().withMessage('Invalid id'),
+  ...groupFields(true),
+  ...learnerIdsField(true),
+]), readingGroups.createGroup);
+router.post('/classes/:classId/reading-groups/suggested', readingGroups.createSuggestedGroups);
+router.put('/reading-groups/:groupId', validate([
+  ...groupFields(false),
+  body('updated_at').optional().isISO8601().withMessage('Invalid time'),
+]), readingGroups.updateGroup);
+router.put('/reading-groups/:groupId/members', validate(learnerIdsField(false)), readingGroups.setMembers);
+router.delete('/reading-groups/:groupId', readingGroups.deleteGroup);
 
 export default router;

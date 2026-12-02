@@ -24,13 +24,14 @@ const Change = ({ skill, year }) => {
   );
 };
 
-/** Where each skill stands this year. */
-const Profile = ({ profile }) => (
+/** Where each skill stands this year, and the learner's reading group. */
+const Profile = ({ profile, group }) => (
   <>
     <div className="el-reading-summary">
       <div className="d-flex flex-wrap align-items-center gap-2">
         <span className="fw-semibold">Overall:</span>
         {profile.level ? <StatusBadge status={profile.level} /> : <span className="text-body-secondary">No level yet</span>}
+        {group && <span className="el-chip">Reading group: {group.name}</span>}
       </div>
       <span className="el-cell-secondary">The latest score for each skill in {profile.year}</span>
     </div>
@@ -113,7 +114,7 @@ const ReadingPanel = ({ learner, role = 'teacher' }) => {
         </EmptyState>
       ) : (
         <>
-          {profile?.skills.length > 0 && <Profile profile={profile} />}
+          {profile?.skills.length > 0 && <Profile profile={profile} group={profileQuery.data.group} />}
           {sittings.length > 0 && (
             <>
               <h3 className="el-reading-subheading">All assessments</h3>

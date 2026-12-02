@@ -282,8 +282,9 @@ export class LiteracyAssessment {
    * Sittings for some learners, newest first, grouped by learner (a Map), for their
    * profiles. With `user`, only sittings that user may see; without one (the parent
    * portal, which checks the link first) every sitting. `maxYear` leaves out later years.
+   * `client` joins a transaction (the demo seed).
    */
-  static async forLearners(learnerIds, { user, maxYear } = {}) {
+  static async forLearners(learnerIds, { user, maxYear, client = pool } = {}) {
     const byLearner = new Map(learnerIds.map((id) => [id, []]));
     if (learnerIds.length === 0) return byLearner;
     const params = [learnerIds, maxYear ?? null];
@@ -293,7 +294,7 @@ export class LiteracyAssessment {
       scopeSql = scope.sql;
       params.push(...scope.params);
     }
-    const { rows } = await pool.query(
+    const { rows } = await client.query(
       `SELECT a.literacy_assessment_id, a.learner_id, a.academic_year, a.term, a.grade_level, a.language, a.recorded_at,
               f.title AS form_title, ${resultsJson({ responses: false })} AS results
        ${SITTING_JOINS}
@@ -306,8 +307,8 @@ export class LiteracyAssessment {
   }
 
   /** Profiles (services/literacy/profile.js) for some learners, in the same order. */
-  static async profiles(learnerIds, { user, year } = {}) {
-    const byLearner = await LiteracyAssessment.forLearners(learnerIds, { user, maxYear: year });
+  static async profiles(learnerIds, { user, year, client } = {}) {
+    const byLearner = await LiteracyAssessment.forLearners(learnerIds, { user, maxYear: year, client });
     return learnerIds.map((id) => ({ learner_id: id, ...buildProfile(byLearner.get(id), { year }) }));
   }
 

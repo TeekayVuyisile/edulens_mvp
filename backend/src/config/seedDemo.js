@@ -10,6 +10,8 @@ import { PRIVACY_NOTICE_VERSION } from '../services/privacy.js';
 import { LiteracyAssessment, LiteracyForm } from '../models/Literacy.js';
 import { ensureStarterContent, STARTER_BENCHMARKS, STARTER_FORMS } from '../services/literacy/starterContent.js';
 import { itemCount, scoreSitting, SUBTASKS } from '../services/literacy/subtasks.js';
+import { suggestGroups } from '../services/literacy/groups.js';
+import ReadingGroup from '../models/ReadingGroup.js';
 
 // Demo data for trying Edulens (and for portfolio reviewers): one school with a
 // login for every role, classes, learners, marks, literacy results and a parent.
@@ -260,6 +262,20 @@ const seedLiteracy = async (client, { schoolId, year, learnersByClass }) => {
   }
 };
 
+// Each class with reading results gets the groups the app would suggest.
+const seedReadingGroups = async (client, { schoolId, year, learnersByClass }) => {
+  for (const { klass, teacherId, learners } of Object.values(learnersByClass)) {
+    const profiles = await LiteracyAssessment.profiles(learners.map((l) => l.learner_id), { year, client });
+    for (const g of suggestGroups(profiles, { maxSize: 4 }).groups) {
+      const { id } = await ReadingGroup.create(
+        { schoolId, classId: klass.class_id, name: g.name, focusSkill: g.focus_skill, createdBy: teacherId },
+        client
+      );
+      await ReadingGroup.setMembers({ group_id: id, class_id: klass.class_id }, g.learner_ids, client);
+    }
+  }
+};
+
 export const seedDemo = async ({ reset = false } = {}) => {
   const allowed = process.env.DEMO_SEED_ALLOW === 'true' || process.env.SEED_DEMO === 'true';
   if (process.env.NODE_ENV === 'production' && !allowed) {
@@ -422,6 +438,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
     });
 
     await seedLiteracy(client, { schoolId: school.school_id, year, learnersByClass });
+    await seedReadingGroups(client, { schoolId: school.school_id, year, learnersByClass });
   });
 
   return { created: true };

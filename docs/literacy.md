@@ -3,7 +3,7 @@
 How Edulens records early grade reading assessments: what a form is, how results are scored, and what the client
 still needs to confirm. Phase 6 built the data model, the API and the super admin's content screens; phase 7 added the
 teacher's screen for running an assessment on a phone or tablet; phase 8 added reading levels, the learner's literacy
-profile and what parents see. See the [requirements map](requirements.md).
+profile and what parents see; phase 9 added reading groups. See the [requirements map](requirements.md).
 
 ## What is assessed
 
@@ -135,6 +135,30 @@ to explain a concern in person. While a benchmark is **provisional**, parents se
 school is still confirming the expected levels, so a placeholder never tells a family their child is behind. The rule
 is in `parentView` (`services/literacy/profile.js`).
 
+## Reading groups
+
+Teachers group a class's learners for guided reading (class *Groups* tab; migration 015). A group has a name, an
+optional focus skill and notes, and its learners. A learner is in at most one group per class; adding them to
+another group moves them. Any teacher of the class can change the groups while the class is active; past classes
+and school admins (class page) see them read only. Parents don't see groups.
+
+**Suggested groups** (`services/literacy/groups.js`), offered while a class has no groups:
+
+- Learners are grouped by level: needs urgent support, needs support, on track. A level with more than 10 learners
+  is split into equal groups, those with the closest standing together (standing: the average of score ÷ on-track
+  value across their levelled skills).
+- Each group's focus is the skill most of its learners are furthest below the benchmark in.
+- Learners with no level yet (not assessed, or no benchmark) aren't placed; the teacher adds them.
+- Names are neutral (Sunbirds, Springboks, Baobabs…) so a name never tells the class which group is behind. The
+  teacher sees the levels; learners hear only the name.
+
+The teacher checks the suggestion before it is saved, and can then change anything. A learner who leaves the class
+drops out of the list (the row is kept; it is part of the learner's data export).
+
+Writes follow the conventions: a new group may carry a device-made id (a resend stores it once), creating the
+suggested groups again changes nothing, and an edit can send the `updated_at` it started from (409 with the current
+group if someone changed it meanwhile).
+
 ## Results
 
 A sitting (`literacy_assessments`) is one learner, one form and one moment, with a result per subtask
@@ -167,6 +191,11 @@ stay, like marks.
 | School admin | `GET /api/school-admin/literacy/assessments`, `GET …/assessments/:id`, `GET …/forms/:formId` | Read results and the form behind one |
 | | `GET …/literacy/profiles?class_id=`, `GET …/literacy/learners/:learnerId/profile` | As for teachers, any class or learner at the school |
 | Parent | `GET /api/parent/children/:learnerId` (`reading`) | The parent's view of the profile |
+| Teacher | `GET/POST /api/teacher/classes/:classId/reading-groups`, `POST …/reading-groups/suggested` | A class's groups (with members' levels, learners in no group and the suggestion); add one; add the suggested ones |
+| | `PUT/DELETE /api/teacher/reading-groups/:groupId`, `PUT …/:groupId/members { learner_ids }` | Edit, delete, set who is in a group |
+| School admin | `GET /api/school-admin/classes/:classId/reading-groups` | Read a class's groups |
+
+The learner profile endpoints also return `group`: the learner's group in their current class, or null.
 
 Every result read through the API carries the benchmark that applied (`on_track`, `at_risk`, `provisional`, null
 when there is none) and its `band` (`on_track`, `needs_support`, `urgent` or null).

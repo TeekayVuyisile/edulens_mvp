@@ -29,6 +29,11 @@ describe('demo seed', () => {
     expect(counts.marks).toBeGreaterThan(100);
     // Grades 1–3 (18 learners) each read in terms 1 and 3, using the starter forms.
     expect(counts).toMatchObject({ literacy: 36, forms: 3 });
+    // Each of those classes has the suggested reading groups, with every assessed learner in one.
+    const { rows: [groups] } = await pool.query(
+      'SELECT COUNT(DISTINCT class_id)::int AS classes, COUNT(*)::int AS members FROM reading_group_members'
+    );
+    expect(groups).toEqual({ classes: 3, members: 18 });
   });
 
   it('fills in genders that match names, home languages, and a conversation for the demo teacher and parent', async () => {
