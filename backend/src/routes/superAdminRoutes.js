@@ -10,11 +10,12 @@ import * as schools from '../controllers/superAdmin/schoolsController.js';
 import * as curricula from '../controllers/superAdmin/curriculaController.js';
 import * as users from '../controllers/superAdmin/usersController.js';
 import * as literacy from '../controllers/superAdmin/literacyController.js';
+import * as activities from '../controllers/superAdmin/activitiesController.js';
 import { getPlatformStatistics } from '../controllers/superAdmin/statisticsController.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['assignmentId', 'benchmarkId', 'curriculumId', 'formId', 'schoolId', 'subjectId', 'topicId', 'userId']);
+validateUuidParams(router, ['activityId', 'assignmentId', 'benchmarkId', 'curriculumId', 'formId', 'schoolId', 'subjectId', 'topicId', 'userId']);
 
 router.use(requireSuperAdmin);
 
@@ -212,5 +213,44 @@ router.put('/literacy/benchmarks', validate([
   body('source').optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Keep the source to 255 characters'),
 ]), literacy.putBenchmark);
 router.delete('/literacy/benchmarks/:benchmarkId', literacy.deleteBenchmark);
+
+// ---- Learning activities (pathways) --------------------------------------------------
+
+const activityRules = (creating) => {
+  const maybe = (chain) => (creating ? chain : chain.optional());
+  return [
+    maybe(body('language')).isIn(TEACHING_LANGUAGES).withMessage('Choose a language'),
+    maybe(body('skill')).isIn(SUBTASK_KEYS).withMessage('Choose a reading skill'),
+    maybe(body('stage')).isInt({ min: 1, max: 3 }).withMessage('Choose a stage').toInt(),
+    maybe(body('grades')).isArray({ min: 1, max: 4 }).withMessage('Choose at least one grade'),
+    body('grades.*').isIn(CLASS_GRADES).withMessage('Choose grades R to 3'),
+    maybe(body('title')).isString().trim().notEmpty().withMessage('Give the activity a title')
+      .isLength({ max: 120 }).withMessage('Keep the title to 120 characters'),
+    maybe(body('summary')).isString().trim().notEmpty().withMessage('Say in a sentence what learners do')
+      .isLength({ max: 300 }).withMessage('Keep the summary to 300 characters'),
+    maybe(body('minutes')).isInt({ min: 1, max: 60 }).withMessage('Between 1 and 60 minutes').toInt(),
+    maybe(body('grouping')).isIn(['group', 'pair', 'individual', 'class']).withMessage('Choose how learners work'),
+    maybe(body('steps')).isArray({ min: 1, max: 12 }).withMessage('Add 1 to 12 steps'),
+    body('steps.*').isString().trim().notEmpty().withMessage('A step can’t be empty')
+      .isLength({ max: 400 }).withMessage('Keep each step to 400 characters'),
+    body('materials').optional({ values: 'null' }).isString().isLength({ max: 500 }).withMessage('Keep materials to 500 characters'),
+    body('home_tip').optional({ values: 'null' }).isString().isLength({ max: 400 }).withMessage('Keep the home tip to 400 characters'),
+    body('source').optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Keep the source to 255 characters'),
+    body('licence').optional({ values: 'null' }).isString().trim().isLength({ max: 60 }).withMessage('Keep the licence to 60 characters'),
+  ];
+};
+
+router.get('/literacy/activities', validate([
+  ...literacyFilters,
+  query('skill').optional().isIn(SUBTASK_KEYS),
+  query('status').optional().isIn(['active', 'archived']),
+]), activities.listActivities);
+router.post('/literacy/activities', validate(activityRules(true)), activities.createActivity);
+router.get('/literacy/activities/:activityId', activities.getActivity);
+router.put('/literacy/activities/:activityId', validate(activityRules(false)), activities.updateActivity);
+router.patch('/literacy/activities/:activityId/status', validate([
+  body('status').isIn(['active', 'archived']).withMessage('Choose active or archived'),
+]), activities.setActivityStatus);
+router.delete('/literacy/activities/:activityId', activities.deleteActivity);
 
 export default router;

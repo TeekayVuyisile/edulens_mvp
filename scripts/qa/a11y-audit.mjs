@@ -60,6 +60,7 @@ const plan = async () => {
     api('/api/super-admin/schools', { token: superAdmin }),
   ]);
   const literacyForms = await api('/api/super-admin/literacy/forms', { token: superAdmin });
+  const literacyActivities = await api('/api/super-admin/literacy/activities', { token: superAdmin });
   const tClass = tClasses.classes[0].class_id;
   const tLearner = (await api(`/api/teacher/classes/${tClass}`, { token: teacher })).learners[0].learner_id;
   // A class with reading results (the demo has them for Grades 1–3).
@@ -86,6 +87,8 @@ const plan = async () => {
         `/teacher/assessments/${tAssessments.assessments[0].assessment_id}`,
         `/teacher/learners/${tLearner}`,
         '/teacher/worksheets',
+        '/teacher/activities',
+        `/teacher/activities/${literacyActivities.activities[0].activity_id}`,
         '/teacher/worksheets/new',
         '/teacher/messages',
         `/teacher/messages/${tConversations.conversations[0].conversation_id}`,
@@ -147,10 +150,12 @@ const plan = async () => {
         '/super-admin/users',
         '/super-admin/literacy',
         '/super-admin/literacy?tab=benchmarks',
+        '/super-admin/literacy?tab=activities',
         `/super-admin/literacy/forms/${literacyForms.forms[0].form_id}`,
       ],
       dialogs: [
         { page: '/super-admin/literacy', button: /New form/ },
+        { page: '/super-admin/literacy?tab=activities', button: /New activity/ },
         { page: '/super-admin/literacy?tab=benchmarks', button: /Oral reading fluency, term 4/ },
       ],
     },

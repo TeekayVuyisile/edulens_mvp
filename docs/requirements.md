@@ -40,7 +40,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | A literacy profile for each learner, across the year | ✅ | Phase 8: latest score per skill this year, its level and the change since the one before, for teachers and school admins; parents see scores and "on track" / "getting extra help" ([literacy.md](literacy.md)) |
 | At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | 🟡 | Phase 8: benchmark rules (the weakest skill sets the level). Phase 16: the model |
 | Learner grouping from assessment results | ✅ | Phase 9 (migration 015): reading groups per class, suggested from the reading levels and edited by the teacher; read only for school admins ([literacy.md](literacy.md)) |
-| Personalised learning pathways | ⬜ | Phase 10 |
+| Personalised learning pathways | ✅ | Phase 10 (migration 016): an activity library (build, practise, stretch per skill; 21 original English starter activities) and a pathway per learner planned from their weakest skills, foundations first, updated after new results; group activities on the Groups tab; home ideas for parents ([literacy.md](literacy.md)) |
 | Literacy analytics for classes and schools | ⬜ | Phase 12 |
 
 ## Learning hub

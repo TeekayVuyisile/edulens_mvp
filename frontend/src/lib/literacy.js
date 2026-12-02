@@ -125,6 +125,20 @@ export const LEVEL_KEYS = Object.keys(LEVELS);
 /** How much a skill's score went up or down since the one before (null if it's the first). */
 export const scoreChange = (skill) => (skill.previous ? Math.round(skill.score) - Math.round(skill.previous.score) : null);
 
+/** Learning pathway activities (backend services/literacy/pathways.js). */
+export const STAGES = { 1: 'Build', 2: 'Practise', 3: 'Stretch' };
+export const GROUPINGS = { group: 'Small group', pair: 'Pairs', individual: 'One to one', class: 'Whole class' };
+export const STEP_REASONS = {
+  urgent: 'Needs urgent support',
+  needs_support: 'Needs support',
+  stretch: 'Stretch',
+  teacher: 'Added by a teacher',
+};
+
+/** "Letter sounds · Build · 10 min · Small group" */
+export const activityMeta = (a) =>
+  [SUBTASKS[a.skill].label, STAGES[a.stage], `${a.minutes} min`, GROUPINGS[a.grouping]].join(' · ');
+
 export const FORM_STATUSES = ['draft', 'published', 'archived'];
 
 export const TERMS = [1, 2, 3, 4];

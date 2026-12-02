@@ -3,6 +3,7 @@ import { LiteracyAssessment, LiteracyForm } from '../../models/Literacy.js';
 import ReadingGroup from '../../models/ReadingGroup.js';
 import { levelCounts } from '../../services/literacy/profile.js';
 import { classGroupsView } from '../../services/readingGroups.js';
+import { pathwayView } from '../../services/pathways.js';
 import { notFound } from '../../utils/httpError.js';
 import { ok, pageParams } from '../../utils/respond.js';
 import { findClassOr404, findLearnerOr404 } from './scope.js';
@@ -56,6 +57,14 @@ export const learnerProfile = async (req, res) => {
     ReadingGroup.forLearner(learner.learner_id),
   ]);
   ok(res, { profile, group: group ?? null });
+};
+
+// GET /api/school-admin/learners/:learnerId/pathway — the learner's open pathway in their current class, read only
+export const learnerPathway = async (req, res) => {
+  const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
+  if (!learner.current_class_id) return ok(res, { pathway: null, stale: false, plan: null });
+  const klass = await findClassOr404(learner.current_class_id, req.user.schoolId);
+  ok(res, await pathwayView(learner.learner_id, klass, { user: req.user, withPlan: false }));
 };
 
 // GET /api/school-admin/classes/:classId/reading-groups — the teachers' reading groups, read only
