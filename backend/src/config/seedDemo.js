@@ -532,6 +532,14 @@ export const seedDemo = async ({ reset = false } = {}) => {
        VALUES ($1, $2, $3, 3, $4, $5)`,
       [amahle.learner_id, school.school_id, year, 'Amahle is reading more words on her own this term.', users['demo.teacher@example.com']]
     );
+    await client.query(
+      `INSERT INTO phonics_sessions
+         (session_id, learner_id, school_id, game, played_on, correct, played, recorded_at, author_id)
+       VALUES
+         ('e0a1f015-0000-4000-8000-000000000001', $1, $2, 'sound_match', 'home', 4, 5, $3, $4),
+         ('e0a1f015-0000-4000-8000-000000000002', $1, $2, 'word_builder', 'class', 3, 5, $3, $5)`,
+      [amahle.learner_id, school.school_id, `${year}-08-13T10:00:00+02:00`, users['demo.parent@example.com'], users['demo.teacher@example.com']]
+    );
     await seedWorksheetSet(client, { schoolId: school.school_id, year, learnersByClass });
   });
 

@@ -7,6 +7,7 @@ import { useApi } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { formatDate } from '../../lib/format';
 import { activityMeta, STEP_REASONS, SUBTASK_KEYS, SUBTASKS } from '../../lib/literacy';
+import { gameForSkill, GAME_LABELS } from '../../lib/phonics';
 import { newDeviceId } from '../../lib/messaging';
 import '../../styles/literacy.css';
 import ConfirmDialog from '../ui/ConfirmDialog';
@@ -259,6 +260,11 @@ const PathwayPanel = ({ learner, role = 'teacher' }) => {
                   {role === 'teacher' && learner.current_class_id && (
                     <Link to={`/teacher/worksheets/sets/new?class=${learner.current_class_id}&skill=${s.skill}&grade=${learner.grade_level}`}>
                       Make a worksheet for this skill
+                    </Link>
+                  )}
+                  {role === 'teacher' && s.status === 'todo' && (
+                    <Link to={`/teacher/learners/${learner.learner_id}/games?skill=${s.skill}`}>
+                      Play {GAME_LABELS[gameForSkill(null, s.skill)]}
                     </Link>
                   )}
                   {s.status !== 'todo' && (

@@ -58,7 +58,7 @@ const SyncBar = () => {
         <p>
           {online
             ? `${pending.length} change${pending.length === 1 ? '' : 's'} waiting to sync.`
-            : 'You’re offline. Classwork stays on this device and syncs when you’re back online.'}
+            : 'You’re offline. Saved work stays on this device and syncs when you’re back online.'}
           {pending.length > 0 && !online && ` ${pending.length} change${pending.length === 1 ? '' : 's'} waiting.`}
           {conflict && ' A mark was also changed on another device.'}
         </p>

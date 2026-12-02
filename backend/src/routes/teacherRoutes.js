@@ -23,6 +23,8 @@ import * as readingGroups from '../controllers/teacher/readingGroupsController.j
 import * as pathways from '../controllers/teacher/pathwaysController.js';
 import * as analytics from '../controllers/analyticsController.js';
 import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
+import { GAME_KEYS } from '../services/literacy/phonics.js';
+import * as phonics from '../controllers/phonicsController.js';
 
 const router = express.Router();
 
@@ -243,6 +245,15 @@ router.get('/activities', validate([
   query('language').optional().isIn(TEACHING_LANGUAGES),
 ]), pathways.listActivities);
 router.get('/activities/:activityId', pathways.getActivity);
+router.get('/phonics/pack', phonics.pack);
+router.get('/learners/:learnerId/phonics', phonics.listForTeacher);
+router.post('/learners/:learnerId/phonics/sessions', validate([
+  body('id').isUUID().withMessage('Invalid id'),
+  body('game').isIn(GAME_KEYS).withMessage('Choose a game'),
+  body('correct').isInt({ min: 0, max: 20 }).withMessage('Invalid score').toInt(),
+  body('played').isInt({ min: 1, max: 20 }).withMessage('Invalid number of turns').toInt(),
+  body('recorded_at').optional().isISO8601().withMessage('Invalid time'),
+]), phonics.saveForTeacher);
 router.get('/learners/:learnerId/pathway', pathways.getPathway);
 router.post('/learners/:learnerId/pathway', validate([body('id').optional().isUUID().withMessage('Invalid id')]), pathways.startPathway);
 router.post('/pathways/:pathwayId/replan', pathways.replanPathway);

@@ -18,6 +18,7 @@ import * as privacy from '../controllers/schoolAdmin/privacyController.js';
 import { CONSENT_PURPOSES } from '../services/privacy.js';
 import * as literacy from '../controllers/schoolAdmin/literacyController.js';
 import * as analytics from '../controllers/analyticsController.js';
+import * as phonics from '../controllers/phonicsController.js';
 
 const router = express.Router();
 
@@ -256,5 +257,6 @@ router.put('/learners/:learnerId/term-report', validate([
 ]), analytics.saveTermComment);
 router.get('/classes/:classId/reading-groups', literacy.classGroups);
 router.get('/learners/:learnerId/pathway', literacy.learnerPathway);
+router.get('/learners/:learnerId/phonics', phonics.listForSchool);
 
 export default router;

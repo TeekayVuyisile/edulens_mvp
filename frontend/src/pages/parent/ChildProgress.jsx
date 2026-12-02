@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
-import { useNavigate, useParams } from 'react-router-dom';
-import { LuChartColumn, LuHeart, LuMail, LuMessageCircle, LuMessageSquareQuote, LuPhone } from 'react-icons/lu';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { LuChartColumn, LuGamepad2, LuHeart, LuMail, LuMessageCircle, LuMessageSquareQuote, LuPhone } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { CAPS_LEVELS, formatDate, fullName, gradeLabel, isCurrentLearner, TERMS } from '../../lib/format';
 import { messagesPath } from '../../lib/messaging';
@@ -12,6 +12,7 @@ import FilterTabs from '../../components/ui/FilterTabs';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import { LevelPill } from '../../components/learners/LearnerPanels';
 import ParentReading from '../../components/literacy/ParentReading';
+import PracticeSummary from '../../components/phonics/PracticeSummary';
 import TermReportPanel from '../../components/literacy/TermReportPanel';
 
 /** What a parent sees for one child: averages per subject, reading, every mark with the teacher's comment, and how to reach the school. */
@@ -49,9 +50,14 @@ const ChildProgress = () => {
         }
         actions={
           isCurrentLearner(child) && (
-            <Button onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
-              <LuMessageCircle aria-hidden="true" /> Message the teacher
-            </Button>
+            <>
+              <Link to={`/parent/children/${child.learner_id}/games`} className="btn btn-primary d-inline-flex align-items-center gap-2">
+                <LuGamepad2 aria-hidden="true" /> Phonics games
+              </Link>
+              <Button variant="light" onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
+                <LuMessageCircle aria-hidden="true" /> Message the teacher
+              </Button>
+            </>
           )
         }
       />
@@ -92,6 +98,7 @@ const ChildProgress = () => {
           </section>
 
           {reading && <ParentReading child={child} reading={reading} />}
+          <PracticeSummary url={`/api/parent/children/${child.learner_id}/phonics`} audience="parent" />
           <TermReportPanel learner={child} role="parent" />
 
           <section className="el-panel" aria-labelledby="marks-heading">

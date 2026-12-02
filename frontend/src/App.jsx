@@ -50,6 +50,12 @@ const ReadingActivities = lazy(() => import('./pages/teacher/activities/Activiti
 const ReadingActivity = lazy(() => import('./pages/teacher/activities/ActivityDetail'));
 
 const ChildProgress = lazy(() => import('./pages/parent/ChildProgress'));
+const PhonicsGames = lazy(() => import('./pages/phonics/Games'));
+const PhonicsPlay = lazy(() => import('./pages/phonics/Play'));
+const ParentGames = () => <PhonicsGames role="parent" />;
+const ParentPlay = () => <PhonicsPlay role="parent" />;
+const TeacherGames = () => <PhonicsGames role="teacher" />;
+const TeacherPlay = () => <PhonicsPlay role="teacher" />;
 
 const Messages = lazy(() => import('./pages/messages/Messages'));
 const PrivacyNotice = lazy(() => import('./pages/PrivacyNotice'));
@@ -113,6 +119,8 @@ export const AppRoutes = () => (
 
         <Route path="parent" element={<ProtectedRoute allowedRoles={['parent']} />}>
           <Route path="children/:learnerId" element={page(ChildProgress)} />
+          <Route path="children/:learnerId/games" element={page(ParentGames)} />
+          <Route path="children/:learnerId/games/:game" element={page(ParentPlay)} />
           <Route path="privacy" element={page(ParentPrivacy)} />
           {messageRoutes}
         </Route>
@@ -121,6 +129,8 @@ export const AppRoutes = () => (
           <Route path="classes" element={page(TeacherClasses)} />
           <Route path="classes/:classId" element={page(TeacherClassDetail)} />
           <Route path="learners/:learnerId" element={page(LearnerProfile)} />
+          <Route path="learners/:learnerId/games" element={page(TeacherGames)} />
+          <Route path="learners/:learnerId/games/:game" element={page(TeacherPlay)} />
           <Route path="assessments" element={page(Assessments)} />
           <Route path="assessments/:assessmentId" element={page(AssessmentDetail)} />
           {/* Old bookmark: grading is now the "To mark" filter. */}

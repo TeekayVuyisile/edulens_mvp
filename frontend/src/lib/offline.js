@@ -19,6 +19,9 @@ export const isCacheableGet = (url) => {
     || path.startsWith('/api/teacher/activities')
     || path.startsWith('/api/teacher/assessments')
     || path.startsWith('/api/teacher/reading-groups')
+    || path === '/api/teacher/phonics/pack'
+    || path.startsWith('/api/parent/children')
+    || path === '/api/parent/phonics/pack'
   );
 };
 
@@ -30,6 +33,8 @@ export const isQueueableWrite = (method, url) => {
   if (verb === 'put' && /^\/api\/teacher\/assessments\/[^/]+\/marks$/.test(path)) return true;
   if (verb === 'put' && /^\/api\/teacher\/pathways\/[^/]+\/steps\/[^/]+$/.test(path)) return true;
   if (verb === 'post' && /^\/api\/teacher\/reading-groups\/[^/]+\/activities\/[^/]+\/done$/.test(path)) return true;
+  if (verb === 'post' && /^\/api\/teacher\/learners\/[^/]+\/phonics\/sessions$/.test(path)) return true;
+  if (verb === 'post' && /^\/api\/parent\/children\/[^/]+\/phonics\/sessions$/.test(path)) return true;
   return false;
 };
 

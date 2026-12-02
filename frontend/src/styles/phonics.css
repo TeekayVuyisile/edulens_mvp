@@ -1,0 +1,149 @@
+.el-phonics-games {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .el-phonics-games {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.el-phonics-game {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 5.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--el-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  text-decoration: none;
+}
+
+.el-phonics-game:hover {
+  border-color: var(--el-primary);
+}
+
+.el-phonics-game__name {
+  font-weight: 700;
+  color: var(--el-text);
+}
+
+.el-phonics-game__blurb {
+  color: var(--el-text-muted);
+  font-size: 0.9375rem;
+}
+
+.el-phonics-game__tag {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--el-primary-soft);
+  color: var(--el-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.el-phonics {
+  max-width: 36rem;
+}
+
+.el-phonics__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.el-phonics__title {
+  font-size: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.el-phonics__listen {
+  margin-bottom: 1rem;
+}
+
+.el-phonics__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.el-phonics__choice {
+  min-height: 4.5rem;
+  border: 1px solid var(--el-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.el-phonics__choice:disabled {
+  opacity: 0.7;
+}
+
+.el-phonics__choice.is-heard {
+  border-color: var(--el-primary);
+  background: var(--el-primary-soft);
+}
+
+.el-phonics__choice--word {
+  font-size: 1.25rem;
+  text-transform: none;
+}
+
+.el-phonics__choices--pictures .el-phonics__choice {
+  padding: 0.5rem;
+}
+
+.el-phonics-picture {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+}
+
+.el-phonics__choices--pictures .el-phonics-picture {
+  width: 100%;
+}
+
+.el-phonics__slots {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.el-phonics__slot {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 2px dashed var(--el-border);
+  border-radius: 0.5rem;
+  background: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.el-phonics__note {
+  font-weight: 700;
+  margin: 0.5rem 0 1rem;
+}
+
+.el-phonics__score {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.el-phonics__done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}

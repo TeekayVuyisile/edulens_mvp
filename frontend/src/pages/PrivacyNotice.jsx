@@ -108,7 +108,9 @@ const PrivacyNotice = () => {
           Information travels over encrypted connections, passwords are stored only in scrambled (hashed) form, and
           everyone signs in with their own account. Access is limited by role and by school, as described above. A
           teacher’s device may keep class lists, learner names and marks for up to 14 days so teaching can continue
-          without a signal. Signing out removes that copy, including changes that have not reached the school yet.
+          without a signal. A parent’s phone may keep the phonics games and a short practice score for their own
+          children for the same time. Signing out removes that copy, including changes that have not reached the
+          school yet.
         </p>
 
         <h2>Your rights</h2>
