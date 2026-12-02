@@ -63,6 +63,8 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | T-07 | Try to open another class's learner or assessment by changing the address. | "Not found". | API `security/scoping.test.js` |
 | T-08 | Class → *Reading* → *Assess* a learner on a phone: print the learner sheet; run letter sounds (mark a few mistakes, let time run out, tap the last letter read), oral reading (*Learner finished*), then comprehension; save. | The timer counts down; only questions on the part of the story the learner read are asked; the review shows each score; the results page shows the marks. | UI `assessReading.test.jsx`; API `literacy/results.test.js`, `literacy/scoring.test.js` |
 | T-09 | Start an assessment, finish one task, reload the page; then mark the first 10 letters wrong in letter sounds. | It carries on from the next task; the stop rule is offered and scores 0. | UI `assessReading.test.jsx` |
+| T-10 | Class → *Reading*: filter by *Needs urgent support*; open a learner's *Reading* panel; sign in as the school admin and open the same class and learner. | Levels and counts match; each skill shows its level, the on-track value and the change since last time; the school admin sees the same without *Assess*. | UI `readingLevels.test.jsx`; API `literacy/profiles.test.js`, `literacy/profile.test.js` |
+| T-11 | As the parent, open the child's page; then (super admin) untick *provisional* on that grade's benchmarks and reload. | First only the scores, with a note that levels are being confirmed; then the aim and *On track* / *Getting extra help*, never "urgent" or "at risk". | UI `readingLevels.test.jsx`; API `literacy/profiles.test.js` |
 
 ## Parent
 

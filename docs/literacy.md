@@ -2,7 +2,8 @@
 
 How Edulens records early grade reading assessments: what a form is, how results are scored, and what the client
 still needs to confirm. Phase 6 built the data model, the API and the super admin's content screens; phase 7 added the
-teacher's screen for running an assessment on a phone or tablet. See the [requirements map](requirements.md).
+teacher's screen for running an assessment on a phone or tablet; phase 8 added reading levels, the learner's literacy
+profile and what parents see. See the [requirements map](requirements.md).
 
 ## What is assessed
 
@@ -94,7 +95,9 @@ A benchmark is set per language, grade, subtask and term:
 - between the two: needs support;
 - below **at risk**: needs urgent support.
 
-Phase 8 uses them to flag learners.
+A result is compared with the benchmark for **the language, grade and term it was recorded in** (all stored on the
+sitting), so a Grade 1 score from term 1 is judged against term 1, even when it is read later in the year. A subtask
+with no benchmark for that term (for example Grade 1 oral reading in term 1) gets no level.
 
 > **The benchmarks loaded at the start are provisional.** No benchmarks were supplied, so Edulens starts with modest
 > placeholder values (for example, Grade 1 oral reading of 25 words correct per minute by the end of the year), with
@@ -103,6 +106,34 @@ Phase 8 uses them to flag learners.
 > **To do before the pilot:** the client or the teacher committee should replace them with confirmed values, such as the
 > Department of Basic Education's published reading benchmarks for the Foundation Phase (check the latest DBE release
 > for the language and grade), and untick *provisional* on each one.
+
+## Reading levels and the literacy profile
+
+Levels are worked out whenever results are read (`services/literacy/profile.js`), never stored, so changing a
+benchmark changes the levels straight away and nothing has to be recalculated.
+
+- **Each skill** (subtask) takes its **latest score in the school year**, with the score before it (which may be from
+  an earlier year) to show progress.
+- **The learner's overall level is their weakest skill.** One skill needing urgent support is enough to flag them,
+  because the profile is there to find who needs help, and the profile shows which skill it is. Skills without a
+  benchmark are left out; a learner with no levelled skill has no level ("No level yet").
+- Where a level rests on a **provisional** benchmark, the screens say so.
+
+| Who | Where | Sees |
+|---|---|---|
+| Teacher | Class → *Reading* | Each learner's level and latest score per skill, counts per level with a filter, who is still to assess |
+| | Learner → *Reading* | Overall level; per skill the score, the on-track value, the level and the change since the previous score; every assessment |
+| School admin | Class page, learner record, result page | The same, read only |
+| Parent | Child's page → *Reading* | See below |
+
+### What parents see
+
+Parents see their child's **latest score per skill**, the score before it, and, against confirmed benchmarks only,
+**the aim for the term** and a plain-language level: **On track** or **Getting extra help**. They never see "needs
+support", "needs urgent support" or "at risk", the teacher's notes or the marks per item; the teacher is better placed
+to explain a concern in person. While a benchmark is **provisional**, parents see the score alone with a note that the
+school is still confirming the expected levels, so a placeholder never tells a family their child is behind. The rule
+is in `parentView` (`services/literacy/profile.js`).
 
 ## Results
 
@@ -114,7 +145,7 @@ the teacher gives one), the teacher and an optional note.
   classes, and a current learner's earlier results from other classes. Only the teacher who recorded a result can
   delete it (for mistakes), while the class is active.
 - **School admins** read every result at their school.
-- **Parents** don't see results yet. Phase 8 decides what they see.
+- **Parents** see the latest scores the parent's way (see *What parents see* above).
 - **Offline ready:** the device can choose the id, so a result sent twice is stored once (`docs/conventions.md`).
 
 Results are part of the learner's record. A learner with results can't be deleted (mark them as having left instead).
@@ -132,7 +163,13 @@ stay, like marks.
 | Teacher | `GET /api/teacher/literacy/forms`, `GET …/forms/:formId` | Published forms with their content |
 | | `POST /api/teacher/literacy/assessments` | Record a sitting (see below) |
 | | `GET …/assessments?class_id=` or `?learner_id=`, `GET/DELETE …/assessments/:id` | Read and delete results |
-| School admin | `GET /api/school-admin/literacy/assessments`, `GET …/assessments/:id` | Read results |
+| | `GET …/literacy/profiles?class_id=`, `GET …/literacy/learners/:learnerId/profile` | Profiles for a class's current learners (with counts per level) or one learner |
+| School admin | `GET /api/school-admin/literacy/assessments`, `GET …/assessments/:id`, `GET …/forms/:formId` | Read results and the form behind one |
+| | `GET …/literacy/profiles?class_id=`, `GET …/literacy/learners/:learnerId/profile` | As for teachers, any class or learner at the school |
+| Parent | `GET /api/parent/children/:learnerId` (`reading`) | The parent's view of the profile |
+
+Every result read through the API carries the benchmark that applied (`on_track`, `at_risk`, `provisional`, null
+when there is none) and its `band` (`on_track`, `needs_support`, `urgent` or null).
 
 Recording a sitting:
 

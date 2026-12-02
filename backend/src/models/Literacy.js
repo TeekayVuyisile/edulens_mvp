@@ -1,5 +1,6 @@
 import pool from '../config/database.js';
 import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
+import { buildProfile, withBands } from '../services/literacy/profile.js';
 
 // Literacy forms (platform content), benchmarks and learners' results.
 // See database/migrations/014_literacy.sql for what each table holds.
@@ -153,15 +154,23 @@ export class LiteracyBenchmark {
   }
 }
 
-/** A sitting's results as a JSON array, in subtask order; raw responses only when asked for. */
+/**
+ * A sitting's results as a JSON array, in subtask order, each with the benchmark for
+ * the sitting's language, grade and term (null when there is none); raw responses
+ * only when asked for. `withBands` then adds each result's band.
+ */
 const resultsJson = ({ responses }) => `
   COALESCE((
     SELECT json_agg(json_build_object(
       'subtask', s.subtask, 'items_total', s.items_total, 'items_attempted', s.items_attempted,
       'items_correct', s.items_correct, 'seconds_used', s.seconds_used, 'discontinued', s.discontinued,
-      'score', s.score::float${responses ? ", 'responses', s.responses" : ''}
+      'score', s.score::float, 'on_track', b.on_track::float, 'at_risk', b.at_risk::float,
+      'provisional', b.is_provisional${responses ? ", 'responses', s.responses" : ''}
     ) ORDER BY ${SUBTASK_ORDER})
-    FROM literacy_subtask_results s WHERE s.literacy_assessment_id = a.literacy_assessment_id
+    FROM literacy_subtask_results s
+    LEFT JOIN literacy_benchmarks b
+      ON b.language = a.language AND b.grade_level = a.grade_level AND b.subtask = s.subtask AND b.term = a.term
+    WHERE s.literacy_assessment_id = a.literacy_assessment_id
   ), '[]')`;
 
 const SITTING_COLUMNS = `
@@ -238,7 +247,7 @@ export class LiteracyAssessment {
        WHERE a.literacy_assessment_id = $1 AND ${scope.sql}`,
       [id, ...scope.params]
     );
-    return rows[0];
+    return withBands(rows[0]);
   }
 
   /** Sittings the user may see, newest first, with scores (not raw responses). */
@@ -266,7 +275,40 @@ export class LiteracyAssessment {
       ),
       pool.query(`SELECT COUNT(*)::int AS total ${filter}`, params),
     ]);
-    return { sittings: list.rows, total: count.rows[0].total };
+    return { sittings: list.rows.map(withBands), total: count.rows[0].total };
+  }
+
+  /**
+   * Sittings for some learners, newest first, grouped by learner (a Map), for their
+   * profiles. With `user`, only sittings that user may see; without one (the parent
+   * portal, which checks the link first) every sitting. `maxYear` leaves out later years.
+   */
+  static async forLearners(learnerIds, { user, maxYear } = {}) {
+    const byLearner = new Map(learnerIds.map((id) => [id, []]));
+    if (learnerIds.length === 0) return byLearner;
+    const params = [learnerIds, maxYear ?? null];
+    let scopeSql = 'TRUE';
+    if (user) {
+      const scope = scopeFor(user, 3);
+      scopeSql = scope.sql;
+      params.push(...scope.params);
+    }
+    const { rows } = await pool.query(
+      `SELECT a.literacy_assessment_id, a.learner_id, a.academic_year, a.term, a.grade_level, a.language, a.recorded_at,
+              f.title AS form_title, ${resultsJson({ responses: false })} AS results
+       ${SITTING_JOINS}
+       WHERE a.learner_id = ANY($1::uuid[]) AND ($2::int IS NULL OR a.academic_year <= $2) AND ${scopeSql}
+       ORDER BY a.recorded_at DESC, a.created_at DESC`,
+      params
+    );
+    for (const row of rows) byLearner.get(row.learner_id).push(withBands(row));
+    return byLearner;
+  }
+
+  /** Profiles (services/literacy/profile.js) for some learners, in the same order. */
+  static async profiles(learnerIds, { user, year } = {}) {
+    const byLearner = await LiteracyAssessment.forLearners(learnerIds, { user, maxYear: year });
+    return learnerIds.map((id) => ({ learner_id: id, ...buildProfile(byLearner.get(id), { year }) }));
   }
 
   /** Every sitting for one learner, for the data export. */

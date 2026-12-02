@@ -102,6 +102,7 @@ export const AppRoutes = () => (
           <Route path="reports" element={page(Reports)} />
           <Route path="year-end" element={page(YearEnd)} />
           <Route path="privacy" element={page(SchoolPrivacy)} />
+          <Route path="literacy/results/:literacyAssessmentId" element={page(ReadingResult)} />
           {messageRoutes}
         </Route>
 

@@ -28,6 +28,7 @@ import ClassFormModal from './components/ClassFormModal';
 import AssignTeacherModal from './components/AssignTeacherModal';
 import AddLearnersModal from './components/AddLearnersModal';
 import MoveLearnerModal from './components/MoveLearnerModal';
+import ClassReadingTab from '../../components/literacy/ClassReadingTab';
 
 const ClassDetail = () => {
   const { classId } = useParams();
@@ -292,6 +293,20 @@ const ClassDetail = () => {
           </section>
         </div>
       </div>
+
+      {learners.length > 0 && (
+        <section className="el-panel mt-4" aria-labelledby="reading-heading">
+          <div className="el-panel__header">
+            <div>
+              <h2 id="reading-heading" className="el-panel__title">
+                Reading
+              </h2>
+              <p className="el-panel__subtitle">Each learner’s reading level this year, from their teachers’ assessments.</p>
+            </div>
+          </div>
+          <ClassReadingTab klass={klass} learners={learners} role="school-admin" />
+        </section>
+      )}
 
       {dialog?.type === 'edit' && (
         <ClassFormModal klass={klass} onClose={close} onSaved={(_, message) => done(message)} />

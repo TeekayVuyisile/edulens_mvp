@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { tokenStore } from '../lib/http';
 import { mockApi, renderApp, TEACHER } from './utils';
@@ -202,27 +202,5 @@ describe('reading results', () => {
     expect(await screen.findByText('word 3, a, wrong')).toBeInTheDocument();
     expect(screen.getByText('word 7, he, not read')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Delete/ })).toBeInTheDocument();
-  });
-
-  it('a class’s reading tab shows each learner’s latest scores and who is still to assess', async () => {
-    const CLASS = { class_id: 'c-1', class_name: 'Grade 1A', grade_level: '1', academic_year: 2026, is_active: true, is_primary: true, language_of_teaching: 'English', teachers: [{ ...TEACHER, is_primary: true }], max_capacity: 30, learner_count: 2 };
-    const requests = asTeacher({
-      'GET /api/teacher/classes/c-1': ok({
-        class: CLASS,
-        learners: [LEARNER, { ...LEARNER, learner_id: 'l-2', first_name: 'Thabo', last_name: 'Mokoena' }],
-      }),
-      'GET /api/teacher/classes': ok({ classes: [CLASS] }),
-      'GET /api/teacher/literacy/assessments': ok({ assessments: [SITTING], pagination: { page: 1, limit: 200, total: 1, totalPages: 1 } }),
-    });
-    renderApp('/teacher/classes/c-1?tab=reading');
-
-    const amahle = (await screen.findByRole('link', { name: 'Amahle Dlamini' })).closest('tr');
-    expect(amahle).toHaveTextContent(/Oral reading fluency: 5 words\/min/);
-    const thabo = screen.getByRole('link', { name: 'Thabo Mokoena' }).closest('tr');
-    expect(within(thabo).getByText('Not assessed this year')).toBeInTheDocument();
-    expect(within(thabo).getByRole('link', { name: 'Assess Thabo Mokoena' })).toHaveAttribute('href', '/teacher/literacy/assess/l-2');
-    await waitFor(() =>
-      expect(requests.some((r) => r.url === '/api/teacher/literacy/assessments' && r.params?.class_id === 'c-1')).toBe(true)
-    );
   });
 });

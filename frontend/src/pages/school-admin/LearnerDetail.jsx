@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { LuArrowRightLeft, LuDownload, LuLogOut, LuMessageCircle, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
 import http, { errorMessage } from '../../lib/http';
 import ConsentPanel from '../../components/learners/ConsentPanel';
+import ReadingPanel from '../../components/literacy/ReadingPanel';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { formatDate, fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
@@ -141,6 +142,7 @@ const LearnerDetail = () => {
       <div className="el-split">
         <div className="el-stack">
           <SubjectMarksPanel learner={learner} performance={performance} />
+          <ReadingPanel learner={learner} role="school-admin" />
           <ClassHistoryPanel learner={learner} history={history} />
         </div>
         <div className="el-stack">

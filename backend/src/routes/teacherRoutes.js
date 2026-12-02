@@ -146,6 +146,8 @@ router.post('/literacy/assessments', validate([
   body('results').isArray({ min: 1, max: 7 }).withMessage('Record at least one subtask'),
 ]), literacy.createSitting);
 router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
+router.get('/literacy/profiles', validate([query('class_id').isUUID().withMessage('Choose a class')]), literacy.classProfiles);
+router.get('/literacy/learners/:learnerId/profile', literacy.learnerProfile);
 router.delete('/literacy/assessments/:literacyAssessmentId', literacy.deleteSitting);
 
 export default router;
