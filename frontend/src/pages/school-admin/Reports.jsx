@@ -9,6 +9,7 @@ import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import { BarsChart } from '../../components/charts/Charts';
+import SchoolReading from '../../components/literacy/SchoolReading';
 
 const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
 
@@ -224,6 +225,7 @@ const Reports = () => {
           </section>
         </div>
       )}
+      <SchoolReading />
     </>
   );
 };

@@ -12,6 +12,7 @@ import FilterTabs from '../../components/ui/FilterTabs';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import { LevelPill } from '../../components/learners/LearnerPanels';
 import ParentReading from '../../components/literacy/ParentReading';
+import TermReportPanel from '../../components/literacy/TermReportPanel';
 
 /** What a parent sees for one child: averages per subject, reading, every mark with the teacher's comment, and how to reach the school. */
 const ChildProgress = () => {
@@ -91,6 +92,7 @@ const ChildProgress = () => {
           </section>
 
           {reading && <ParentReading child={child} reading={reading} />}
+          <TermReportPanel learner={child} role="parent" />
 
           <section className="el-panel" aria-labelledby="marks-heading">
             <div className="el-panel__header">

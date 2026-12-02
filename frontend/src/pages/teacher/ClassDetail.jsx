@@ -17,9 +17,10 @@ import LearnerFormModal from '../../components/learners/LearnerFormModal';
 import ImportLearnersModal from '../../components/learners/ImportLearnersModal';
 import AssessmentFormModal from './components/AssessmentFormModal';
 import ClassReadingTab from '../../components/literacy/ClassReadingTab';
+import ClassProgress from '../../components/literacy/ClassProgress';
 import ReadingGroups from '../../components/literacy/ReadingGroups';
 
-const TABS = ['learners', 'marks', 'assessments', 'reading', 'groups'];
+const TABS = ['learners', 'marks', 'assessments', 'reading', 'groups', 'progress'];
 
 const Percent = ({ value }) =>
   value === null || value === undefined ? (
@@ -260,6 +261,7 @@ const ClassDetail = () => {
                 { value: 'assessments', label: 'Assessments' },
                 { value: 'reading', label: 'Reading' },
                 { value: 'groups', label: 'Groups' },
+                { value: 'progress', label: 'Progress' },
               ]}
             />
           </div>
@@ -267,6 +269,7 @@ const ClassDetail = () => {
           {tab === 'marks' && <MarksheetTab classId={klass.class_id} />}
           {tab === 'reading' && <ClassReadingTab klass={klass} learners={learners} />}
           {tab === 'groups' && <ReadingGroups klass={klass} />}
+          {tab === 'progress' && <ClassProgress klass={klass} />}
           {tab === 'assessments' && (
             <AssessmentsTab classId={klass.class_id} canCreate={klass.is_active} onCreate={() => setDialog('assessment')} />
           )}

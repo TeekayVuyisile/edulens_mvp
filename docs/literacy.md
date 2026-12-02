@@ -136,6 +136,10 @@ to explain a concern in person. While a benchmark is **provisional**, parents se
 school is still confirming the expected levels, so a placeholder never tells a family their child is behind. The rule
 is in `parentView` (`services/literacy/profile.js`).
 
+A **term report** uses the same parent wording. Parents can download it as a PDF. The file is generated on the school's
+server. It includes the term's marks and CAPS levels, the reading scores, and the teacher's comment. It does not
+include at-risk wording, the learning pathway, or the teacher's private notes.
+
 ## Reading groups
 
 Teachers group a class's learners for guided reading (class *Groups* tab; migration 015). A group has a name, an
@@ -223,6 +227,31 @@ export) and are cleared when the record is anonymised; the mark stays. Parents d
 
 From a pathway step, *Make a worksheet for this skill* opens the set maker with that skill and class filled in.
 
+## Progress and term reports
+
+Class and school progress (phase 12, migration 018) is worked out when someone opens the screen. Nothing about a
+level is stored. A learner's level in a term is their weakest skill that term, the same rule as the profile. The
+previous term is the one before it. "Moved up" means that level improved.
+
+The class *Progress* tab (and the school admin's class page) shows, for the chosen term: how many learners were
+assessed, each skill's levels and average, the average across the year's terms, who changed level, who is still to
+assess, pathway activities done, and each reading group's levels. The term defaults to the latest term that has a
+result, so a class assessed in term 3 still shows that term in December.
+
+School *Reports* adds the same picture across classes, with a filter for year, grade and term, and a CSV of every
+reading score (learner, class, skill, score, level). A cell that starts with `=`, `+`, `-` or `@` is prefixed with an
+apostrophe so a spreadsheet does not treat it as a formula.
+
+The **term report** for one learner is a PDF downloaded from their page. Staff see the bands (including "Needs
+support" and "Needs urgent support"), a note when the benchmarks are still provisional, the pathway focus, and can
+write one comment for that learner, year and term. Sending the same device id again does not overwrite the comment.
+Parents see the parent wording above. The comment is part of the learner's record: it is in the data export, it is
+cleared when the record is anonymised, and the activity log stores that a comment was written without storing the
+words.
+
+The super admin's dashboard shows how many assessments were recorded and how the levels fall per grade and school.
+It does not include learner names.
+
 ## Results
 
 A sitting (`literacy_assessments`) is one learner, one form and one moment, with a result per subtask
@@ -255,6 +284,11 @@ stay, like marks.
 | School admin | `GET /api/school-admin/literacy/assessments`, `GET …/assessments/:id`, `GET …/forms/:formId` | Read results and the form behind one |
 | | `GET …/literacy/profiles?class_id=`, `GET …/literacy/learners/:learnerId/profile` | As for teachers, any class or learner at the school |
 | Parent | `GET /api/parent/children/:learnerId` (`reading`) | The parent's view of the profile |
+| Teacher, school admin | `GET /api/teacher/classes/:classId/analytics`, `GET /api/school-admin/classes/:classId/analytics` | A class's progress for a term |
+| School admin | `GET /api/school-admin/literacy/analytics`, `GET …/literacy/export` | The school's progress, and the CSV |
+| Teacher, school admin | `GET/PUT …/learners/:learnerId/term-report`, `GET …/term-report.pdf` | The term report and its comment; the PDF |
+| Parent | `GET /api/parent/children/:learnerId/term-report`, `GET …/term-report.pdf` | The parent's version of the report |
+| Super admin | `GET /api/super-admin/literacy/summary` | Assessment and level counts, with no learner names |
 | Teacher | `GET/POST /api/teacher/worksheets/sets`, `POST …/sets/generate`, `GET/PUT/DELETE …/sets/:setId` | A three-level set for one idea; generate (one AI call, or three if that fails), save, edit, assign groups |
 | | `POST/GET …/worksheets/library/:worksheetId/attempts` | A learner's answers on a device, and the marks for learners the teacher teaches |
 | Teacher | `GET/POST /api/teacher/classes/:classId/reading-groups`, `POST …/reading-groups/suggested` | A class's groups (with members' levels, learners in no group, the suggestion, and each group's worksheets) |

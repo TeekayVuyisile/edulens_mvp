@@ -17,6 +17,7 @@ import { OUTCOMES } from '../services/yearEnd.js';
 import * as privacy from '../controllers/schoolAdmin/privacyController.js';
 import { CONSENT_PURPOSES } from '../services/privacy.js';
 import * as literacy from '../controllers/schoolAdmin/literacyController.js';
+import * as analytics from '../controllers/analyticsController.js';
 
 const router = express.Router();
 
@@ -227,6 +228,32 @@ router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
 router.get('/literacy/forms/:formId', literacy.getForm);
 router.get('/literacy/profiles', validate([query('class_id').isUUID().withMessage('Choose a class')]), literacy.classProfiles);
 router.get('/literacy/learners/:learnerId/profile', literacy.learnerProfile);
+router.get('/classes/:classId/analytics', validate([query('term').optional().isIn(['1', '2', '3', '4'])]), analytics.getClassAnalytics);
+router.get('/literacy/analytics', validate([
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+  query('grade').optional().isIn(CLASS_GRADES),
+]), analytics.getSchoolAnalytics);
+router.get('/literacy/export', validate([
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+  query('class_id').optional().isUUID(),
+]), analytics.exportReading);
+router.get('/learners/:learnerId/term-report', validate([
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+]), analytics.getTermReport);
+router.get('/learners/:learnerId/term-report.pdf', validate([
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+]), analytics.downloadTermReport);
+router.put('/learners/:learnerId/term-report', validate([
+  body('id').optional().isUUID().withMessage('Invalid id'),
+  body('year').isInt({ min: 2000, max: 2100 }).withMessage('Choose a year').toInt(),
+  body('term').isInt({ min: 1, max: 4 }).withMessage('Choose a term').toInt(),
+  body('comment').optional({ values: 'null' }).isString().isLength({ max: 2000 }).withMessage('Keep the comment under 2,000 characters'),
+  body('updated_at').optional({ values: 'null' }).isISO8601().withMessage('Invalid time'),
+]), analytics.saveTermComment);
 router.get('/classes/:classId/reading-groups', literacy.classGroups);
 router.get('/learners/:learnerId/pathway', literacy.learnerPathway);
 

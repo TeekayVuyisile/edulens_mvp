@@ -3,6 +3,7 @@ import { body } from 'express-validator';
 import { requireParent } from '../middleware/authMiddleware.js';
 import { validate, validateUuidParams } from '../middleware/validationMiddleware.js';
 import { getChild, listChildren } from '../controllers/parent/childrenController.js';
+import * as analytics from '../controllers/analyticsController.js';
 import { listConsents, saveConsents } from '../controllers/parent/consentsController.js';
 import { CONSENT_PURPOSES } from '../services/privacy.js';
 
@@ -14,6 +15,8 @@ router.use(requireParent);
 
 router.get('/children', listChildren);
 router.get('/children/:learnerId', getChild);
+router.get('/children/:learnerId/term-report', analytics.getParentTermReport);
+router.get('/children/:learnerId/term-report.pdf', analytics.downloadParentTermReport);
 
 router.get('/consents', listConsents);
 router.put('/consents/:learnerId', validate(

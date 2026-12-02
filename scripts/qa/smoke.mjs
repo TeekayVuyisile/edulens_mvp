@@ -303,6 +303,21 @@ await run('T-15', 'A worksheet set can be answered on a device', async () => {
   await page.context().close();
 });
 
+await run('T-16', 'The class progress tab and a term-report comment', async () => {
+  const page = await session();
+  await demo(page, 'teacher');
+  await page.goto(`${BASE}/teacher/classes`);
+  await page.getByRole('link', { name: 'Grade 1A' }).click();
+  await page.getByRole('tab', { name: 'Progress' }).click();
+  await expectVisible(page.getByText(/assessed in term/));
+  await page.getByRole('tab', { name: 'Learners' }).click();
+  await page.getByRole('link', { name: /Dlamini, Amahle/ }).click();
+  await page.getByLabel('Comment for the report').fill(`Amahle is reading more words on her own this term. Smoke ${stamp}`);
+  await page.getByRole('button', { name: 'Save comment' }).click();
+  await expectVisible(page.getByText('Comment saved'));
+  await page.context().close();
+});
+
 // ---- Parent ----------------------------------------------------------------------
 
 await run('P-01', 'A parent sees marks with comments, but no support notes', async () => {
