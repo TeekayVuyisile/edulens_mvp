@@ -35,7 +35,8 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 
 | Requirement | Status | Where / phase |
 |---|---|---|
-| EGRA-style diagnostic assessments (letter sounds, words, oral reading fluency, comprehension) | ⬜ | Phases 6–7 |
+| EGRA-style diagnostic assessments (letter sounds, words, oral reading fluency, comprehension) | 🟡 | Phase 6 (migration 014): seven subtasks, forms managed by the super admin, English starter forms for Grades 1–3, server-side scoring, results API ([literacy.md](literacy.md)). Phase 7: the teacher's screen for running one |
+| Benchmarks for each language, grade, subtask and term | 🟡 | Phase 6: editable by the super admin. The values loaded are **provisional** until the client confirms them |
 | A literacy profile for each learner, across the year | ⬜ | Phase 8 |
 | At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | ⬜ | Phases 8 and 16 |
 | Learner grouping from assessment results | ⬜ | Phase 9 |

@@ -237,7 +237,7 @@ describe('a learner record', () => {
 
     expect(ok.status).toBe(200);
     expect(refused.status).toBe(409);
-    expect(refused.body.message).toMatch(/marks recorded/);
+    expect(refused.body.message).toMatch(/marks or literacy results recorded/);
   });
 
   it("hides learners from other schools", async () => {

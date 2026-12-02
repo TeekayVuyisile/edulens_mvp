@@ -32,6 +32,8 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | S-02 | Open the school → invite its administrator. | A link to share appears (and is emailed when email is set up). | API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
 | S-03 | *Curricula* → add a subject and topic; assign the curriculum to a school. | The school's teachers can pick that subject and topic for assessments. | API `superAdmin/curricula.test.js` |
 | S-04 | *Users* → deactivate a user. | They can no longer sign in. | API `superAdmin/users.test.js` |
+| S-05 | *Literacy* → *New form*; add oral reading fluency, then reading comprehension with a question tied to a word; publish. | Comprehension can only be added after the story; each question shows the word that answers it; once published the form is locked and can only be copied. | API `literacy/forms.test.js`; UI `literacy.test.jsx` |
+| S-06 | *Literacy* → *Benchmarks* → change a provisional value and untick *provisional*. | The note says how many are still provisional; “at risk” can't be above “on track”. | API `literacy/forms.test.js`; UI `literacy.test.jsx` |
 
 ## School admin
 
@@ -59,6 +61,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | T-05 | *Worksheets* → *New worksheet* → generate. | Without an AI key: a clear "not set up yet" message. With a key: a worksheet to edit, save and print. | API `teacher/worksheets.test.js`, `teacher/aiProviders.test.js`; UI `worksheets.test.jsx` |
 | T-06 | *Messages* → reply to a parent; send a class announcement. | The reply appears at once; the announcement says how many parents it went to. | Smoke; API `messages/*.test.js`; UI `messages.test.jsx` |
 | T-07 | Try to open another class's learner or assessment by changing the address. | "Not found". | API `security/scoping.test.js` |
+| T-08 | Record a literacy assessment (API until phase 7 adds the screen): letter sounds, oral reading and comprehension; send it twice. | Scores per minute and % are worked out by the server; questions beyond where the learner read can't be marked; the second send changes nothing. | API `literacy/results.test.js`, `literacy/scoring.test.js` |
 
 ## Parent
 

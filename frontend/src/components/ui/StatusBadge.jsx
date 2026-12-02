@@ -8,6 +8,9 @@ const STATUSES = {
   unplaced: { label: 'Not in a class', tone: 'warning' },
   left: { label: 'Left school', tone: 'neutral' },
   full: { label: 'Full', tone: 'warning' },
+  draft: { label: 'Draft', tone: 'warning' },
+  published: { label: 'Published', tone: 'success' },
+  provisional: { label: 'Provisional', tone: 'warning' },
 };
 
 const StatusBadge = ({ status, label }) => {

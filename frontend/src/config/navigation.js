@@ -1,5 +1,6 @@
 import {
   LuBookOpen,
+  LuBookOpenCheck,
   LuCalendarCheck,
   LuBuilding2,
   LuChartColumn,
@@ -34,6 +35,7 @@ export const NAVIGATION = {
       items: [
         { to: '/super-admin/schools', label: 'Schools', icon: LuBuilding2 },
         { to: '/super-admin/curricula', label: 'Curricula', icon: LuBookOpen },
+        { to: '/super-admin/literacy', label: 'Literacy', icon: LuBookOpenCheck },
         { to: '/super-admin/users', label: 'Users', icon: LuUserRoundCog },
       ],
     },
