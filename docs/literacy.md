@@ -200,6 +200,29 @@ have none. School admins see pathways read only on the learner record.
 **Parents** see up to two *Try at home* ideas from the next activities on their child's pathway: the idea only, never
 the activity's reason, the level or the teacher's notes.
 
+## Worksheet sets
+
+A worksheet set is one idea taught at three levels (migration 017), so a class working on, for example, the /b/ sound
+gets a shorter version, the main practice, and a version that asks a little more. The levels are called support, core
+and extend for the teacher. A printed page is labelled with the reading group's name (Sunbirds, Springboks…), never
+with "easy" or "hard".
+
+Each group is assigned the level closest to its learners: needs urgent support → support, needs support → core, on
+track → extend. A mixed group gets the level that needs more help. Several groups can share one level. The teacher
+can change the assignment.
+
+The three worksheets are written in one AI call, from the idea, the reading skill, the grade and the language only.
+No learner's name, id or results are sent. If that reply doesn't pass the checks, the app asks for the three
+worksheets one at a time. A set counts as one toward the teacher's daily limit. The teacher can edit each version,
+then save the set to the school library.
+
+A learner can also answer a worksheet on the class device, with the teacher signed in. Multiple choice and true or
+false are taps; other questions have a short answer the teacher can help with. The mark is worked out on the server.
+Sending the same attempt twice stores it once. The answers are part of the learner's record (included in the data
+export) and are cleared when the record is anonymised; the mark stays. Parents don't see these answers.
+
+From a pathway step, *Make a worksheet for this skill* opens the set maker with that skill and class filled in.
+
 ## Results
 
 A sitting (`literacy_assessments`) is one learner, one form and one moment, with a result per subtask
@@ -232,7 +255,9 @@ stay, like marks.
 | School admin | `GET /api/school-admin/literacy/assessments`, `GET …/assessments/:id`, `GET …/forms/:formId` | Read results and the form behind one |
 | | `GET …/literacy/profiles?class_id=`, `GET …/literacy/learners/:learnerId/profile` | As for teachers, any class or learner at the school |
 | Parent | `GET /api/parent/children/:learnerId` (`reading`) | The parent's view of the profile |
-| Teacher | `GET/POST /api/teacher/classes/:classId/reading-groups`, `POST …/reading-groups/suggested` | A class's groups (with members' levels, learners in no group and the suggestion); add one; add the suggested ones |
+| Teacher | `GET/POST /api/teacher/worksheets/sets`, `POST …/sets/generate`, `GET/PUT/DELETE …/sets/:setId` | A three-level set for one idea; generate (one AI call, or three if that fails), save, edit, assign groups |
+| | `POST/GET …/worksheets/library/:worksheetId/attempts` | A learner's answers on a device, and the marks for learners the teacher teaches |
+| Teacher | `GET/POST /api/teacher/classes/:classId/reading-groups`, `POST …/reading-groups/suggested` | A class's groups (with members' levels, learners in no group, the suggestion, and each group's worksheets) |
 | | `PUT/DELETE /api/teacher/reading-groups/:groupId`, `PUT …/:groupId/members { learner_ids }` | Edit, delete, set who is in a group |
 | School admin | `GET /api/school-admin/classes/:classId/reading-groups` | Read a class's groups |
 

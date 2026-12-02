@@ -39,7 +39,10 @@ const Assessments = lazy(() => import('./pages/teacher/Assessments'));
 const AssessmentDetail = lazy(() => import('./pages/teacher/AssessmentDetail'));
 const Worksheets = lazy(() => import('./pages/teacher/Worksheets'));
 const WorksheetCreate = lazy(() => import('./pages/teacher/WorksheetCreate'));
+const WorksheetSetCreate = lazy(() => import('./pages/teacher/WorksheetSetCreate'));
+const WorksheetSetDetail = lazy(() => import('./pages/teacher/WorksheetSetDetail'));
 const WorksheetDetail = lazy(() => import('./pages/teacher/WorksheetDetail'));
+const WorksheetPlay = lazy(() => import('./pages/teacher/WorksheetPlay'));
 const AssessReading = lazy(() => import('./pages/teacher/literacy/Assess'));
 const ReadingResult = lazy(() => import('./pages/teacher/literacy/Result'));
 const LearnerSheet = lazy(() => import('./pages/teacher/literacy/LearnerSheet'));
@@ -124,6 +127,9 @@ export const AppRoutes = () => (
           <Route path="grading" element={<Navigate to="/teacher/assessments?status=to_mark" replace />} />
           <Route path="worksheets" element={page(Worksheets)} />
           <Route path="worksheets/new" element={page(WorksheetCreate)} />
+          <Route path="worksheets/sets/new" element={page(WorksheetSetCreate)} />
+          <Route path="worksheets/sets/:setId" element={page(WorksheetSetDetail)} />
+          <Route path="worksheets/:worksheetId/do" element={page(WorksheetPlay)} />
           <Route path="worksheets/:worksheetId" element={page(WorksheetDetail)} />
           <Route path="literacy/assess/:learnerId" element={page(AssessReading)} />
           <Route path="literacy/results/:literacyAssessmentId" element={page(ReadingResult)} />

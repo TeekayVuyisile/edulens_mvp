@@ -87,6 +87,11 @@ const PATTERNS = [
   ['POST', '/api/teacher/worksheets/library', 'Saved a worksheet to the library'],
   ['PUT', `/api/teacher/worksheets/library/${ID}`, 'Edited a worksheet'],
   ['DELETE', `/api/teacher/worksheets/library/${ID}`, 'Deleted a worksheet'],
+  ['POST', '/api/teacher/worksheets/sets/generate', 'Generated a worksheet set'],
+  ['POST', '/api/teacher/worksheets/sets', 'Saved a worksheet set'],
+  ['PUT', `/api/teacher/worksheets/sets/${ID}`, 'Edited a worksheet set'],
+  ['DELETE', `/api/teacher/worksheets/sets/${ID}`, 'Deleted a worksheet set'],
+  ['POST', `/api/teacher/worksheets/library/${ID}/attempts`, 'Recorded a worksheet a learner completed'],
 
   ['POST', '/api/messages/conversations', 'Started a conversation'],
   ['POST', `/api/messages/conversations/${ID}/messages`, 'Sent a message'],

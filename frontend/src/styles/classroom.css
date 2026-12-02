@@ -604,6 +604,37 @@
   outline-offset: 2px;
 }
 
+.el-set-print { display: none; }
+
+.el-ws-choices {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.el-ws-choice {
+  min-height: 3.25rem;
+  font-size: 1.125rem;
+  text-align: left;
+}
+
+.el-ws-score {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-ws-score__ok,
+.el-ws-score__next {
+  font-weight: 700;
+}
+
+.el-group-sheets {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
 @media (max-width: 575.98px) {
   .el-ws {
     padding: 1.25rem 1rem;
@@ -639,6 +670,16 @@
     padding: 0;
     border: 0;
     box-shadow: none;
+  }
+
+  .el-set-screen { display: none !important; }
+  .el-set-print { display: block !important; }
+  .el-ws-print-page { break-before: page; }
+  .el-ws-print-page:first-child { break-before: auto; }
+  body[data-print-level='support'] .el-ws-print-page:not([data-level='support']),
+  body[data-print-level='core'] .el-ws-print-page:not([data-level='core']),
+  body[data-print-level='extend'] .el-ws-print-page:not([data-level='extend']) {
+    display: none !important;
   }
 }
 

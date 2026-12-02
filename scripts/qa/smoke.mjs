@@ -287,6 +287,22 @@ await run('T-06', 'Reply to a parent and send a class announcement', async () =>
   await page.context().close();
 });
 
+await run('T-15', 'A worksheet set can be answered on a device', async () => {
+  const page = await session({ phone: true });
+  await demo(page, 'teacher');
+  await page.goto(`${BASE}/teacher/worksheets`);
+  await page.getByRole('link', { name: /The sound b/ }).click();
+  await expectVisible(page.getByRole('tab', { name: 'Support' }));
+  await expectVisible(page.getByRole('tab', { name: 'Extend' }));
+  await page.getByRole('button', { name: 'Do this with a learner' }).click();
+  await page.getByLabel('Learner').selectOption({ label: 'Amahle Dlamini' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'ball', exact: true }).click();
+  await page.getByRole('button', { name: 'Save answers' }).click();
+  await expectVisible(page.getByRole('heading', { name: '1 of 1' }));
+  await page.context().close();
+});
+
 // ---- Parent ----------------------------------------------------------------------
 
 await run('P-01', 'A parent sees marks with comments, but no support notes', async () => {

@@ -219,6 +219,20 @@ const ReadingGroups = ({ klass, role = 'teacher' }) => {
                   )}
                 </div>
                 {g.notes && <p className="el-group-card__notes">{g.notes}</p>}
+                {g.worksheets?.length > 0 && (
+                  <ul className="el-group-sheets">
+                    {g.worksheets.map((sheet) => (
+                      <li key={sheet.worksheet_id}>
+                        {role === 'teacher' ? (
+                          <Link to={`/teacher/worksheets/sets/${sheet.set_id}`}>{sheet.concept}</Link>
+                        ) : (
+                          <span>{sheet.concept}</span>
+                        )}
+                        <span className="el-cell-secondary"> · {sheet.worksheet_title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {pathways && <GroupPathways group={g} pathways={pathways} canEdit={canEdit} onChanged={pathwaysQuery.reload} />}
                 <Members learners={g.members} role={role} label={`Learners in ${g.name}`} pathways={pathways} />
               </section>

@@ -17,6 +17,7 @@ import {
 import * as classes from '../controllers/teacher/classesController.js';
 import * as assessments from '../controllers/teacher/assessmentsController.js';
 import * as worksheets from '../controllers/teacher/worksheetsController.js';
+import * as worksheetSets from '../controllers/teacher/worksheetSetsController.js';
 import * as literacy from '../controllers/teacher/literacyController.js';
 import * as readingGroups from '../controllers/teacher/readingGroupsController.js';
 import * as pathways from '../controllers/teacher/pathwaysController.js';
@@ -24,7 +25,7 @@ import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['activityId', 'assessmentId', 'classId', 'formId', 'groupId', 'learnerId', 'literacyAssessmentId', 'pathwayId', 'requestId', 'resourceId', 'stepId', 'worksheetId']);
+validateUuidParams(router, ['activityId', 'assessmentId', 'classId', 'formId', 'groupId', 'learnerId', 'literacyAssessmentId', 'pathwayId', 'requestId', 'resourceId', 'setId', 'stepId', 'worksheetId']);
 
 router.use(requireTeacher);
 
@@ -123,6 +124,41 @@ router.post('/worksheets/library', validate([
 router.get('/worksheets/library/:worksheetId', worksheets.getWorksheet);
 router.put('/worksheets/library/:worksheetId', validate([body('worksheet').isObject().withMessage('Send the worksheet')]), worksheets.updateWorksheet);
 router.delete('/worksheets/library/:worksheetId', worksheets.deleteWorksheet);
+
+router.post('/worksheets/sets/generate', validate([
+  body('concept').trim().isLength({ min: 3, max: 200 }).withMessage('Describe the idea in a few words (up to 200 characters)'),
+  body('skill').optional({ values: 'falsy' }).isIn(SUBTASK_KEYS).withMessage('Choose a reading skill'),
+  body('grade_level').isIn(CLASS_GRADES).withMessage('Choose a grade'),
+  body('language').isIn(WORKSHEET_LANGUAGES).withMessage('Choose a language'),
+  body('class_id').isUUID().withMessage('Choose a class'),
+]), worksheetSets.generateSet);
+
+router.post('/worksheets/sets', validate([
+  body('request_id').isUUID().withMessage('Invalid worksheet set'),
+  body('id').optional({ values: 'falsy' }).isUUID().withMessage('Invalid id'),
+  body('class_id').isUUID().withMessage('Choose a class'),
+  body('worksheets').isObject().withMessage('Send the three worksheets'),
+  body('assignments').optional().isArray({ max: 40 }),
+  body('assignments.*.group_id').isUUID().withMessage('Choose a reading group'),
+  body('assignments.*.level').isIn(['support', 'core', 'extend']).withMessage('Choose support, core or extend'),
+]), worksheetSets.saveSet);
+router.get('/worksheets/sets/:setId', worksheetSets.getSet);
+router.put('/worksheets/sets/:setId', validate([
+  body('worksheets').optional().isObject(),
+  body('assignments').optional().isArray({ max: 40 }),
+  body('assignments.*.group_id').isUUID().withMessage('Choose a reading group'),
+  body('assignments.*.level').isIn(['support', 'core', 'extend']).withMessage('Choose support, core or extend'),
+  body('updated_at').optional().isISO8601(),
+]), worksheetSets.updateSet);
+router.delete('/worksheets/sets/:setId', worksheetSets.deleteSet);
+
+router.post('/worksheets/library/:worksheetId/attempts', validate([
+  body('id').optional({ values: 'falsy' }).isUUID().withMessage('Invalid id'),
+  body('learner_id').isUUID().withMessage('Choose a learner'),
+  body('answers').isArray({ min: 1, max: 20 }).withMessage('Answer every question'),
+  body('recorded_at').isISO8601().withMessage('Send the time the answers were given'),
+]), worksheetSets.recordAttempt);
+router.get('/worksheets/library/:worksheetId/attempts', worksheetSets.listAttempts);
 
 // ---- Literacy assessments ---------------------------------------------------------
 

@@ -98,12 +98,21 @@ export const recordPaperConsent = async (req, res) => {
 export const exportLearner = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
   const id = learner.learner_id;
-  const [history, marks, literacy, readingGroups, pathways, guardians, consents, conversations, school] = await Promise.all([
+  const [history, marks, literacy, readingGroups, pathways, worksheetAttempts, guardians, consents, conversations, school] = await Promise.all([
     Learner.history(id),
     Learner.marks(id),
     LiteracyAssessment.forLearnerExport(id),
     ReadingGroup.forLearnerExport(id),
     LearningPathway.forLearnerExport(id),
+    pool.query(
+      `SELECT w.worksheet_title, w.level, s.concept, a.marks_obtained, a.total_marks, a.answers, a.recorded_at
+       FROM worksheet_attempts a
+       JOIN worksheet_library w ON w.worksheet_id = a.worksheet_id
+       LEFT JOIN worksheet_sets s ON s.set_id = w.set_id
+       WHERE a.learner_id = $1
+       ORDER BY a.recorded_at`,
+      [id]
+    ),
     pool.query(
       `SELECT u.first_name, u.last_name, u.email, u.phone, gl.relationship, gl.created_at AS linked_at
        FROM guardian_links gl JOIN users u ON u.user_id = gl.guardian_id WHERE gl.learner_id = $1`,
@@ -135,6 +144,7 @@ export const exportLearner = async (req, res) => {
     literacy_assessments: literacy,
     reading_groups: readingGroups,
     learning_pathways: pathways,
+    worksheet_attempts: worksheetAttempts.rows,
     parents: guardians.rows,
     consents,
     conversations: conversations.rows,
