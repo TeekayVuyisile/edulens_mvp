@@ -3,7 +3,7 @@ import pool from '../../config/database.js';
 import Assessment from '../../models/Assessment.js';
 import { withTransaction } from '../../db/transaction.js';
 import { RESOURCE_TYPES } from '../../middleware/uploadMiddleware.js';
-import { badRequest, notFound } from '../../utils/httpError.js';
+import { badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { created, ok } from '../../utils/respond.js';
 import { findAssessmentForTeacher, findClassForTeacher, requireActiveClass } from './scope.js';
 
@@ -143,6 +143,33 @@ export const saveMarks = async (req, res) => {
   const tooHigh = req.body.marks.filter((m) => m.marks_obtained !== null && Number(m.marks_obtained) > total);
   if (tooHigh.length > 0) {
     throw badRequest(`Marks can’t be more than the total of ${total}`, { data: { learner_ids: tooHigh.map((m) => m.learner_id) } });
+  }
+
+  // A device that sends the updated_at it last saw is told when another device
+  // saved the same learner in between, instead of quietly overwriting it.
+  const stamp = (value) => (value == null || value === '' ? null : new Date(value).getTime());
+  const conflicts = [];
+  for (const entry of req.body.marks) {
+    if (!Object.hasOwn(entry, 'updated_at')) continue;
+    const current = sheet.find((row) => row.learner_id === entry.learner_id);
+    if (!current || stamp(entry.updated_at) === stamp(current.updated_at)) continue;
+    conflicts.push({
+      learner_id: entry.learner_id,
+      first_name: current.first_name,
+      last_name: current.last_name,
+      saved: {
+        marks_obtained: current.marks_obtained,
+        teacher_feedback: current.teacher_feedback,
+        updated_at: current.updated_at,
+      },
+      yours: {
+        marks_obtained: entry.marks_obtained,
+        teacher_feedback: entry.teacher_feedback ?? null,
+      },
+    });
+  }
+  if (conflicts.length > 0) {
+    throw conflict('Some marks were changed on another device. Choose which to keep.', { conflicts });
   }
 
   const result = await withTransaction((client) => Assessment.saveMarks(assessment, req.body.marks, req.user.userId, client));

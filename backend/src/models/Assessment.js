@@ -142,7 +142,7 @@ class Assessment {
       `SELECT l.learner_id, l.first_name, l.last_name, l.admission_number, l.has_special_needs,
               COALESCE(l.current_class_id = $2 AND l.academic_status = ANY($3), false) AS in_class,
               g.marks_obtained::float AS marks_obtained, g.percentage::float AS percentage,
-              g.teacher_feedback, g.graded_at
+              g.teacher_feedback, g.graded_at, g.updated_at
        FROM learners l
        LEFT JOIN grades g ON g.learner_id = l.learner_id AND g.assessment_id = $1 AND g.is_graded
        WHERE (l.current_class_id = $2 AND l.academic_status = ANY($3)) OR g.grade_id IS NOT NULL

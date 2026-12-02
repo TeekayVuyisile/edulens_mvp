@@ -600,6 +600,30 @@ body > #root > .el-fullpage-loader {
   color: var(--el-primary);
 }
 
+.el-sync-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 1rem;
+  background: var(--el-primary-soft);
+  border-bottom: 1px solid var(--el-border);
+  color: var(--el-text);
+  font-size: 0.875rem;
+}
+
+.el-sync-bar p {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .el-sync-bar {
+    padding: 0.625rem 2rem;
+  }
+}
+
 /* ---- Form helpers ------------------------------------------------------ */
 .el-form-alert {
   display: flex;

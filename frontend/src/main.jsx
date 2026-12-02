@@ -14,6 +14,12 @@ import { wakeServer } from './lib/serverStatus';
 // Start waking the API (free hosting sleeps when idle) before anything asks it for data.
 wakeServer();
 
+// The production build caches the app shell so a teacher can open it with no signal.
+// Learner records are not part of that cache; they live in IndexedDB and are cleared on sign-out.
+if (import.meta.env.PROD) {
+  import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

@@ -124,6 +124,34 @@ describe('marking', () => {
     expect(rows).toEqual([{ grade_letter: '7', teacher_feedback: 'Great counting' }]);
   });
 
+  it('shows both versions when the same mark was changed on another device', async () => {
+    const learner = await createLearner({ klass, first_name: 'Anele', last_name: 'Adams' });
+    const assessment = await createAssessment({ teacher, klass, total_marks: 10 });
+    const saved = await api('put', `/assessments/${assessment.assessment_id}/marks`).send({
+      marks: [{ learner_id: learner.learner_id, marks_obtained: 6, updated_at: null }],
+    });
+    const seen = saved.body.data.marks.find((row) => row.learner_id === learner.learner_id).updated_at;
+
+    await api('put', `/assessments/${assessment.assessment_id}/marks`).send({
+      marks: [{ learner_id: learner.learner_id, marks_obtained: 8, updated_at: seen }],
+    });
+    const conflicted = await api('put', `/assessments/${assessment.assessment_id}/marks`).send({
+      marks: [{ learner_id: learner.learner_id, marks_obtained: 4, updated_at: seen }],
+    });
+
+    expect(conflicted.status).toBe(409);
+    expect(conflicted.body.conflicts[0]).toMatchObject({
+      first_name: 'Anele',
+      saved: { marks_obtained: 8 },
+      yours: { marks_obtained: 4 },
+    });
+    const kept = await api('put', `/assessments/${assessment.assessment_id}/marks`).send({
+      marks: [{ learner_id: learner.learner_id, marks_obtained: 4 }],
+    });
+    expect(kept.status).toBe(200);
+    expect(kept.body.data.marks.find((row) => row.learner_id === learner.learner_id).marks_obtained).toBe(4);
+  });
+
   it('refuses marks above the total', async () => {
     const learner = await createLearner({ klass });
     const assessment = await createAssessment({ teacher, klass, total_marks: 10 });

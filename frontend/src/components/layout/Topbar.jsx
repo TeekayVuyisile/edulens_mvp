@@ -1,7 +1,8 @@
 import { Dropdown } from 'react-bootstrap';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { LuChevronDown, LuLogOut, LuMenu, LuUser } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
+import { useSignOut } from '../offline/useSignOut';
 import { ROLE_LABELS } from '../../config/navigation';
 import BrandMark from '../ui/BrandMark';
 import NotificationBell from './NotificationBell';
@@ -9,13 +10,8 @@ import NotificationBell from './NotificationBell';
 const initials = (user) => `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase();
 
 const Topbar = ({ onOpenMenu }) => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleSignOut = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
+  const { user } = useAuth();
+  const { signOut, dialog } = useSignOut();
 
   return (
     <header className="el-topbar">
@@ -60,7 +56,7 @@ const Topbar = ({ onOpenMenu }) => {
             <Dropdown.Divider />
             <Dropdown.Item
               as="button"
-              onClick={handleSignOut}
+              onClick={signOut}
               className="d-flex align-items-center gap-2 text-danger"
             >
               <LuLogOut aria-hidden="true" /> Sign out
@@ -68,6 +64,7 @@ const Topbar = ({ onOpenMenu }) => {
           </Dropdown.Menu>
         </Dropdown>
       </div>
+      {dialog}
     </header>
   );
 };

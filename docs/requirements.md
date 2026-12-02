@@ -15,7 +15,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | School onboarding (schools, administrators, curricula) | ✅ | Super admin |
 | CAPS-aligned curriculum: subjects, topics, terms, the 7-level scale | ✅ | Curricula, assessments, marks |
 | Learners are records, not accounts | ✅ | Migration 004 |
-| Works on low-end phones and slow connections | 🟡 | Phone layouts done; offline mode in phase 13 |
+| Works on low-end phones and slow connections | ✅ | Phone layouts done; offline classwork in phase 13 ([offline.md](offline.md)) |
 | South African languages: a class's language of teaching and a learner's home language | ✅ | Phase 1 (migration 011) |
 
 ## Teaching and learning
@@ -47,7 +47,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 
 | Requirement | Status | Where / phase |
 |---|---|---|
-| Offline-first use with sync when back online | ⬜ | Phase 13 |
+| Offline-first use with sync when back online | ✅ | Phase 13: a teacher’s device keeps classes, learners, reading forms, activities and pathways for 14 days (cleared on sign-out). Reading assessments, marks and pathway ticks wait in a queue and sync once; the teacher chooses when the same mark changed on two devices. Messaging stays online ([offline.md](offline.md)) |
 | AI Learning Buddy (teacher-led, on a class device) | ⬜ | Phase 14 |
 | Educational games (phonics) | ⬜ | Phase 15 |
 
