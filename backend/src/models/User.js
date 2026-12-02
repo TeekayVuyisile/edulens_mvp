@@ -271,6 +271,21 @@ class User {
   }
 
   // Reset password; signs the user out of existing sessions via password_changed_at
+  /**
+   * Sets a new password for a signed-in user. Tokens issued before now stop
+   * working (password_changed_at), which signs out their other devices.
+   */
+  static async changePassword(userId, newPassword) {
+    const passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
+    await pool.query(
+      `UPDATE users
+       SET password_hash = $1, password_reset_token = NULL, password_reset_expires = NULL,
+           password_changed_at = date_trunc('second', CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = $2`,
+      [passwordHash, userId]
+    );
+  }
+
   static async resetPassword(token, newPassword) {
     // Hash new password
     const salt = await bcrypt.genSalt(10);

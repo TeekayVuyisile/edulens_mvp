@@ -93,76 +93,23 @@ class EmailService {
     }
   }
 
-async sendPasswordChangedNotification(email, firstName, lastName, superAdminContact) {
-  const mailOptions = {
-    from: `"${process.env.FROM_NAME}" <${process.env.FROM_EMAIL}>`,
-    to: email,
-    subject: 'Password Changed - Edulens LMS',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4F46E5;">Password Changed Notification</h2>
-        <p>Dear ${firstName} ${lastName},</p>
-        <p>Your Edulens LMS account password has been changed by the system administrator.</p>
-        <p>If you did not request this change or have any concerns, please contact:</p>
-        
-        <div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #4F46E5; margin: 20px 0;">
-          <h4 style="color: #4F46E5; margin-top: 0;">Contact Information:</h4>
-          <p><strong>Super Admin Email:</strong> ${superAdminContact.email}</p>
-          <p><strong>Super Admin Phone:</strong> ${superAdminContact.phone}</p>
-          <p><strong>Contact Hours:</strong> ${superAdminContact.hours || 'Monday - Friday, 8:00 AM - 5:00 PM'}</p>
-        </div>
-        
-        <p style="color: #666; font-size: 14px;">
-          For security reasons, please ensure you keep your password confidential and report any suspicious activity.
-        </p>
-        
-        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          Edulens LMS - Empowering Teachers, Inspiring Learners
-        </p>
-      </div>
-    `
-  };
-
-  try {
-    await this.send(mailOptions);
-    return true;
-  } catch (error) {
-    console.error('Error sending password change notification:', error);
-    throw error;
+  /** Tells a user their password was changed, so they notice if it wasn't them. */
+  async sendPasswordChangedEmail(email, firstName) {
+    const name = String(firstName ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    return this.send({
+      from: `"${process.env.FROM_NAME}" <${process.env.FROM_EMAIL}>`,
+      to: email,
+      subject: 'Your Edulens password was changed',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <p>Hi ${name},</p>
+          <p>The password for your Edulens LMS account was just changed, and any other devices were signed out.</p>
+          <p>If this wasn't you, reset your password from the sign-in page straight away and tell your school administrator.</p>
+          <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 20px 0;">
+          <p style="color: #666; font-size: 12px;">Edulens LMS - Empowering Teachers, Inspiring Learners</p>
+        </div>`,
+    });
   }
-}
-
-// passwordInfo is optional, e.g. a note about a temporary password
-async sendWelcomeEmail(email, firstName, role, passwordInfo) {
-  const mailOptions = {
-    from: `"${process.env.FROM_NAME}" <${process.env.FROM_EMAIL}>`,
-    to: email,
-    subject: 'Welcome to Edulens LMS!',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4F46E5;">Welcome to Edulens LMS!</h2>
-        <p>Dear ${firstName},</p>
-        <p>Your account has been created successfully as a <strong>${role.replace('_', ' ')}</strong>.</p>
-        ${passwordInfo ? `<p>${passwordInfo}</p>` : ''}
-        <p>You can now login to the system using your email address.</p>
-        <p>If you have any questions, please contact your school administrator or the system support team.</p>
-        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          Edulens LMS - Empowering Teachers, Inspiring Learners
-        </p>
-      </div>
-    `
-  };
-
-  try {
-    await this.send(mailOptions);
-    return true;
-  } catch (error) {
-    console.error('Error sending welcome email:', error);
-    // Don't throw error for welcome email failures
-  }
-}
 }
 
 export default new EmailService();

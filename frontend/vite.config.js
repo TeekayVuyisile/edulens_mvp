@@ -41,5 +41,12 @@ export default defineConfig({
     // A page's first lazy import (e.g. a dashboard with charts) can take several seconds in jsdom;
     // the per-test limit must be longer than findBy*'s 20s wait (src/test/setup.js).
     testTimeout: 30000,
+    // npm run test:coverage
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/test/**', 'src/main.jsx'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+    },
   },
 });

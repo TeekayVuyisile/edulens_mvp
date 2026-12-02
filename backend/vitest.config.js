@@ -39,5 +39,12 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 15000,
     hookTimeout: 30000,
+    // npm run test:coverage. Command-line scripts (migrate, seeds, retention) aren't app code.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.js'],
+      exclude: ['src/config/migrate.js', 'src/config/seed.js', 'src/config/seedDemo.js', 'src/config/retention.js'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+    },
   },
 });

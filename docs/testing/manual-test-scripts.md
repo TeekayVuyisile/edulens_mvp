@@ -1,0 +1,80 @@
+# Manual test scripts
+
+Step-by-step checks a tester (or the client's teacher committee) can follow in the app. Each script lists where it is
+also checked automatically:
+
+- **Smoke**: `scripts/qa/smoke.mjs` runs it in a real browser against the demo school.
+- **API**: a backend test in `backend/tests/…`.
+- **UI**: a frontend test in `frontend/src/test/…`.
+
+Use the [live demo](https://edulens-lms-app.onrender.com) or a local copy with `npm run seed:demo`. The demo
+accounts are on the sign-in page under *Explore the demo*; the super admin uses the account in `backend/.env`.
+
+Results from the latest run are in the [prototype test report](prototype-test-report.md).
+
+## Signing in
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| A-01 | Sign in with an email and password. | The dashboard for that role opens. | Smoke; API `auth/login.test.js`; UI `auth.test.jsx` |
+| A-02 | Sign in with a wrong password. | "Invalid credentials"; you stay on the sign-in page. | Smoke; API `auth/login.test.js` |
+| A-03 | Click each *Explore the demo* button. | You're signed in as that role, with a "Demo account" banner. | Smoke; API `auth/demoLogin.test.js`; UI `demoLogin.test.jsx` |
+| A-04 | Sign out, then open `/teacher/classes`. | You're sent to the sign-in page. | Smoke; UI `auth.test.jsx` |
+| A-05 | *Forgot password?* with a real and a made-up email. | The same message both times, so nobody can tell which emails have accounts. | Smoke; API `auth/passwordReset.test.js` |
+| A-06 | *My profile* → change your password (not on a demo account). | Wrong current password is explained; after a change you stay signed in, other devices are signed out, and an email says the password changed. Demo accounts explain they can't change it. | Smoke (demo); API `auth/changePassword.test.js`; UI `profile.test.jsx` |
+| A-07 | Leave the app open, deactivate the account from another admin session, then click anything. | You're signed out with a message. | API `auth/authMiddleware.test.js`; UI `auth.test.jsx` |
+
+## Super admin
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| S-01 | *Schools* → add a school. | It appears in the list. | Smoke; API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
+| S-02 | Open the school → invite its administrator. | A link to share appears (and is emailed when email is set up). | API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
+| S-03 | *Curricula* → add a subject and topic; assign the curriculum to a school. | The school's teachers can pick that subject and topic for assessments. | API `superAdmin/curricula.test.js` |
+| S-04 | *Users* → deactivate a user. | They can no longer sign in. | API `superAdmin/users.test.js` |
+
+## School admin
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| SA-01 | *Classes* → create a class with a class teacher and a language of teaching. | The class page shows "Grade · year · language". | Smoke; API `schoolAdmin/classes.test.js`, `languages.test.js`; UI `schoolAdmin.test.jsx` |
+| SA-02 | *Learners* → add a learner with a home language, in a class. | They appear in the register and the class. A full class can't be chosen. | Smoke; API `schoolAdmin/learners.test.js`; UI `schoolAdmin.test.jsx` |
+| SA-03 | *Learners* → *Import* a spreadsheet with one bad row. | The check lists each row's problems before anything is saved; importing adds only the good rows. | API `schoolAdmin/import.test.js`; UI `schoolAdmin.test.jsx` |
+| SA-04 | Open a learner → *Move class*. | Their class history shows both classes. | API `schoolAdmin/learners.test.js` |
+| SA-05 | Open a learner → *Parent portal* → *Invite*. | An invitation link to share appears. | Smoke; API `parent/portal.test.js` |
+| SA-06 | *Reports* → filter by class and subject. | Averages and CAPS levels per class and subject. | API `schoolAdmin/dashboard.test.js` |
+| SA-07 | *Year end* → set up next year's classes, then close the year. | Every learner is promoted, repeated or graduated as chosen; last year's classes become read-only. | API `schoolAdmin/yearEnd.test.js`; UI `yearEnd.test.jsx` |
+| SA-08 | *Privacy* → set the Information Officer. Open a learner → *Record a paper form*; *Download data*. | The consent panel shows the paper form; a JSON file with the learner's data downloads. | Smoke; API `privacy/consents.test.js`, `privacy/retention.test.js`; UI `privacy.test.jsx` |
+| SA-09 | *Privacy* → *Anonymise* the records listed as due. | After confirming, those learners show as "Former learner" with only marks left. | API `privacy/retention.test.js`; UI `privacy.test.jsx` |
+| SA-10 | *Messages* → read a conversation between a parent and a teacher; send a whole-school announcement. | Admins can read and reply to every conversation; every parent at the school gets the announcement. | API `messages/*.test.js` |
+
+## Teacher
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| T-01 | Open the dashboard. | Assessments still to mark are listed. | API `teacher/classes.test.js`; UI `teacher.test.jsx` |
+| T-02 | *Assessments* → *New assessment* for a class. | Only that class's curriculum subjects and topics are offered; the assessment opens. | Smoke; API `teacher/assessments.test.js` |
+| T-03 | Enter marks using only the keyboard (type, Enter, type…). | The cursor moves to the next learner; % and CAPS level appear; a mark above the total is flagged and can't be saved. | Smoke; API `teacher/assessments.test.js`; UI `teacher.test.jsx` |
+| T-04 | Open the class → *Marksheet*. | The new marks appear, per term. | Smoke; API `teacher/classes.test.js` |
+| T-05 | *Worksheets* → *New worksheet* → generate. | Without an AI key: a clear "not set up yet" message. With a key: a worksheet to edit, save and print. | API `teacher/worksheets.test.js`, `teacher/aiProviders.test.js`; UI `worksheets.test.jsx` |
+| T-06 | *Messages* → reply to a parent; send a class announcement. | The reply appears at once; the announcement says how many parents it went to. | Smoke; API `messages/*.test.js`; UI `messages.test.jsx` |
+| T-07 | Try to open another class's learner or assessment by changing the address. | "Not found". | API `security/scoping.test.js` |
+
+## Parent
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| P-01 | Open a child. | Marks per subject with the teacher's comments; no support or medical notes. | Smoke; API `parent/portal.test.js`; UI `parent.test.jsx` |
+| P-02 | After a teacher replies (T-06), open the bell. | The notification opens the conversation; the announcement is under *Messages → Announcements*. | Smoke; API `messages/*.test.js`; UI `messages.test.jsx` |
+| P-03 | *Privacy* → answer the three questions for a child. | Nothing is pre-ticked; saving needs every answer; the dashboard prompt disappears. | Smoke; API `privacy/consents.test.js`; UI `privacy.test.jsx` |
+| P-04 | Turn messages off for a child, then look at the conversation as the teacher. | The teacher can't write to you; the conversation explains why. | API `privacy/consents.test.js` |
+
+## Everyone
+
+| ID | What to do | What should happen | Also checked by |
+|---|---|---|---|
+| X-01 | Use every page on a phone (390 px wide). | No sideways scrolling; tables fold into cards. | `scripts/qa/a11y-audit.mjs` |
+| X-02 | Use the app with a keyboard only. | Every control can be reached and shows a visible focus ring. | `scripts/qa/a11y-audit.mjs` (automated part); T-03 |
+| X-03 | Open the live demo after it has been idle for 15 minutes. | "Waking up the demo server…" shows, and the page loads within about a minute. | UI `serverStatus.test.js`; manual on the live site |
+| X-04 | Call any API address without signing in, or as the wrong role. | 401 or 403 for every route. | API `security/routeAccess.test.js` |
+| X-05 | Read the privacy notice from the sign-in page. | It opens without signing in. | UI `privacy.test.jsx` |

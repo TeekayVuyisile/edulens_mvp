@@ -9,6 +9,7 @@ import {
   forgotPasswordValidation,
   resetPasswordValidation,
   updateProfileValidation,
+  newPassword,
 } from '../middleware/validationMiddleware.js';
 
 const router = express.Router();
@@ -44,5 +45,9 @@ router.post(
 router.get('/profile', protect(), authController.getProfile);
 router.put('/profile', protect(), validate(updateProfileValidation), authController.updateProfile);
 router.post('/logout', protect(), authController.logout);
+router.post('/change-password', protect(), credentialLimiter, validate([
+  body('current_password').isString().notEmpty().withMessage('Enter your current password'),
+  newPassword('new_password'),
+]), authController.changePassword);
 
 export default router;
