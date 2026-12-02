@@ -1,5 +1,6 @@
 import ClassModel from '../../models/Class.js';
 import { LiteracyAssessment, LiteracyForm } from '../../models/Literacy.js';
+import ReadingGroup from '../../models/ReadingGroup.js';
 import { withTransaction } from '../../db/transaction.js';
 import { scoreSitting, termOn } from '../../services/literacy/subtasks.js';
 import { badRequest, notFound } from '../../utils/httpError.js';
@@ -120,8 +121,11 @@ export const classProfiles = async (req, res) => {
 // GET /api/teacher/literacy/learners/:learnerId/profile
 export const learnerProfile = async (req, res) => {
   const learner = await findLearnerForTeacher(req.params.learnerId, req.user);
-  const [profile] = await LiteracyAssessment.profiles([learner.learner_id], { user: req.user });
-  ok(res, { profile });
+  const [[profile], group] = await Promise.all([
+    LiteracyAssessment.profiles([learner.learner_id], { user: req.user }),
+    ReadingGroup.forLearner(learner.learner_id),
+  ]);
+  ok(res, { profile, group: group ?? null });
 };
 
 // DELETE /api/teacher/literacy/assessments/:literacyAssessmentId

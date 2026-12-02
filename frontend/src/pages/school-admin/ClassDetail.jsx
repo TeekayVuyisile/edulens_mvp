@@ -29,6 +29,7 @@ import AssignTeacherModal from './components/AssignTeacherModal';
 import AddLearnersModal from './components/AddLearnersModal';
 import MoveLearnerModal from './components/MoveLearnerModal';
 import ClassReadingTab from '../../components/literacy/ClassReadingTab';
+import ReadingGroups from '../../components/literacy/ReadingGroups';
 
 const ClassDetail = () => {
   const { classId } = useParams();
@@ -305,6 +306,20 @@ const ClassDetail = () => {
             </div>
           </div>
           <ClassReadingTab klass={klass} learners={learners} role="school-admin" />
+        </section>
+      )}
+
+      {learners.length > 0 && (
+        <section className="el-panel mt-4" aria-labelledby="groups-heading">
+          <div className="el-panel__header">
+            <div>
+              <h2 id="groups-heading" className="el-panel__title">
+                Reading groups
+              </h2>
+              <p className="el-panel__subtitle">How the class’s teachers group learners for guided reading.</p>
+            </div>
+          </div>
+          <ReadingGroups klass={klass} role="school-admin" />
         </section>
       )}
 

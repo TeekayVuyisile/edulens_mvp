@@ -2,8 +2,8 @@
 
 **Product:** Edulens LMS (prototype: platform, dashboards, teacher–parent messaging, privacy and consent)
 **Test cycle:** 1–2 December 2026, on branch `feat/p05-test-report`
-**Result:** all automated tests, the end-to-end smoke run and the accessibility audit pass. One known issue in a
-third-party library is open, with a recommendation (L-01).
+**Result:** all automated tests, the end-to-end smoke run and the accessibility audit pass. The one issue found in a
+third-party library (L-01) was fixed on 2 December 2026; no known vulnerabilities remain.
 
 ## 1. What was tested
 
@@ -114,7 +114,7 @@ The API ran locally. On the free hosting, a sleeping API adds up to a minute to 
 
 | Check | Result |
 |---|---|
-| Known vulnerabilities, backend | 16 before (2 critical, 8 high), **1 after** (`xlsx`, see L-01) |
+| Known vulnerabilities, backend | 16 before (2 critical, 8 high), **0 after** (the last one, `xlsx`, fixed later: see L-01) |
 | Known vulnerabilities, frontend | 23 before (1 critical, 17 high), **0 after** |
 | Security headers | Content-Security-Policy (scripts from the site only), HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy: no-referrer`, cross-origin policies |
 | CORS | Only the app's own address may call the API |
@@ -141,7 +141,7 @@ The API ran locally. On the free hosting, a sleeping API adds up to a minute to 
 
 | ID | Issue | Risk now | Recommendation |
 |---|---|---|---|
-| L-01 | `xlsx` (SheetJS) on npm has two high-severity advisories (prototype pollution, ReDoS) and no fixed npm release. It reads uploaded class registers. | Low: only signed-in school staff can upload; files are limited to 2 MB and 1,000 rows and are read in memory only. | Install SheetJS 0.20.3 from the vendor's own download site (cdn.sheetjs.com), which fixes both, or switch to another Excel reader. Needs a decision. |
+| L-01 | `xlsx` (SheetJS) on npm has two high-severity advisories (prototype pollution, ReDoS) and no fixed npm release. It reads uploaded class registers. | Low: only signed-in school staff can upload; files are limited to 2 MB and 1,000 rows and are read in memory only. | **Fixed (2 December 2026):** SheetJS 0.20.3 is installed from the vendor's own download site (cdn.sheetjs.com), which fixes both; `npm audit` reports 0 vulnerabilities. The lockfile pins the download's integrity hash. SheetJS no longer publishes to npm, so check [cdn.sheetjs.com](https://cdn.sheetjs.com) for new releases and update the URL in `backend/package.json` by hand. |
 | L-02 | The session token is kept in the browser's local storage. | Low: a cross-site scripting bug could read it, but the strict Content-Security-Policy and React's escaping guard against that, and none was found. | Consider HTTP-only cookies before a wider rollout. |
 | L-03 | The free hosting sleeps after 15 minutes. | The first visit can take up to a minute; the app explains the wait. | Paid hosting (or a regular ping) for the pilot schools. |
 | L-04 | Anonymising old records isn't scheduled. | None today (records are 10 years from being due). | A monthly `npm run retention -- --apply`, or a school admin uses the Privacy page. |

@@ -65,6 +65,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | T-09 | Start an assessment, finish one task, reload the page; then mark the first 10 letters wrong in letter sounds. | It carries on from the next task; the stop rule is offered and scores 0. | UI `assessReading.test.jsx` |
 | T-10 | Class → *Reading*: filter by *Needs urgent support*; open a learner's *Reading* panel; sign in as the school admin and open the same class and learner. | Levels and counts match; each skill shows its level, the on-track value and the change since last time; the school admin sees the same without *Assess*. | UI `readingLevels.test.jsx`; API `literacy/profiles.test.js`, `literacy/profile.test.js` |
 | T-11 | As the parent, open the child's page; then (super admin) untick *provisional* on that grade's benchmarks and reload. | First only the scores, with a note that levels are being confirmed; then the aim and *On track* / *Getting extra help*, never "urgent" or "at risk". | UI `readingLevels.test.jsx`; API `literacy/profiles.test.js` |
+| T-12 | Class → *Groups* on a class with no groups: *Suggest groups*, check the list, add them; edit a group (move a learner in from another group, change the focus); delete a group. | Groups follow the reading levels with neutral names; a learner is only ever in one group; the deleted group's learners show under *Not in a group*. | UI `readingGroups.test.jsx`; API `literacy/readingGroups.test.js`, `literacy/groups.test.js` |
 
 ## Parent
 

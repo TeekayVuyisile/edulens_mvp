@@ -1,6 +1,8 @@
 import ClassModel from '../../models/Class.js';
 import { LiteracyAssessment, LiteracyForm } from '../../models/Literacy.js';
+import ReadingGroup from '../../models/ReadingGroup.js';
 import { levelCounts } from '../../services/literacy/profile.js';
+import { classGroupsView } from '../../services/readingGroups.js';
 import { notFound } from '../../utils/httpError.js';
 import { ok, pageParams } from '../../utils/respond.js';
 import { findClassOr404, findLearnerOr404 } from './scope.js';
@@ -49,6 +51,15 @@ export const classProfiles = async (req, res) => {
 // GET /api/school-admin/literacy/learners/:learnerId/profile
 export const learnerProfile = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
-  const [profile] = await LiteracyAssessment.profiles([learner.learner_id], { user: req.user });
-  ok(res, { profile });
+  const [[profile], group] = await Promise.all([
+    LiteracyAssessment.profiles([learner.learner_id], { user: req.user }),
+    ReadingGroup.forLearner(learner.learner_id),
+  ]);
+  ok(res, { profile, group: group ?? null });
+};
+
+// GET /api/school-admin/classes/:classId/reading-groups — the teachers' reading groups, read only
+export const classGroups = async (req, res) => {
+  const klass = await findClassOr404(req.params.classId, req.user.schoolId);
+  ok(res, await classGroupsView(klass, req.user));
 };
