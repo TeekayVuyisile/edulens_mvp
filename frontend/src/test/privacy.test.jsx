@@ -33,8 +33,9 @@ describe('privacy notice', () => {
     await user.click(await screen.findByRole('link', { name: 'How we use your information' }));
 
     expect(await screen.findByRole('heading', { name: 'How Edulens uses your information' })).toBeInTheDocument();
-    expect(await screen.findByText('10 years')).toBeInTheDocument();
-    expect(screen.getByText('Version 2026-12')).toBeInTheDocument();
+    // The page shows 10 years before the server answers, so wait for the version, which only the answer brings.
+    expect(await screen.findByText('Version 2026-12')).toBeInTheDocument();
+    expect(screen.getByText('10 years')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Back to sign in/ })).toHaveAttribute('href', '/login');
   });
 });
