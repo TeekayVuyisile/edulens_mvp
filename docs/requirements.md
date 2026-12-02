@@ -49,7 +49,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 |---|---|---|
 | Offline-first use with sync when back online | ✅ | Phase 13: a teacher’s device keeps classes, learners, reading forms, activities and pathways for 14 days (cleared on sign-out). Reading assessments, marks and pathway ticks wait in a queue and sync once; the teacher chooses when the same mark changed on two devices. Messaging stays online ([offline.md](offline.md)) |
 | AI Learning Buddy (teacher-led, on a class device) | ⬜ | Phase 14 |
-| Educational games (phonics) | ⬜ | Phase 15 |
+| Educational games (phonics) | ✅ | Phase 15: sound match, first sound, blend it and word builder, on a parent’s phone and a teacher’s device. The browser speaks the sounds. A short score is saved (home for the parent; home and class for the teacher). Games stay on the device until sign-out ([phonics-games.md](phonics-games.md)) |
 
 ## Compliance and quality
 

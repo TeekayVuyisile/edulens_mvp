@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import app from '../../src/app.js';
+import { resetDb } from '../helpers/db.js';
+import { assignTeacher, authHeader, createClass, createLearner, createSchool, createUser, linkGuardian } from '../helpers/factories.js';
+
+const SESSION = 'e0a1f015-0000-4000-8000-000000000010';
+
+describe('phonics games', () => {
+  let school;
+  let teacher;
+  let parent;
+  let otherParent;
+  let learner;
+
+  beforeEach(async () => {
+    await resetDb();
+    school = await createSchool();
+    teacher = await createUser({ role: 'teacher', school_id: school.school_id });
+    const klass = await createClass({ school_id: school.school_id, grade_level: '1' });
+    await assignTeacher(teacher, klass);
+    learner = await createLearner({ klass, first_name: 'Amahle' });
+    parent = await createUser({ role: 'parent', school_id: null });
+    otherParent = await createUser({ role: 'parent', school_id: null });
+    await linkGuardian(parent, learner);
+  });
+
+  it('gives parents and teachers the same word list, with no learner names', async () => {
+    const asParent = await request(app).get('/api/parent/phonics/pack').set(authHeader(parent));
+    const asTeacher = await request(app).get('/api/teacher/phonics/pack').set(authHeader(teacher));
+
+    expect(asParent.status).toBe(200);
+    expect(asParent.body.data.pack.games.map((game) => game.key)).toEqual([
+      'sound_match', 'first_sound', 'blend', 'word_builder',
+    ]);
+    expect(asTeacher.body.data.pack.words).toEqual(asParent.body.data.pack.words);
+    expect(JSON.stringify(asParent.body)).not.toMatch(/Amahle/);
+  });
+
+  it('saves a short summary once, and a parent only sees home practice', async () => {
+    const home = await request(app)
+      .post(`/api/parent/children/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(parent))
+      .send({ id: SESSION, game: 'sound_match', correct: 4, played: 5, recorded_at: '2026-08-13T10:00:00+02:00' });
+    const again = await request(app)
+      .post(`/api/parent/children/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(parent))
+      .send({ id: SESSION, game: 'sound_match', correct: 1, played: 5 });
+    const inClass = await request(app)
+      .post(`/api/teacher/learners/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(teacher))
+      .send({ id: 'e0a1f015-0000-4000-8000-000000000011', game: 'blend', correct: 3, played: 5 });
+
+    expect(home.status).toBe(201);
+    expect(home.body.data.session).toMatchObject({ played_on: 'home', correct: 4, played: 5 });
+    expect(again.status).toBe(200);
+    expect(again.body.data.session.correct).toBe(4);
+
+    const parentList = await request(app)
+      .get(`/api/parent/children/${learner.learner_id}/phonics`)
+      .set(authHeader(parent));
+    expect(parentList.body.data.practice.map((row) => row.played_on)).toEqual(['home']);
+
+    const teacherList = await request(app)
+      .get(`/api/teacher/learners/${learner.learner_id}/phonics`)
+      .set(authHeader(teacher));
+    expect(teacherList.body.data.practice.map((row) => row.game).sort()).toEqual(['blend', 'sound_match']);
+    expect(inClass.status).toBe(201);
+  });
+
+  it('hides another parent’s child and another school’s learner', async () => {
+    const stranger = await request(app)
+      .post(`/api/parent/children/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(otherParent))
+      .send({ id: SESSION, game: 'sound_match', correct: 1, played: 5 });
+    const otherSchool = await createUser({ role: 'teacher', school_id: (await createSchool()).school_id });
+    const otherTeacher = await request(app)
+      .get(`/api/teacher/learners/${learner.learner_id}/phonics`)
+      .set(authHeader(otherSchool));
+
+    expect(stranger.status).toBe(404);
+    expect(otherTeacher.status).toBe(404);
+  });
+
+  it('refuses a repeated id from someone else', async () => {
+    await request(app)
+      .post(`/api/parent/children/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(parent))
+      .send({ id: SESSION, game: 'sound_match', correct: 4, played: 5 });
+    const stolen = await request(app)
+      .post(`/api/teacher/learners/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(teacher))
+      .send({ id: SESSION, game: 'blend', correct: 1, played: 5 });
+
+    expect(stolen.status).toBe(404);
+  });
+});

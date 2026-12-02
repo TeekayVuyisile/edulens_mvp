@@ -1,0 +1,52 @@
+import pool from '../config/database.js';
+
+const COLUMNS = `session_id, learner_id, school_id, game, played_on, correct, played, recorded_at, author_id, created_at`;
+
+class Phonics {
+  static async findById(id, client = pool) {
+    const { rows } = await client.query(`SELECT ${COLUMNS} FROM phonics_sessions WHERE session_id = $1`, [id]);
+    return rows[0] ?? null;
+  }
+
+  /** Inserts a summary. A repeated device id returns the stored row and created: false. */
+  static async create(data, client = pool) {
+    const { rows } = await client.query(
+      `INSERT INTO phonics_sessions
+         (session_id, learner_id, school_id, game, played_on, correct, played, recorded_at, author_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (session_id) DO NOTHING
+       RETURNING ${COLUMNS}`,
+      [
+        data.id, data.learnerId, data.schoolId, data.game, data.playedOn,
+        data.correct, data.played, data.recordedAt, data.authorId,
+      ]
+    );
+    if (rows[0]) return { session: rows[0], created: true };
+    return { session: await this.findById(data.id, client), created: false };
+  }
+
+  /** Newest first. `playedOn` limits the list (parents see home practice only). */
+  static async list(learnerId, schoolId, { playedOn = null } = {}, client = pool) {
+    const { rows } = await client.query(
+      `SELECT session_id, game, played_on, correct, played, recorded_at
+       FROM phonics_sessions
+       WHERE learner_id = $1 AND school_id = $2
+         AND ($3::text IS NULL OR played_on = $3)
+       ORDER BY recorded_at DESC
+       LIMIT 20`,
+      [learnerId, schoolId, playedOn]
+    );
+    return rows;
+  }
+
+  static async forExport(learnerId, client = pool) {
+    const { rows } = await client.query(
+      `SELECT game, played_on, correct, played, recorded_at
+       FROM phonics_sessions WHERE learner_id = $1 ORDER BY recorded_at`,
+      [learnerId]
+    );
+    return rows;
+  }
+}
+
+export default Phonics;

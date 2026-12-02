@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom';
 import { LuBookOpenCheck, LuHouse, LuInfo } from 'react-icons/lu';
 import { formatScore, SUBTASKS } from '../../lib/literacy';
+import { GAME_LABELS, gameForSkill } from '../../lib/phonics';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
@@ -76,6 +78,9 @@ const ParentReading = ({ child, reading }) => (
                 <li key={t.tip}>
                   <span className="el-cell-secondary d-block">{SUBTASKS[t.skill].label}</span>
                   {t.tip}
+                  <Link to={`/parent/children/${child.learner_id}/games?skill=${t.skill}`} className="d-block">
+                    Play {GAME_LABELS[gameForSkill(null, t.skill)]}
+                  </Link>
                 </li>
               ))}
             </ul>

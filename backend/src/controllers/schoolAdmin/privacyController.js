@@ -4,6 +4,7 @@ import Learner, { CURRENT_STATUSES } from '../../models/Learner.js';
 import { LiteracyAssessment } from '../../models/Literacy.js';
 import ReadingGroup from '../../models/ReadingGroup.js';
 import { LearningPathway } from '../../models/Pathway.js';
+import Phonics from '../../models/Phonics.js';
 import { PRIVACY_NOTICE_VERSION, retentionYears } from '../../services/privacy.js';
 import { anonymiseLearners, dueForAnonymisation } from '../../services/retention.js';
 import { badRequest } from '../../utils/httpError.js';
@@ -150,6 +151,7 @@ export const exportLearner = async (req, res) => {
     learning_pathways: pathways,
     worksheet_attempts: worksheetAttempts.rows,
     term_report_comments: termReports.rows,
+    phonics_practice: await Phonics.forExport(id),
     parents: guardians.rows,
     consents,
     conversations: conversations.rows,

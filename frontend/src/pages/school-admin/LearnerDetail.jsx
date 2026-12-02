@@ -7,6 +7,7 @@ import http, { errorMessage } from '../../lib/http';
 import ConsentPanel from '../../components/learners/ConsentPanel';
 import ReadingPanel from '../../components/literacy/ReadingPanel';
 import PathwayPanel from '../../components/literacy/PathwayPanel';
+import PracticeSummary from '../../components/phonics/PracticeSummary';
 import TermReportPanel from '../../components/literacy/TermReportPanel';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
@@ -147,6 +148,7 @@ const LearnerDetail = () => {
           <ReadingPanel learner={learner} role="school-admin" />
           <TermReportPanel learner={learner} role="school-admin" canEdit={!anonymised} />
           {learner.current_class_id && <PathwayPanel learner={learner} role="school-admin" />}
+          <PracticeSummary url={`/api/school-admin/learners/${learner.learner_id}/phonics`} />
           <ClassHistoryPanel learner={learner} history={history} />
         </div>
         <div className="el-stack">

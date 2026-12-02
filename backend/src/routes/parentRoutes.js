@@ -6,6 +6,8 @@ import { getChild, listChildren } from '../controllers/parent/childrenController
 import * as analytics from '../controllers/analyticsController.js';
 import { listConsents, saveConsents } from '../controllers/parent/consentsController.js';
 import { CONSENT_PURPOSES } from '../services/privacy.js';
+import { GAME_KEYS } from '../services/literacy/phonics.js';
+import * as phonics from '../controllers/phonicsController.js';
 
 const router = express.Router();
 
@@ -13,7 +15,16 @@ validateUuidParams(router, ['learnerId']);
 
 router.use(requireParent);
 
+router.get('/phonics/pack', phonics.pack);
 router.get('/children', listChildren);
+router.get('/children/:learnerId/phonics', phonics.listForParent);
+router.post('/children/:learnerId/phonics/sessions', validate([
+  body('id').isUUID().withMessage('Invalid id'),
+  body('game').isIn(GAME_KEYS).withMessage('Choose a game'),
+  body('correct').isInt({ min: 0, max: 20 }).withMessage('Invalid score').toInt(),
+  body('played').isInt({ min: 1, max: 20 }).withMessage('Invalid number of turns').toInt(),
+  body('recorded_at').optional().isISO8601().withMessage('Invalid time'),
+]), phonics.saveForParent);
 router.get('/children/:learnerId', getChild);
 router.get('/children/:learnerId/term-report', analytics.getParentTermReport);
 router.get('/children/:learnerId/term-report.pdf', analytics.downloadParentTermReport);

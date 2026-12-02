@@ -9,7 +9,7 @@ A teacher can keep working when the school’s connection drops. The app shell i
 - Entering marks.
 - Ticking a pathway step, including marking a group activity done.
 
-Messages and announcements stay online. A parent’s device does not keep a copy.
+Messages and announcements stay online. A parent’s phone keeps the phonics games and a short practice score for their own children, and deletes that copy on sign-out.
 
 ## Sync
 
