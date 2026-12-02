@@ -80,6 +80,7 @@ export const buildProfile = (sittings, { year } = {}) => {
     year: profileYear,
     level,
     provisional: skills.some((s) => s.band && s.provisional),
+    watch: watchList(skills),
     latest: latest && {
       literacy_assessment_id: latest.literacy_assessment_id,
       recorded_at: latest.recorded_at,
@@ -89,6 +90,34 @@ export const buildProfile = (sittings, { year } = {}) => {
     },
     skills,
   };
+};
+
+/**
+ * Notes a teacher can read off the scores already stored. A skill whose latest score is
+ * lower than the one before it, and (separately) two or more skills below the aim.
+ * Nothing here is predicted or stored. Parents are not given this list.
+ */
+export const watchList = (skills) => {
+  const notes = [];
+  for (const skill of skills) {
+    if (skill.previous && Number(skill.score) < Number(skill.previous.score)) {
+      notes.push({
+        kind: 'fell',
+        subtask: skill.subtask,
+        score: skill.score,
+        previous_score: skill.previous.score,
+      });
+    }
+  }
+  const behind = skills.filter((skill) => skill.band === 'needs_support' || skill.band === 'urgent');
+  if (behind.length > 1) {
+    notes.push({
+      kind: 'several',
+      subtasks: behind.map((skill) => skill.subtask),
+      provisional: behind.some((skill) => skill.provisional),
+    });
+  }
+  return notes;
 };
 
 /** How many learners are at each level, and how many have no level yet (not assessed, or no benchmark). */

@@ -119,11 +119,12 @@ benchmark changes the levels straight away and nothing has to be recalculated.
   because the profile is there to find who needs help, and the profile shows which skill it is. Skills without a
   benchmark are left out; a learner with no levelled skill has no level ("No level yet").
 - Where a level rests on a **provisional** benchmark, the screens say so.
+- A **watch list** (`watch` on the profile) is worked out the same way, and not stored. A skill whose latest score is lower than the one before it gets a note. Two or more skills below the aim get one note naming them; if any of those aims is still provisional, the note says the expected levels are not confirmed yet. Teachers and school admins see the notes on the class Reading tab and the learner's Reading panel. Parents do not receive `watch`.
 
 | Who | Where | Sees |
 |---|---|---|
-| Teacher | Class → *Reading* | Each learner's level and latest score per skill, counts per level with a filter, who is still to assess |
-| | Learner → *Reading* | Overall level; per skill the score, the on-track value, the level and the change since the previous score; every assessment |
+| Teacher | Class → *Reading* | Each learner's level and latest score per skill, counts per level with a filter, who is still to assess, and a watch note when a score fell or more than one skill is below the aim |
+| | Learner → *Reading* | Overall level; per skill the score, the on-track value, the level and the change since the previous score; the same watch notes; every assessment |
 | School admin | Class page, learner record, result page | The same, read only |
 | Parent | Child's page → *Reading* | See below |
 

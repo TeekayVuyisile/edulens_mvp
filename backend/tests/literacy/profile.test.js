@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bandFor, buildProfile, levelCounts, parentView, weakestBand, withBands } from '../../src/services/literacy/profile.js';
+import { bandFor, buildProfile, levelCounts, parentView, watchList, weakestBand, withBands } from '../../src/services/literacy/profile.js';
 
 const bench = { on_track: 20, at_risk: 10 };
 
@@ -59,13 +59,26 @@ describe('a learner’s profile', () => {
       ['letter_sounds', 25, 'on_track', 12, 't3'],
       ['oral_reading', 6, 'urgent', 3, 't3'],
     ]);
+    expect(profile.watch).toEqual([]);
   });
 
   it('for a given year leaves out earlier years’ scores, and is empty if not assessed that year', () => {
     const sittings = [sitting('a', { year: 2025, term: 4, results: [['letter_sounds', 5]] })];
     const profile = buildProfile(sittings, { year: 2026 });
     expect(profile).toMatchObject({ year: 2026, level: null, latest: null, skills: [] });
-    expect(buildProfile([])).toMatchObject({ year: null, level: null, latest: null, skills: [], provisional: false });
+    expect(buildProfile([])).toMatchObject({ year: null, level: null, latest: null, skills: [], provisional: false, watch: [] });
+  });
+
+  it('notes a score that fell, and when more than one skill is below the aim', () => {
+    const profile = buildProfile([
+      sitting('t2', { term: 2, results: [['letter_sounds', 8, bench, true], ['familiar_words', 6], ['oral_reading', 30]] }),
+      sitting('t1', { term: 1, results: [['letter_sounds', 14], ['familiar_words', 6], ['oral_reading', 22]] }),
+    ]);
+    expect(watchList(profile.skills)).toEqual([
+      { kind: 'fell', subtask: 'letter_sounds', score: 8, previous_score: 14 },
+      { kind: 'several', subtasks: ['letter_sounds', 'familiar_words'], provisional: true },
+    ]);
+    expect(profile.watch).toEqual(watchList(profile.skills));
   });
 
   it('has no level when no skill has a benchmark, and says when a level rests on provisional ones', () => {
@@ -96,6 +109,7 @@ describe('what parents see', () => {
       ['oral_reading', 12, 20, 'extra_help'],
     ]);
     expect(JSON.stringify(view)).not.toMatch(/urgent|needs_support|at_risk/);
+    expect(view).not.toHaveProperty('watch');
   });
 
   it('only the scores while the benchmarks are provisional', () => {

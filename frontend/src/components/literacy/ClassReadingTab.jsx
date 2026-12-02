@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { LuBookOpenCheck, LuInfo, LuPrinter } from 'react-icons/lu';
 import { useApi } from '../../hooks/useApi';
 import { currentTerm, formatDate, fullName } from '../../lib/format';
-import { LEVEL_KEYS, LEVELS } from '../../lib/literacy';
+import { LEVEL_KEYS, LEVELS, watchSentence } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import FilterTabs from '../ui/FilterTabs';
@@ -131,6 +131,13 @@ const ClassReadingTab = ({ klass, learners, role = 'teacher' }) => {
                           'Not assessed this year'
                         )}
                       </div>
+                      {p?.watch?.length > 0 && (
+                        <ul className="el-watch">
+                          {p.watch.map((note) => (
+                            <li key={note.kind === 'fell' ? note.subtask : 'several'}>{watchSentence(note)}</li>
+                          ))}
+                        </ul>
+                      )}
                       <div className="d-md-none">{scores}</div>
                     </td>
                     <td className="d-none d-md-table-cell">{scores || <span className="text-body-secondary">—</span>}</td>

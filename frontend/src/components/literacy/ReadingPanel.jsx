@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LuArrowDown, LuArrowUp, LuBookOpenCheck, LuInfo } from 'react-icons/lu';
 import { useApi } from '../../hooks/useApi';
 import { formatDate } from '../../lib/format';
-import { formatScore, scoreChange, SUBTASKS } from '../../lib/literacy';
+import { formatScore, scoreChange, SUBTASKS, watchSentence } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
@@ -39,6 +39,13 @@ const Profile = ({ profile, group }) => (
       <p className="el-reading-note">
         <LuInfo aria-hidden="true" /> The benchmarks behind these levels are provisional until they are confirmed.
       </p>
+    )}
+    {profile.watch?.length > 0 && (
+      <ul className="el-watch">
+        {profile.watch.map((note) => (
+          <li key={note.kind === 'fell' ? note.subtask : 'several'}>{watchSentence(note)}</li>
+        ))}
+      </ul>
     )}
     <div className="el-table-wrap">
       <Table className="el-table el-reading-skills">

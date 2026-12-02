@@ -83,6 +83,18 @@ export const unitLabel = (subtask, { short = false } = {}) => {
 export const formatScore = (subtask, score) =>
   SUBTASKS[subtask].unit === 'percent' ? `${Math.round(score)}%` : `${Math.round(score)} ${unitLabel(subtask, { short: true })}`;
 
+/** A watch-list note, in a teacher's words. The list itself comes from the server. */
+export const watchSentence = (note) => {
+  if (note.kind === 'fell') {
+    return `${SUBTASKS[note.subtask].label} fell from ${formatScore(note.subtask, note.previous_score)} to ${formatScore(note.subtask, note.score)}.`;
+  }
+  const names = note.subtasks.map((key) => SUBTASKS[key].label);
+  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const word = names.length === 2 ? 'both need' : 'all need';
+  const caution = note.provisional ? ' The expected levels for these skills are still being confirmed.' : '';
+  return `${list} ${word} support.${caution}`;
+};
+
 /** The words of a passage, as the learner reads them. */
 export const passageWords = (passage) => (passage ?? '').trim().split(/\s+/).filter(Boolean);
 
