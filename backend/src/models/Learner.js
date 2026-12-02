@@ -239,7 +239,12 @@ class Learner {
    * (mark them as having left instead), so their results stay in reports.
    */
   static async deleteIfUnmarked(learnerId) {
-    const { rows } = await pool.query('SELECT COUNT(*)::int AS marks FROM grades WHERE learner_id = $1', [learnerId]);
+    // Literacy results count as marks: both are part of the learner's record.
+    const { rows } = await pool.query(
+      `SELECT ((SELECT COUNT(*) FROM grades WHERE learner_id = $1)
+            + (SELECT COUNT(*) FROM literacy_assessments WHERE learner_id = $1))::int AS marks`,
+      [learnerId]
+    );
     if (rows[0].marks > 0) return { deleted: false, marks: rows[0].marks };
     await pool.query('DELETE FROM learners WHERE learner_id = $1', [learnerId]);
     return { deleted: true };

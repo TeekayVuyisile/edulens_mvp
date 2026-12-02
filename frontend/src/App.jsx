@@ -21,6 +21,8 @@ const Schools = lazy(() => import('./pages/super-admin/Schools'));
 const SchoolDetail = lazy(() => import('./pages/super-admin/SchoolDetail'));
 const Curricula = lazy(() => import('./pages/super-admin/Curricula'));
 const Users = lazy(() => import('./pages/super-admin/Users'));
+const Literacy = lazy(() => import('./pages/super-admin/literacy/Literacy'));
+const LiteracyForm = lazy(() => import('./pages/super-admin/literacy/FormDetail'));
 
 const SchoolClasses = lazy(() => import('./pages/school-admin/Classes'));
 const Teachers = lazy(() => import('./pages/school-admin/Teachers'));
@@ -84,6 +86,8 @@ export const AppRoutes = () => (
           <Route path="schools/:schoolId" element={page(SchoolDetail)} />
           <Route path="curricula" element={page(Curricula)} />
           <Route path="users" element={page(Users)} />
+          <Route path="literacy" element={page(Literacy)} />
+          <Route path="literacy/forms/:formId" element={page(LiteracyForm)} />
         </Route>
 
         <Route path="school-admin" element={<ProtectedRoute allowedRoles={['school_admin']} />}>

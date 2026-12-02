@@ -6,6 +6,7 @@ import { uploadResource, uploadSpreadsheet } from '../middleware/uploadMiddlewar
 import { ASSESSMENT_TYPES, TERMS } from '../models/Assessment.js';
 import { learnerValidation } from '../services/learnerRules.js';
 import { CLASS_GRADES } from '../models/Class.js';
+import { TEACHING_LANGUAGES } from '../services/languages.js';
 import {
   DIFFICULTIES,
   WORKSHEET_LANGUAGES,
@@ -16,10 +17,11 @@ import {
 import * as classes from '../controllers/teacher/classesController.js';
 import * as assessments from '../controllers/teacher/assessmentsController.js';
 import * as worksheets from '../controllers/teacher/worksheetsController.js';
+import * as literacy from '../controllers/teacher/literacyController.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['assessmentId', 'classId', 'learnerId', 'requestId', 'resourceId', 'worksheetId']);
+validateUuidParams(router, ['assessmentId', 'classId', 'formId', 'learnerId', 'literacyAssessmentId', 'requestId', 'resourceId', 'worksheetId']);
 
 router.use(requireTeacher);
 
@@ -118,5 +120,32 @@ router.post('/worksheets/library', validate([
 router.get('/worksheets/library/:worksheetId', worksheets.getWorksheet);
 router.put('/worksheets/library/:worksheetId', validate([body('worksheet').isObject().withMessage('Send the worksheet')]), worksheets.updateWorksheet);
 router.delete('/worksheets/library/:worksheetId', worksheets.deleteWorksheet);
+
+// ---- Literacy assessments ---------------------------------------------------------
+
+router.get('/literacy/forms', validate([
+  query('language').optional().isIn(TEACHING_LANGUAGES),
+  query('grade').optional().isIn(CLASS_GRADES),
+]), literacy.listForms);
+router.get('/literacy/forms/:formId', literacy.getForm);
+
+router.get('/literacy/assessments', validate([
+  query('class_id').optional().isUUID(),
+  query('learner_id').optional().isUUID(),
+  query('class_id').custom((value, { req }) => Boolean(value || req.query.learner_id)).withMessage('Choose a class or a learner'),
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(TERMS),
+]), literacy.listSittings);
+router.post('/literacy/assessments', validate([
+  body('id').optional().isUUID().withMessage('Invalid id'),
+  body('learner_id').isUUID().withMessage('Choose a learner'),
+  body('form_id').isUUID().withMessage('Choose a form'),
+  body('recorded_at').optional().isISO8601({ strict: true }).withMessage('Enter a valid date and time'),
+  body('term').optional().isInt({ min: 1, max: 4 }).withMessage('Choose a term').toInt(),
+  body('notes').optional({ values: 'null' }).isString().isLength({ max: 1000 }).withMessage('Keep notes under 1,000 characters'),
+  body('results').isArray({ min: 1, max: 7 }).withMessage('Record at least one subtask'),
+]), literacy.createSitting);
+router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
+router.delete('/literacy/assessments/:literacyAssessmentId', literacy.deleteSitting);
 
 export default router;

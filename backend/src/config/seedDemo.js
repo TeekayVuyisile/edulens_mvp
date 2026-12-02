@@ -7,9 +7,12 @@ import ClassModel from '../models/Class.js';
 import Learner from '../models/Learner.js';
 import { DEMO_ACCOUNTS, DEMO_SCHOOL_CODE } from '../services/demo.js';
 import { PRIVACY_NOTICE_VERSION } from '../services/privacy.js';
+import { LiteracyAssessment, LiteracyForm } from '../models/Literacy.js';
+import { ensureStarterContent, STARTER_BENCHMARKS, STARTER_FORMS } from '../services/literacy/starterContent.js';
+import { itemCount, scoreSitting, SUBTASKS } from '../services/literacy/subtasks.js';
 
 // Demo data for trying Edulens (and for portfolio reviewers): one school with a
-// login for every role, classes, learners, marks and a parent.
+// login for every role, classes, learners, marks, literacy results and a parent.
 //
 //   npm run seed:demo           creates it (does nothing if it already exists)
 //   npm run seed:demo -- --reset  deletes the demo school and creates it again
@@ -175,6 +178,88 @@ const seedMessages = async (client, { schoolId, klass, learner, parentId, teache
   );
 };
 
+// Literacy results for Grades 1–3 in terms 1 and 3, scored by the same code as the API.
+// Each learner reads at a steady level against the provisional benchmarks, and improves.
+const LITERACY_PLAN = {
+  1: ['letter_sounds', 'familiar_words', 'oral_reading', 'reading_comprehension', 'listening_comprehension'],
+  2: ['familiar_words', 'nonwords', 'oral_reading', 'reading_comprehension', 'listening_comprehension'],
+  3: ['familiar_words', 'nonwords', 'oral_reading', 'reading_comprehension', 'listening_comprehension'],
+};
+
+const onTrack = (grade, subtask, term) =>
+  STARTER_BENCHMARKS.find((b) => b.grade_level === grade && b.subtask === subtask && b.term === term)?.on_track ?? 10;
+
+/** What a learner of this level might do on one subtask (the raw responses a device sends). */
+const demoResponses = (formSubtask, { grade, term, level, reached }) => {
+  const { kind } = SUBTASKS[formSubtask.subtask];
+  const accuracy = Math.min(0.98, 0.55 + level * 0.45);
+  if (kind === 'grid' || kind === 'passage') {
+    const total = itemCount(formSubtask);
+    const perMinute = Math.max(2, Math.round(onTrack(grade, formSubtask.subtask, term) * (0.3 + level * 1.1)));
+    let attempted = Math.max(2, Math.round(perMinute / accuracy));
+    let seconds = 60;
+    if (attempted >= total) {
+      seconds = Math.max(15, Math.min(60, Math.round((60 * total) / attempted)));
+      attempted = total;
+    }
+    // Mistakes are spread out, never all at the start (that would stop the subtask early).
+    const wrong = Math.round(attempted * (1 - accuracy));
+    const incorrect = [];
+    for (let i = 1; incorrect.length < wrong && i < attempted; i += Math.max(1, Math.floor(attempted / (wrong + 1)))) incorrect.push(i);
+    return { subtask: formSubtask.subtask, seconds_used: seconds, last_attempted: attempted - 1, incorrect };
+  }
+  const asked = kind === 'sounds' ? formSubtask.items : formSubtask.questions;
+  const answers = asked.map((q) => {
+    // Only questions on the part of the story the learner reached are asked.
+    if (kind === 'questions' && q.after_word > reached) return null;
+    return random() < accuracy - 0.1 ? 'correct' : 'incorrect';
+  });
+  return { subtask: formSubtask.subtask, answers };
+};
+
+const seedLiteracy = async (client, { schoolId, year, learnersByClass }) => {
+  await ensureStarterContent(client);
+  for (const { klass, teacherId, learners } of Object.values(learnersByClass)) {
+    const plan = LITERACY_PLAN[klass.grade_level];
+    const starter = STARTER_FORMS.find((f) => f.grade_level === klass.grade_level);
+    if (!plan || !starter) continue;
+    const form = await LiteracyForm.find(starter.form_id, client);
+    if (!form || form.status !== 'published') continue;
+
+    for (const [index, learner] of learners.entries()) {
+      const level = 0.15 + random() * 0.8;
+      for (const [term, month, growth] of [[1, '03', 0], [3, '08', 0.1]]) {
+        const inputs = [];
+        let reached = 0;
+        for (const subtask of plan) {
+          const formSubtask = form.subtasks.find((s) => s.subtask === subtask);
+          if (!formSubtask) continue;
+          const input = demoResponses(formSubtask, { grade: klass.grade_level, term, level: level + growth, reached });
+          if (subtask === 'oral_reading') reached = input.last_attempted + 1;
+          inputs.push(input);
+        }
+        await LiteracyAssessment.create(
+          {
+            schoolId,
+            learnerId: learner.learner_id,
+            classId: klass.class_id,
+            gradeLevel: klass.grade_level,
+            formId: form.form_id,
+            language: form.language,
+            assessorId: teacherId,
+            academicYear: year,
+            term,
+            notes: index === 4 && term === 3 ? 'Read more confidently with a finger under the words.' : null,
+            recordedAt: `${year}-${month}-${String(10 + index).padStart(2, '0')}T09:30:00+02:00`,
+          },
+          scoreSitting(form.subtasks, inputs),
+          client
+        );
+      }
+    }
+  }
+};
+
 export const seedDemo = async ({ reset = false } = {}) => {
   const allowed = process.env.DEMO_SEED_ALLOW === 'true' || process.env.SEED_DEMO === 'true';
   if (process.env.NODE_ENV === 'production' && !allowed) {
@@ -335,6 +420,8 @@ export const seedDemo = async ({ reset = false } = {}) => {
       parentId: users['demo.parent@example.com'],
       teacherId: users['demo.teacher@example.com'],
     });
+
+    await seedLiteracy(client, { schoolId: school.school_id, year, learnersByClass });
   });
 
   return { created: true };

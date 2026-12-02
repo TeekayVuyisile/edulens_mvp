@@ -65,6 +65,7 @@ export const anonymiseLearners = async (learnerIds, { years } = {}) => {
 
     await client.query('UPDATE grades SET teacher_feedback = NULL WHERE learner_id = ANY($1)', [ids]);
     await client.query('UPDATE learner_class_history SET notes = NULL WHERE learner_id = ANY($1)', [ids]);
+    await client.query('UPDATE literacy_assessments SET notes = NULL WHERE learner_id = ANY($1)', [ids]);
     await client.query(
       `UPDATE learners SET
          first_name = 'Former', last_name = 'learner', date_of_birth = NULL, gender = NULL,

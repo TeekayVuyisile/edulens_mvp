@@ -1,16 +1,20 @@
 import express from 'express';
-import { body, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
 import { requireSuperAdmin } from '../middleware/authMiddleware.js';
 import { validate, validateUuidParams } from '../middleware/validationMiddleware.js';
 import { GRADE_LEVELS } from '../models/Curriculum.js';
+import { CLASS_GRADES } from '../models/Class.js';
+import { TEACHING_LANGUAGES } from '../services/languages.js';
+import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
 import * as schools from '../controllers/superAdmin/schoolsController.js';
 import * as curricula from '../controllers/superAdmin/curriculaController.js';
 import * as users from '../controllers/superAdmin/usersController.js';
+import * as literacy from '../controllers/superAdmin/literacyController.js';
 import { getPlatformStatistics } from '../controllers/superAdmin/statisticsController.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['assignmentId', 'curriculumId', 'schoolId', 'subjectId', 'topicId', 'userId']);
+validateUuidParams(router, ['assignmentId', 'benchmarkId', 'curriculumId', 'formId', 'schoolId', 'subjectId', 'topicId', 'userId']);
 
 router.use(requireSuperAdmin);
 
@@ -151,5 +155,62 @@ router.put('/users/:userId', validate([
 ]), users.updateUser);
 router.patch('/users/:userId/status', validate([isActive]), users.setUserStatus);
 router.post('/users/:userId/account-link', users.sendAccountLink);
+
+// ---- Literacy forms and benchmarks ---------------------------------------------------
+
+const literacyFilters = [
+  query('language').optional().isIn(TEACHING_LANGUAGES),
+  query('grade').optional().isIn(CLASS_GRADES),
+];
+
+const formRules = (creating) => {
+  const maybe = (chain) => (creating ? chain : chain.optional());
+  return [
+    maybe(body('language')).isIn(TEACHING_LANGUAGES).withMessage('Choose a language'),
+    maybe(body('grade_level')).isIn(CLASS_GRADES).withMessage('Choose a grade'),
+    maybe(body('title')).isString().trim().notEmpty().withMessage('Give the form a title')
+      .isLength({ max: 120 }).withMessage('Keep the title to 120 characters'),
+    body('source').optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Keep the source to 255 characters'),
+    body('licence').optional({ values: 'null' }).isString().trim().isLength({ max: 60 }).withMessage('Keep the licence to 60 characters'),
+  ];
+};
+
+const subtaskParam = param('subtask').isIn(SUBTASK_KEYS).withMessage('Unknown subtask');
+
+router.get('/literacy/forms', validate([
+  ...literacyFilters,
+  query('status').optional().isIn(['draft', 'published', 'archived']),
+]), literacy.listForms);
+router.post('/literacy/forms', validate(formRules(true)), literacy.createForm);
+router.get('/literacy/forms/:formId', literacy.getForm);
+router.put('/literacy/forms/:formId', validate(formRules(false)), literacy.updateForm);
+router.patch('/literacy/forms/:formId/status', validate([
+  body('status').isIn(['published', 'archived']).withMessage('Status must be published or archived'),
+]), literacy.setStatus);
+router.post('/literacy/forms/:formId/copy', literacy.copyForm);
+router.delete('/literacy/forms/:formId', literacy.deleteForm);
+router.put('/literacy/forms/:formId/subtasks/:subtask', validate([
+  subtaskParam,
+  body('time_limit_seconds').optional({ values: 'null' }).isInt({ min: 15, max: 300 })
+    .withMessage('The time limit must be between 15 and 300 seconds').toInt(),
+  body('instructions').optional({ values: 'null' }).isString(),
+  body('items').optional().isArray(),
+  body('passage').optional({ values: 'null' }).isString(),
+  body('questions').optional().isArray(),
+]), literacy.putSubtask);
+router.delete('/literacy/forms/:formId/subtasks/:subtask', validate([subtaskParam]), literacy.deleteSubtask);
+
+router.get('/literacy/benchmarks', validate(literacyFilters), literacy.listBenchmarks);
+router.put('/literacy/benchmarks', validate([
+  body('language').isIn(TEACHING_LANGUAGES).withMessage('Choose a language'),
+  body('grade_level').isIn(CLASS_GRADES).withMessage('Choose a grade'),
+  body('subtask').isIn(SUBTASK_KEYS).withMessage('Choose a subtask'),
+  body('term').isInt({ min: 1, max: 4 }).withMessage('Choose a term').toInt(),
+  body('on_track').isFloat({ min: 0, max: 1000 }).withMessage('Enter a number from 0').toFloat(),
+  body('at_risk').isFloat({ min: 0, max: 1000 }).withMessage('Enter a number from 0').toFloat(),
+  body('is_provisional').isBoolean({ strict: true }).withMessage('Say whether it is provisional'),
+  body('source').optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Keep the source to 255 characters'),
+]), literacy.putBenchmark);
+router.delete('/literacy/benchmarks/:benchmarkId', literacy.deleteBenchmark);
 
 export default router;

@@ -22,9 +22,13 @@ describe('demo seed', () => {
       SELECT (SELECT COUNT(*)::int FROM classes) AS classes,
              (SELECT COUNT(*)::int FROM learners) AS learners,
              (SELECT COUNT(*)::int FROM grades) AS marks,
-             (SELECT COUNT(*)::int FROM guardian_links) AS links`);
+             (SELECT COUNT(*)::int FROM guardian_links) AS links,
+             (SELECT COUNT(*)::int FROM literacy_assessments) AS literacy,
+             (SELECT COUNT(*)::int FROM literacy_forms WHERE status = 'published') AS forms`);
     expect(counts).toMatchObject({ classes: 4, learners: 26, links: 2 }); // 25 at school, 1 who left long ago
     expect(counts.marks).toBeGreaterThan(100);
+    // Grades 1–3 (18 learners) each read in terms 1 and 3, using the starter forms.
+    expect(counts).toMatchObject({ literacy: 36, forms: 3 });
   });
 
   it('fills in genders that match names, home languages, and a conversation for the demo teacher and parent', async () => {
@@ -61,5 +65,10 @@ describe('demo seed', () => {
     expect(again.created).toBe(true);
     const { rows } = await pool.query("SELECT COUNT(*)::int AS n FROM users WHERE email LIKE 'demo.%'");
     expect(rows[0].n).toBe(DEMO_ACCOUNTS.length);
+    // The old literacy results went with the old school; the forms (platform content) stayed.
+    const { rows: [literacy] } = await pool.query(
+      "SELECT (SELECT COUNT(*)::int FROM literacy_assessments) AS results, (SELECT COUNT(*)::int FROM literacy_forms) AS forms"
+    );
+    expect(literacy).toEqual({ results: 36, forms: 3 });
   });
 });

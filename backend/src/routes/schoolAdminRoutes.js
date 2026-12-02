@@ -16,10 +16,11 @@ import * as guardians from '../controllers/schoolAdmin/guardiansController.js';
 import { OUTCOMES } from '../services/yearEnd.js';
 import * as privacy from '../controllers/schoolAdmin/privacyController.js';
 import { CONSENT_PURPOSES } from '../services/privacy.js';
+import * as literacy from '../controllers/schoolAdmin/literacyController.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['classId', 'guardianId', 'learnerId', 'teacherId']);
+validateUuidParams(router, ['classId', 'guardianId', 'learnerId', 'literacyAssessmentId', 'teacherId']);
 
 router.use(requireSchoolAdmin);
 
@@ -211,5 +212,17 @@ router.post('/privacy/anonymise', validate([
   body('learner_ids').isArray({ min: 1, max: 1000 }).withMessage('Choose the records to anonymise'),
   body('learner_ids.*').isUUID(),
 ]), privacy.anonymise);
+
+// ---- Literacy results (read-only; teachers record them) ------------------------------
+
+router.get('/literacy/assessments', validate([
+  query('class_id').optional().isUUID(),
+  query('learner_id').optional().isUUID(),
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+  query('page').optional().isInt({ min: 1 }),
+  query('limit').optional().isInt({ min: 1, max: 200 }),
+]), literacy.listSittings);
+router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
 
 export default router;

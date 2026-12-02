@@ -59,6 +59,7 @@ const plan = async () => {
     api('/api/messages/announcements', { token: parent }),
     api('/api/super-admin/schools', { token: superAdmin }),
   ]);
+  const literacyForms = await api('/api/super-admin/literacy/forms', { token: superAdmin });
   const tClass = tClasses.classes[0].class_id;
   const tLearner = (await api(`/api/teacher/classes/${tClass}`, { token: teacher })).learners[0].learner_id;
 
@@ -117,7 +118,20 @@ const plan = async () => {
     {
       role: 'super_admin',
       token: superAdmin,
-      pages: ['/dashboard', '/super-admin/schools', `/super-admin/schools/${schools.schools[0].school_id}`, '/super-admin/curricula', '/super-admin/users'],
+      pages: [
+        '/dashboard',
+        '/super-admin/schools',
+        `/super-admin/schools/${schools.schools[0].school_id}`,
+        '/super-admin/curricula',
+        '/super-admin/users',
+        '/super-admin/literacy',
+        '/super-admin/literacy?tab=benchmarks',
+        `/super-admin/literacy/forms/${literacyForms.forms[0].form_id}`,
+      ],
+      dialogs: [
+        { page: '/super-admin/literacy', button: /New form/ },
+        { page: '/super-admin/literacy?tab=benchmarks', button: /Oral reading fluency, term 4/ },
+      ],
     },
   ];
 };

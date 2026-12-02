@@ -119,7 +119,7 @@ export const deleteLearner = async (req, res) => {
   const result = await Learner.deleteIfUnmarked(existing.learner_id);
   if (!result.deleted) {
     throw conflict(
-      `${existing.first_name} already has marks recorded, so they can’t be deleted. Mark them as having left instead.`
+      `${existing.first_name} already has marks or literacy results recorded, so they can’t be deleted. Mark them as having left instead.`
     );
   }
   ok(res, undefined, `${existing.first_name} ${existing.last_name} was deleted`);

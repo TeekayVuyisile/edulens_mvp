@@ -1,6 +1,7 @@
 import pool from '../../config/database.js';
 import Consent from '../../models/Consent.js';
 import Learner, { CURRENT_STATUSES } from '../../models/Learner.js';
+import { LiteracyAssessment } from '../../models/Literacy.js';
 import { PRIVACY_NOTICE_VERSION, retentionYears } from '../../services/privacy.js';
 import { anonymiseLearners, dueForAnonymisation } from '../../services/retention.js';
 import { badRequest } from '../../utils/httpError.js';
@@ -95,9 +96,10 @@ export const recordPaperConsent = async (req, res) => {
 export const exportLearner = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
   const id = learner.learner_id;
-  const [history, marks, guardians, consents, conversations, school] = await Promise.all([
+  const [history, marks, literacy, guardians, consents, conversations, school] = await Promise.all([
     Learner.history(id),
     Learner.marks(id),
+    LiteracyAssessment.forLearnerExport(id),
     pool.query(
       `SELECT u.first_name, u.last_name, u.email, u.phone, gl.relationship, gl.created_at AS linked_at
        FROM guardian_links gl JOIN users u ON u.user_id = gl.guardian_id WHERE gl.learner_id = $1`,
@@ -126,6 +128,7 @@ export const exportLearner = async (req, res) => {
     learner,
     class_history: history,
     marks,
+    literacy_assessments: literacy,
     parents: guardians.rows,
     consents,
     conversations: conversations.rows,

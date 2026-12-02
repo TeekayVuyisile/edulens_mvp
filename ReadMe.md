@@ -47,7 +47,7 @@ and each class's language of teaching alongside every learner's home language (a
 
 | Role | Highlights |
 |---|---|
-| **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · platform dashboard |
+| **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · **literacy assessment forms** (EGRA-style letter, word and story tasks) and the benchmarks results are compared with · platform dashboard |
 | **School admin** | Read every parent conversation and write to a class or the whole school · **POPIA tools**: Information Officer, consent overview and paper forms, a learner's data as a download, anonymising old records · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
 | **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements |
 | **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements · **privacy choices** per child |
@@ -162,6 +162,11 @@ flowchart LR
   history, whether answered in the app or recorded from a paper form. Turning messages off really stops them. A
   school can download everything held about a learner for an access request, and records are anonymised 10 years after
   a learner leaves (a database trigger records when they left; `npm run retention -- --apply` or the Privacy page).
+- **Early grade reading assessments (EGRA style).** Seven subtasks (first sounds, letter sounds, familiar and made-up
+  words, oral reading fluency, reading and listening comprehension); a teacher picks which to run. The server scores
+  every result from the raw marks (per minute, or % correct, with EGRA's stop rule), and comprehension questions are
+  only asked about the part of the story a learner reached. Published forms are locked because results point at their
+  items. The starter English forms were written for Edulens and are openly licensed ([docs/literacy.md](docs/literacy.md)).
 - **Accessible, phone-first UI.** WCAG AA contrast, labelled inputs with inline errors, `aria-invalid` on bad marks,
   keyboard-friendly marks entry, reduced-motion support, and tables that fold into cards at 390px.
 
@@ -219,7 +224,7 @@ frontend/
   src/components/      ui/ kit, learners/, worksheets/, charts/, layout/
   src/styles/          theme, UI kit and classroom styles
 database/migrations/   001–013, applied in order
-docs/                  requirements map, conventions, test report (docs/testing/), design system, screenshots, demo video
+docs/                  requirements map, conventions, literacy assessments, test report (docs/testing/), design system, screenshots, demo video
 scripts/qa/            browser checks: end-to-end smoke run, accessibility audit, performance
 render.yaml            Render blueprint
 ```
@@ -228,8 +233,8 @@ render.yaml            Render blueprint
 
 The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
 
-- Early-grade reading assessments (letter sounds, oral reading fluency, comprehension), with literacy profiles,
-  reading groups and worksheets differentiated per group
+- The teacher's screen for running a reading assessment on a phone (timer, tap a word to mark it), then literacy
+  profiles, reading groups and worksheets differentiated per group
 - Offline mode for schools with patchy connectivity
 
 ---
