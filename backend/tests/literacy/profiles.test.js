@@ -82,6 +82,7 @@ describe('literacy profiles (teachers)', () => {
     const { profile } = res.body.data;
     expect(profile.latest.term).toBe(3);
     expect(profile.level).toBe('on_track');
+    expect(profile.watch).toEqual([]);
     expect(profile.skills).toEqual([
       expect.objectContaining({ subtask: 'letter_sounds', score: 34, term: 3, band: 'on_track', previous: expect.objectContaining({ score: 7, term: 2 }) }),
       expect.objectContaining({ subtask: 'oral_reading', score: 28, term: 2, previous: null }),
@@ -131,7 +132,7 @@ describe('reading on the parent portal', () => {
       expect.objectContaining({ subtask: 'letter_sounds', score: 7, aim: null, level: null }),
       expect.objectContaining({ subtask: 'oral_reading', score: 28, aim: null, level: null }),
     ]);
-    expect(JSON.stringify(reading)).not.toMatch(/Struggled|urgent|at_risk|responses/);
+    expect(JSON.stringify(reading)).not.toMatch(/Struggled|urgent|at_risk|responses|watch/);
   });
 
   it('with confirmed benchmarks, the aim and “on track” or “getting extra help”', async () => {

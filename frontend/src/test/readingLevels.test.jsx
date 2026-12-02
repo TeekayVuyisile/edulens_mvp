@@ -60,6 +60,10 @@ const AMAHLE_PROFILE = {
     skill('letter_sounds', 24, 'on_track', { previous: { score: 14, academic_year: 2026, term: 1, recorded_at: '2026-03-10' } }),
     skill('oral_reading', 3, 'urgent'),
   ],
+  watch: [
+    { kind: 'fell', subtask: 'familiar_words', score: 8, previous_score: 14 },
+    { kind: 'several', subtasks: ['familiar_words', 'oral_reading'], provisional: true },
+  ],
 };
 const THABO_PROFILE = {
   ...AMAHLE_PROFILE,
@@ -67,6 +71,7 @@ const THABO_PROFILE = {
   level: 'on_track',
   latest: { ...AMAHLE_PROFILE.latest, literacy_assessment_id: 's-3' },
   skills: [skill('letter_sounds', 30, 'on_track')],
+  watch: [],
 };
 const CEBO_PROFILE = { learner_id: 'l-3', year: 2026, level: null, provisional: false, latest: null, skills: [] };
 
@@ -113,6 +118,9 @@ describe('reading levels (teachers)', () => {
 
     const amahle = (await screen.findByRole('link', { name: 'Amahle Dlamini' })).closest('tr');
     expect(within(amahle).getByText('Needs urgent support')).toBeInTheDocument();
+    expect(within(amahle).getByText('Familiar words fell from 14 per min to 8 per min.')).toBeInTheDocument();
+    expect(within(amahle).getByText(/both need support/)).toBeInTheDocument();
+    expect(within(amahle).getByText(/still being confirmed/)).toBeInTheDocument();
     expect(amahle).toHaveTextContent(/Oral reading fluency: 3 words\/min \(needs urgent support\)/);
     expect(within(amahle).getByRole('link', { name: /Last assessed/ })).toHaveAttribute('href', '/teacher/literacy/results/s-2');
     expect(screen.getByText(/These benchmarks are provisional/)).toBeInTheDocument();
@@ -149,6 +157,7 @@ describe('reading levels (teachers)', () => {
     const story = within(panel).getByRole('rowheader', { name: /Oral reading fluency/ }).closest('tr');
     expect(within(story).getAllByText('Needs urgent support')).toHaveLength(2);
     expect(within(story).getAllByText('First score')[0]).toBeInTheDocument();
+    expect(within(panel).getByText('Familiar words fell from 14 per min to 8 per min.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Assess reading/ })).toHaveAttribute('href', '/teacher/literacy/assess/l-1');
     expect(within(panel).getByRole('link', { name: /Term 3/ })).toHaveAttribute('href', '/teacher/literacy/results/s-2');
   });

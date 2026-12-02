@@ -187,6 +187,7 @@ const seedMessages = async (client, { schoolId, klass, learner, parentId, teache
 
 // Literacy results for Grades 1–3 in terms 1 and 3, scored by the same code as the API.
 // Each learner reads at a steady level against the provisional benchmarks, and improves.
+// The first learner's familiar words dip in term 3, so the watch list has one score that fell.
 const LITERACY_PLAN = {
   1: ['letter_sounds', 'familiar_words', 'oral_reading', 'reading_comprehension', 'listening_comprehension'],
   2: ['familiar_words', 'nonwords', 'oral_reading', 'reading_comprehension', 'listening_comprehension'],
@@ -241,6 +242,10 @@ const seedLiteracy = async (client, { schoolId, year, learnersByClass }) => {
         for (const subtask of plan) {
           const formSubtask = form.subtasks.find((s) => s.subtask === subtask);
           if (!formSubtask) continue;
+          if (index === 0 && term === 3 && subtask === 'familiar_words') {
+            inputs.push({ subtask, seconds_used: 60, last_attempted: 4, incorrect: [1, 2, 3, 4] });
+            continue;
+          }
           const input = demoResponses(formSubtask, { grade: klass.grade_level, term, level: level + growth, reached });
           if (subtask === 'oral_reading') reached = input.last_attempted + 1;
           inputs.push(input);

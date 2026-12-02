@@ -461,6 +461,17 @@ button.el-items__item:hover {
   border-bottom: 0;
 }
 
+.el-watch {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--el-text);
+  font-size: 0.875rem;
+}
+
+.el-watch li + li {
+  margin-top: 0.2rem;
+}
+
 .el-reading-change {
   display: inline-flex;
   align-items: center;

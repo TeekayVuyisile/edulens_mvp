@@ -38,7 +38,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | EGRA-style diagnostic assessments (letter sounds, words, oral reading fluency, comprehension) | ✅ | Phase 6 (migration 014): seven subtasks, forms managed by the super admin, English starter forms for Grades 1–3, server-side scoring, results API. Phase 7: teachers run them on a phone (timer, tap to mark, stop rule, printable learner sheet, a class Reading tab) ([literacy.md](literacy.md)) |
 | Benchmarks for each language, grade, subtask and term | 🟡 | Phase 6: editable by the super admin. The values loaded are **provisional** until the client confirms them |
 | A literacy profile for each learner, across the year | ✅ | Phase 8: latest score per skill this year, its level and the change since the one before, for teachers and school admins; parents see scores and "on track" / "getting extra help" ([literacy.md](literacy.md)) |
-| At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | 🟡 | Phase 8: benchmark rules (the weakest skill sets the level). Phase 16: the model |
+| At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | 🟡 | Phase 8: benchmark rules (the weakest skill sets the level). Phase 16: a watch list for teachers and school admins (a score that fell, or more than one skill below the aim), with the reason written out. The model still waits for a real school's results |
 | Learner grouping from assessment results | ✅ | Phase 9 (migration 015): reading groups per class, suggested from the reading levels and edited by the teacher; read only for school admins ([literacy.md](literacy.md)) |
 | Personalised learning pathways | ✅ | Phase 10 (migration 016): an activity library (build, practise, stretch per skill; 21 original English starter activities) and a pathway per learner planned from their weakest skills, foundations first, updated after new results; group activities on the Groups tab; home ideas for parents ([literacy.md](literacy.md)) |
 | Literacy analytics for classes and schools | ✅ | Phase 12 (migration 018): progress per class, grade and school, worked out when read; a term report PDF per learner; a CSV of reading scores; counts only for the super admin ([literacy.md](literacy.md)) |
@@ -88,5 +88,5 @@ These weren't asked for, but a real school needs them, so they stay:
 | 13 | Offline mode |
 | 14 | Learning Buddy |
 | 15 | Educational games |
-| 16 | Machine-learning at-risk model (needs pilot data) |
+| 16 | Watch list from the scores already stored. The model waits for pilot data |
 | 17 | Final test report and handover |
