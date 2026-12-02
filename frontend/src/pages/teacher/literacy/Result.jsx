@@ -9,6 +9,7 @@ import { useAuth } from '../../../contexts/useAuth';
 import { formatDate, formatTime, gradeLabel } from '../../../lib/format';
 import { formatScore, isTimed, itemsOf, SUBTASKS, unitLabel } from '../../../lib/literacy';
 import PageHeader from '../../../components/ui/PageHeader';
+import StatusBadge from '../../../components/ui/StatusBadge';
 import EmptyState from '../../../components/ui/EmptyState';
 import FullPageLoader from '../../../components/ui/FullPageLoader';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
@@ -58,13 +59,15 @@ const Marks = ({ result, content }) => {
   );
 };
 
+/** One sitting's results: teachers at /teacher/literacy/results/:id, school admins (read only) at /school-admin/…. */
 const Result = () => {
   const { literacyAssessmentId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data, loading, error, reload } = useApi(`/api/teacher/literacy/assessments/${literacyAssessmentId}`);
+  const role = user?.role === 'school_admin' ? 'school-admin' : 'teacher';
+  const { data, loading, error, reload } = useApi(`/api/${role}/literacy/assessments/${literacyAssessmentId}`);
   const sitting = data?.assessment;
-  const formQuery = useApi(sitting ? `/api/teacher/literacy/forms/${sitting.form_id}` : null);
+  const formQuery = useApi(sitting ? `/api/${role}/literacy/forms/${sitting.form_id}` : null);
   const form = formQuery.data?.form;
   useDocumentTitle(sitting ? `Reading results · ${sitting.learner_first_name}` : 'Reading results');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -92,7 +95,7 @@ const Result = () => {
   return (
     <>
       <PageHeader
-        back={{ to: `/teacher/learners/${sitting.learner_id}`, label: name }}
+        back={{ to: `/${role}/learners/${sitting.learner_id}`, label: name }}
         eyebrow={[
           `${formatDate(sitting.recorded_at)}, ${formatTime(sitting.recorded_at)}`,
           `Term ${sitting.term}`,
@@ -101,7 +104,7 @@ const Result = () => {
         title={`Reading results: ${sitting.learner_first_name}`}
         description={`${sitting.form_title} · assessed by ${sitting.assessor_first_name ?? 'a former teacher'} ${sitting.assessor_last_name ?? ''}`.trim()}
         actions={
-          sitting.assessor_id === user?.user_id && (
+          role === 'teacher' && sitting.assessor_id === user?.user_id && (
             <Button variant="outline-danger" onClick={() => setConfirmDelete(true)} className="d-inline-flex align-items-center gap-2">
               <LuTrash2 aria-hidden="true" /> Delete
             </Button>
@@ -119,6 +122,17 @@ const Result = () => {
                 ? 'Stopped early: the first items were all wrong'
                 : `${r.items_correct} of ${isTimed(r.subtask) ? `${r.items_attempted} read in ${r.seconds_used} s` : `${r.items_total} correct`}`}
             </span>
+            {r.band ? (
+              <span className="el-score-card__level">
+                <StatusBadge status={r.band} />
+                <span className="el-score-card__detail">
+                  On track at {formatScore(r.subtask, r.on_track)} in term {sitting.term}
+                  {r.provisional && ' (provisional)'}
+                </span>
+              </span>
+            ) : (
+              <span className="el-score-card__detail">No benchmark for term {sitting.term}</span>
+            )}
           </li>
         ))}
       </ul>

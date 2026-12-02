@@ -111,6 +111,20 @@ export const previewScore = (content, result) => {
   return { attempted, correct, total, score: total ? Math.round((correct / total) * 10000) / 100 : 0 };
 };
 
+/**
+ * Reading levels, from comparing a score with the benchmark for the grade and term
+ * (backend services/literacy/profile.js). Weakest first.
+ */
+export const LEVELS = {
+  urgent: { label: 'Needs urgent support', tone: 'danger' },
+  needs_support: { label: 'Needs support', tone: 'warning' },
+  on_track: { label: 'On track', tone: 'success' },
+};
+export const LEVEL_KEYS = Object.keys(LEVELS);
+
+/** How much a skill's score went up or down since the one before (null if it's the first). */
+export const scoreChange = (skill) => (skill.previous ? Math.round(skill.score) - Math.round(skill.previous.score) : null);
+
 export const FORM_STATUSES = ['draft', 'published', 'archived'];
 
 export const TERMS = [1, 2, 3, 4];

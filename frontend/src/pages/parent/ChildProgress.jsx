@@ -11,8 +11,9 @@ import EmptyState from '../../components/ui/EmptyState';
 import FilterTabs from '../../components/ui/FilterTabs';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import { LevelPill } from '../../components/learners/LearnerPanels';
+import ParentReading from '../../components/literacy/ParentReading';
 
-/** What a parent sees for one child: averages per subject, every mark with the teacher's comment, and how to reach the school. */
+/** What a parent sees for one child: averages per subject, reading, every mark with the teacher's comment, and how to reach the school. */
 const ChildProgress = () => {
   const { learnerId } = useParams();
   const { data, loading, error, reload } = useApi(`/api/parent/children/${learnerId}`);
@@ -30,7 +31,7 @@ const ChildProgress = () => {
     );
   }
 
-  const { child, subjects, marks } = data;
+  const { child, subjects, marks, reading } = data;
   const terms = TERMS.filter((t) => marks.some((m) => m.term_number === t));
   const shown = term === 'all' ? marks : marks.filter((m) => m.term_number === term);
 
@@ -88,6 +89,8 @@ const ChildProgress = () => {
               </ul>
             )}
           </section>
+
+          {reading && <ParentReading child={child} reading={reading} />}
 
           <section className="el-panel" aria-labelledby="marks-heading">
             <div className="el-panel__header">

@@ -3,6 +3,7 @@ import { LiteracyAssessment, LiteracyForm } from '../../models/Literacy.js';
 import { withTransaction } from '../../db/transaction.js';
 import { scoreSitting, termOn } from '../../services/literacy/subtasks.js';
 import { badRequest, notFound } from '../../utils/httpError.js';
+import { levelCounts } from '../../services/literacy/profile.js';
 import { created, ok, pageParams } from '../../utils/respond.js';
 import { findClassForTeacher, findLearnerForTeacher, requireActiveClass } from './scope.js';
 
@@ -106,6 +107,21 @@ export const listSittings = async (req, res) => {
 // GET /api/teacher/literacy/assessments/:literacyAssessmentId
 export const getSitting = async (req, res) => {
   ok(res, { assessment: await findSittingOr404(req.user, req.params.literacyAssessmentId) });
+};
+
+// GET /api/teacher/literacy/profiles?class_id= — each current learner's profile for the class's year
+export const classProfiles = async (req, res) => {
+  const klass = await findClassForTeacher(req.query.class_id, req.user.userId);
+  const learners = await ClassModel.learners(klass.class_id);
+  const profiles = await LiteracyAssessment.profiles(learners.map((l) => l.learner_id), { user: req.user, year: klass.academic_year });
+  ok(res, { year: klass.academic_year, profiles, counts: levelCounts(profiles) });
+};
+
+// GET /api/teacher/literacy/learners/:learnerId/profile
+export const learnerProfile = async (req, res) => {
+  const learner = await findLearnerForTeacher(req.params.learnerId, req.user);
+  const [profile] = await LiteracyAssessment.profiles([learner.learner_id], { user: req.user });
+  ok(res, { profile });
 };
 
 // DELETE /api/teacher/literacy/assessments/:literacyAssessmentId

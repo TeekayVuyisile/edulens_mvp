@@ -49,8 +49,8 @@ and each class's language of teaching alongside every learner's home language (a
 |---|---|
 | **Super admin** | Add schools and invite their administrators · build curricula (subjects → topics) and assign them per grade and year · **literacy assessment forms** (EGRA-style letter, word and story tasks) and the benchmarks results are compared with · platform dashboard |
 | **School admin** | Read every parent conversation and write to a class or the whole school · **POPIA tools**: Information Officer, consent overview and paper forms, a learner's data as a download, anonymising old records · invite teachers · create classes and assign class and support teachers · keep the learner register (or **import it from Excel/CSV** with row-by-row checks) · move learners between classes · school reports by class, subject and CAPS level · **close the academic year** (promote, repeat, finish Grade 3) · invite parents |
-| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements · **run reading assessments on a phone** (timer, tap the words read wrongly, printable learner sheet) |
-| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **message the teacher** and read class announcements · **privacy choices** per child |
+| **Teacher** | Dashboard of what still needs marking · class marksheets · create assessments from the class's curriculum · **fast marks entry** (Enter → next learner, live % and CAPS level, comments) · attach worksheets and links · learner profiles · **AI worksheet maker** with a shared school library and printing · **message parents** and send class announcements · **run reading assessments on a phone** (timer, tap the words read wrongly, printable learner sheet) · **reading levels** per learner and class (who needs support) |
+| **Parent** | One login for all their children (even across schools) · marks per subject, every mark with the teacher's comment, and what the CAPS levels mean · **reading scores** with the aim for the term · **message the teacher** and read class announcements · **privacy choices** per child |
 
 Learners don't have accounts; they're records the school manages. Staff and parents are **invited** and set their own
 passwords: admins never see or choose anyone's password. Invitation links can be emailed or shared on WhatsApp.
@@ -167,6 +167,8 @@ flowchart LR
   every result from the raw marks (per minute, or % correct, with EGRA's stop rule), and comprehension questions are
   only asked about the part of the story a learner reached. Published forms are locked because results point at their
   items. The starter English forms were written for Edulens and are openly licensed ([docs/literacy.md](docs/literacy.md)).
+  Each score is compared with the benchmark for its grade and term, which flags learners who need support; parents see
+  the scores with "on track" or "getting extra help", never "at risk".
 - **Accessible, phone-first UI.** WCAG AA contrast, labelled inputs with inline errors, `aria-invalid` on bad marks,
   keyboard-friendly marks entry, reduced-motion support, and tables that fold into cards at 390px.
 
@@ -233,7 +235,7 @@ render.yaml            Render blueprint
 
 The full plan, with the status of every requirement, is in [docs/requirements.md](docs/requirements.md). Next up:
 
-- Literacy profiles with at-risk flags, reading groups and worksheets differentiated per group
+- Reading groups and worksheets differentiated per group
 - Offline mode for schools with patchy connectivity
 
 ---

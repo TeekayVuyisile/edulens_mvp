@@ -11,6 +11,11 @@ const STATUSES = {
   draft: { label: 'Draft', tone: 'warning' },
   published: { label: 'Published', tone: 'success' },
   provisional: { label: 'Provisional', tone: 'warning' },
+  // Reading levels (lib/literacy.js LEVELS)
+  on_track: { label: 'On track', tone: 'success' },
+  needs_support: { label: 'Needs support', tone: 'warning' },
+  urgent: { label: 'Needs urgent support', tone: 'danger' },
+  extra_help: { label: 'Getting extra help', tone: 'primary' }, // what parents see instead of the two support levels
 };
 
 const StatusBadge = ({ status, label }) => {

@@ -20,7 +20,7 @@ import * as literacy from '../controllers/schoolAdmin/literacyController.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['classId', 'guardianId', 'learnerId', 'literacyAssessmentId', 'teacherId']);
+validateUuidParams(router, ['classId', 'formId', 'guardianId', 'learnerId', 'literacyAssessmentId', 'teacherId']);
 
 router.use(requireSchoolAdmin);
 
@@ -224,5 +224,8 @@ router.get('/literacy/assessments', validate([
   query('limit').optional().isInt({ min: 1, max: 200 }),
 ]), literacy.listSittings);
 router.get('/literacy/assessments/:literacyAssessmentId', literacy.getSitting);
+router.get('/literacy/forms/:formId', literacy.getForm);
+router.get('/literacy/profiles', validate([query('class_id').isUUID().withMessage('Choose a class')]), literacy.classProfiles);
+router.get('/literacy/learners/:learnerId/profile', literacy.learnerProfile);
 
 export default router;

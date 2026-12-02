@@ -92,6 +92,7 @@ const plan = async () => {
         '/profile',
         `/teacher/classes/${reading.classId}?tab=reading`,
         `/teacher/literacy/assess/${reading.sitting.learner_id}`,
+        `/teacher/learners/${reading.sitting.learner_id}`,
         `/teacher/literacy/results/${reading.sitting.literacy_assessment_id}`,
         `/teacher/literacy/forms/${reading.sitting.form_id}/sheet`,
       ],
@@ -110,6 +111,9 @@ const plan = async () => {
         '/school-admin/reports',
         '/school-admin/year-end',
         '/school-admin/privacy',
+        `/school-admin/classes/${reading.classId}`,
+        `/school-admin/learners/${reading.sitting.learner_id}`,
+        `/school-admin/literacy/results/${reading.sitting.literacy_assessment_id}`,
         '/school-admin/messages?tab=announcements',
       ],
       dialogs: [

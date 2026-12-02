@@ -25,7 +25,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | Teacher dashboard and class progress | ✅ | Teacher dashboard, marksheets |
 | Parent dashboard: a child's progress | ✅ | Parent portal |
 | Progress tracking and reports | 🟡 | School reports done; literacy growth and term reports in phase 12 |
-| Flags for learners who need support | 🟡 | Support notes and low averages; literacy at-risk flags in phase 8 |
+| Flags for learners who need support | ✅ | Support notes and low averages; phase 8: reading levels from the literacy benchmarks (needs support, needs urgent support) on the class and learner pages |
 | Printable AI worksheets in South African languages | ✅ | Worksheet maker (7 languages) |
 | Differentiated worksheet sets: one concept at three levels, per group | ⬜ | Phase 11 |
 | Teacher–parent messaging and class announcements | ✅ | Phases 2–3: `/api/messages`, Messages pages for parents, teachers and school admins |
@@ -37,8 +37,8 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 |---|---|---|
 | EGRA-style diagnostic assessments (letter sounds, words, oral reading fluency, comprehension) | ✅ | Phase 6 (migration 014): seven subtasks, forms managed by the super admin, English starter forms for Grades 1–3, server-side scoring, results API. Phase 7: teachers run them on a phone (timer, tap to mark, stop rule, printable learner sheet, a class Reading tab) ([literacy.md](literacy.md)) |
 | Benchmarks for each language, grade, subtask and term | 🟡 | Phase 6: editable by the super admin. The values loaded are **provisional** until the client confirms them |
-| A literacy profile for each learner, across the year | ⬜ | Phase 8 |
-| At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | ⬜ | Phases 8 and 16 |
+| A literacy profile for each learner, across the year | ✅ | Phase 8: latest score per skill this year, its level and the change since the one before, for teachers and school admins; parents see scores and "on track" / "getting extra help" ([literacy.md](literacy.md)) |
+| At-risk identification: clear benchmark rules first, a machine-learning model once pilot data exists | 🟡 | Phase 8: benchmark rules (the weakest skill sets the level). Phase 16: the model |
 | Learner grouping from assessment results | ⬜ | Phase 9 |
 | Personalised learning pathways | ⬜ | Phase 10 |
 | Literacy analytics for classes and schools | ⬜ | Phase 12 |

@@ -1,9 +1,12 @@
-import { LiteracyAssessment } from '../../models/Literacy.js';
+import ClassModel from '../../models/Class.js';
+import { LiteracyAssessment, LiteracyForm } from '../../models/Literacy.js';
+import { levelCounts } from '../../services/literacy/profile.js';
 import { notFound } from '../../utils/httpError.js';
 import { ok, pageParams } from '../../utils/respond.js';
+import { findClassOr404, findLearnerOr404 } from './scope.js';
 
-// School admins read every literacy result at their school. Recording results is
-// the teachers' job (teacher/literacyController.js).
+// School admins read every literacy result and profile at their school. Recording
+// results is the teachers' job (teacher/literacyController.js).
 
 const pagination = (page, limit, total) => ({ page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) });
 
@@ -26,4 +29,26 @@ export const getSitting = async (req, res) => {
   const sitting = await LiteracyAssessment.findFor(req.user, req.params.literacyAssessmentId);
   if (!sitting) throw notFound('Result not found');
   ok(res, { assessment: sitting });
+};
+
+// GET /api/school-admin/literacy/forms/:formId — a form's content, to show the marks behind a result
+export const getForm = async (req, res) => {
+  const form = await LiteracyForm.find(req.params.formId);
+  if (!form || form.status === 'draft') throw notFound('Form not found');
+  ok(res, { form });
+};
+
+// GET /api/school-admin/literacy/profiles?class_id= — each current learner's profile for the class's year
+export const classProfiles = async (req, res) => {
+  const klass = await findClassOr404(req.query.class_id, req.user.schoolId);
+  const learners = await ClassModel.learners(klass.class_id);
+  const profiles = await LiteracyAssessment.profiles(learners.map((l) => l.learner_id), { user: req.user, year: klass.academic_year });
+  ok(res, { year: klass.academic_year, profiles, counts: levelCounts(profiles) });
+};
+
+// GET /api/school-admin/literacy/learners/:learnerId/profile
+export const learnerProfile = async (req, res) => {
+  const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
+  const [profile] = await LiteracyAssessment.profiles([learner.learner_id], { user: req.user });
+  ok(res, { profile });
 };

@@ -432,3 +432,66 @@ button.el-items__item:hover {
     font-size: 22pt;
   }
 }
+
+/* ---- Reading levels (phase 8) -------------------------------------------- */
+.el-reading-row__scores .el-chip svg,
+.el-reading-note svg,
+.el-reading-change svg {
+  flex-shrink: 0;
+}
+
+.el-reading-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--el-border);
+  color: var(--el-text-muted);
+  font-size: 0.875rem;
+}
+
+.el-reading-note svg {
+  margin-top: 0.2rem;
+}
+
+.el-panel > .el-reading-note:last-child,
+.el-panel .el-list + .el-reading-note {
+  border-top: 1px solid var(--el-border);
+  border-bottom: 0;
+}
+
+.el-reading-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.el-reading-subheading {
+  margin: 0;
+  padding: 1rem 1.25rem 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.el-score-card__level {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+/* An assessment in the learner's list: date and form above, its scores below. */
+.el-list > li.el-reading-row {
+  display: block;
+}
+
+/* Long level names wrap inside narrow score cards on phones. */
+.el-score-card__level .el-status-badge {
+  white-space: normal;
+}
+
+.el-reading-skills .el-status-badge {
+  white-space: normal;
+}

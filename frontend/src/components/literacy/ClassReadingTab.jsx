@@ -1,33 +1,36 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { Button, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { LuBookOpenCheck, LuPrinter } from 'react-icons/lu';
+import { LuBookOpenCheck, LuInfo, LuPrinter } from 'react-icons/lu';
 import { useApi } from '../../hooks/useApi';
 import { currentTerm, formatDate, fullName } from '../../lib/format';
-import { formatScore, SUBTASKS } from '../../lib/literacy';
+import { LEVEL_KEYS, LEVELS } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
+import FilterTabs from '../ui/FilterTabs';
+import StatusBadge from '../ui/StatusBadge';
 import TableSkeleton from '../ui/TableSkeleton';
+import ScoreChips from './ScoreChips';
 
-/** A class's reading assessments this year: each learner's latest result, and who is still to do. */
-const ClassReadingTab = ({ klass, learners }) => {
-  const { data, error, reload } = useApi('/api/teacher/literacy/assessments', {
-    class_id: klass.class_id,
-    year: klass.academic_year,
-    limit: 200,
-  });
-  const formsQuery = useApi('/api/teacher/literacy/forms', { grade: klass.grade_level });
+/**
+ * A class's reading this year: each learner's level and latest score per skill, who
+ * needs support, and who is still to assess. Teachers can assess from here; school
+ * admins (`role="school-admin"`) read it.
+ */
+const ClassReadingTab = ({ klass, learners, role = 'teacher' }) => {
+  const isTeacher = role === 'teacher';
+  const { data, error, reload } = useApi(`/api/${role}/literacy/profiles`, { class_id: klass.class_id });
+  const formsQuery = useApi(isTeacher ? '/api/teacher/literacy/forms' : null, { grade: klass.grade_level });
   const sheetForm =
     formsQuery.data?.forms.find((f) => f.language === (klass.language_of_teaching ?? 'English')) ?? formsQuery.data?.forms[0];
+  const [level, setLevel] = useState('all');
 
-  // The list is newest first, so the first sitting seen per learner is their latest.
-  const latest = useMemo(() => {
-    const map = new Map();
-    for (const s of data?.assessments ?? []) if (!map.has(s.learner_id)) map.set(s.learner_id, s);
-    return map;
-  }, [data]);
+  const profiles = new Map((data?.profiles ?? []).map((p) => [p.learner_id, p]));
   const term = Number(currentTerm());
-  const doneThisTerm = learners.filter((l) => latest.get(l.learner_id)?.term === term).length;
+  const assessedThisTerm = (p) => p?.latest?.term === term && p.latest.academic_year === data?.year;
+  const doneThisTerm = learners.filter((l) => assessedThisTerm(profiles.get(l.learner_id))).length;
+  const shown = level === 'all' ? learners : learners.filter((l) => (profiles.get(l.learner_id)?.level ?? 'none') === level);
+  const provisional = data?.profiles.some((p) => p.provisional);
 
   if (error && !data) {
     return (
@@ -61,42 +64,68 @@ const ClassReadingTab = ({ klass, learners }) => {
           </Link>
         )}
       </div>
+      {data && (
+        <div className="el-toolbar">
+          <FilterTabs
+            label="Reading level"
+            value={level}
+            onChange={setLevel}
+            options={[
+              { value: 'all', label: 'All', count: learners.length },
+              ...LEVEL_KEYS.map((key) => ({ value: key, label: LEVELS[key].label, count: data.counts[key] })),
+              { value: 'none', label: 'No level yet', count: data.counts.no_level },
+            ]}
+          />
+        </div>
+      )}
+      {provisional && (
+        <p className="el-reading-note">
+          <LuInfo aria-hidden="true" /> Levels compare each score with the benchmark for the grade and term. These benchmarks
+          are provisional until they are confirmed, so treat the levels as a guide.
+        </p>
+      )}
       <div className="el-table-wrap">
         <Table className="el-table">
           <thead>
             <tr>
               <th scope="col">Learner</th>
-              <th scope="col" className="d-none d-md-table-cell">Latest scores</th>
-              <th scope="col" className="el-cell-actions">
-                <span className="visually-hidden">Assess</span>
+              <th scope="col" className="d-none d-md-table-cell">
+                Latest scores this year
               </th>
+              {isTeacher && (
+                <th scope="col" className="el-cell-actions">
+                  <span className="visually-hidden">Assess</span>
+                </th>
+              )}
             </tr>
           </thead>
           {!data ? (
-            <TableSkeleton rows={Math.min(learners.length, 6)} columns={3} />
+            <TableSkeleton rows={Math.min(learners.length, 6)} columns={isTeacher ? 3 : 2} />
           ) : (
             <tbody>
-              {learners.map((l) => {
-                const s = latest.get(l.learner_id);
-                const scores = s && (
-                  <ul className="el-reading-row__scores" aria-label={`${l.first_name}’s latest scores`}>
-                    {s.results.map((r) => (
-                      <li key={r.subtask} className="el-chip">
-                        {SUBTASKS[r.subtask].label}: <span className="tabular-nums">{formatScore(r.subtask, r.score)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                );
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={isTeacher ? 3 : 2} className="text-body-secondary">
+                    No learners at this level.
+                  </td>
+                </tr>
+              )}
+              {shown.map((l) => {
+                const p = profiles.get(l.learner_id);
+                const scores = p?.skills.length > 0 && <ScoreChips results={p.skills} label={`${l.first_name}’s latest scores`} />;
                 return (
                   <tr key={l.learner_id}>
                     <td>
-                      <Link to={`/teacher/learners/${l.learner_id}`} className="el-cell-primary text-reset">
-                        {fullName(l)}
-                      </Link>
+                      <div className="d-flex flex-wrap align-items-center gap-2">
+                        <Link to={`/${role}/learners/${l.learner_id}`} className="el-cell-primary text-reset">
+                          {fullName(l)}
+                        </Link>
+                        {p?.level && <StatusBadge status={p.level} />}
+                      </div>
                       <div className="el-cell-secondary">
-                        {s ? (
-                          <Link to={`/teacher/literacy/results/${s.literacy_assessment_id}`}>
-                            {formatDate(s.recorded_at)} · term {s.term}
+                        {p?.latest ? (
+                          <Link to={`/${role}/literacy/results/${p.latest.literacy_assessment_id}`}>
+                            Last assessed {formatDate(p.latest.recorded_at)} · term {p.latest.term}
                           </Link>
                         ) : (
                           'Not assessed this year'
@@ -104,18 +133,20 @@ const ClassReadingTab = ({ klass, learners }) => {
                       </div>
                       <div className="d-md-none">{scores}</div>
                     </td>
-                    <td className="d-none d-md-table-cell">{scores ?? <span className="text-body-secondary">—</span>}</td>
-                    <td className="el-cell-actions">
-                      {klass.is_active && (
-                        <Link
-                          to={`/teacher/literacy/assess/${l.learner_id}`}
-                          className={`btn btn-sm ${s?.term === term ? 'btn-outline-primary' : 'btn-primary'}`}
-                          aria-label={`Assess ${fullName(l)}`}
-                        >
-                          Assess
-                        </Link>
-                      )}
-                    </td>
+                    <td className="d-none d-md-table-cell">{scores || <span className="text-body-secondary">—</span>}</td>
+                    {isTeacher && (
+                      <td className="el-cell-actions">
+                        {klass.is_active && (
+                          <Link
+                            to={`/teacher/literacy/assess/${l.learner_id}`}
+                            className={`btn btn-sm ${assessedThisTerm(p) ? 'btn-outline-primary' : 'btn-primary'}`}
+                            aria-label={`Assess ${fullName(l)}`}
+                          >
+                            Assess
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
