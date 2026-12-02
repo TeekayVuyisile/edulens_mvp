@@ -164,6 +164,37 @@ export const resetPassword = async (req, res) => {
   }
 };
 
+// @desc    Change the signed-in user's password { current_password, new_password }
+// @route   POST /api/auth/change-password
+// @access  Private. Other devices are signed out; this one gets a new token.
+export const changePassword = async (req, res) => {
+  const { rows } = await pool.query(
+    'SELECT user_id, email, role, school_id, password_hash FROM users WHERE user_id = $1',
+    [req.user.userId]
+  );
+  const user = rows[0];
+  if (isDemoEmail(user.email)) {
+    throw new HttpError(403, 'The demo accounts are shared, so their password can’t be changed');
+  }
+  if (!(await User.comparePassword(req.body.current_password, user.password_hash))) {
+    throw badRequest('Your current password is wrong', {
+      errors: [{ path: 'current_password', msg: 'This isn’t your current password' }],
+    });
+  }
+  if (req.body.new_password === req.body.current_password) {
+    throw badRequest('Choose a new password', {
+      errors: [{ path: 'new_password', msg: 'Choose a password you haven’t been using' }],
+    });
+  }
+  await User.changePassword(user.user_id, req.body.new_password);
+  if (emailService.enabled) {
+    // Fire and forget: the change is done whether or not the notice gets out.
+    const { rows: [named] } = await pool.query('SELECT first_name FROM users WHERE user_id = $1', [user.user_id]);
+    emailService.sendPasswordChangedEmail(user.email, named.first_name).catch((error) => console.error('Password changed email failed:', error.message));
+  }
+  ok(res, { token: User.generateToken(user) }, 'Password changed. Any other devices have been signed out.');
+};
+
 // @desc    Get the signed-in user's profile
 // @route   GET /api/auth/profile
 // @access  Private

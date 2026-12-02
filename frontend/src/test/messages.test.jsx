@@ -13,6 +13,15 @@ const signIn = (user, routes) => {
 };
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
+// Day labels follow the calendar, so these hold at any time of day (CI runs past midnight).
+const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0));
+const earlierToday = () => new Date(Math.max(startOfToday().getTime(), Date.now() - 2 * 3600000)).toISOString();
+const yesterdayAt = (hour) => {
+  const d = startOfToday();
+  d.setDate(d.getDate() - 1);
+  d.setHours(hour);
+  return d.toISOString();
+};
 
 const CONVERSATION = {
   conversation_id: 'c-1',
@@ -34,8 +43,8 @@ const CONVERSATION = {
 };
 
 const MESSAGES = [
-  { message_id: 'm-1', sender_id: 'u-parent', sender_first_name: 'Zanele', sender_last_name: 'Dlamini', sender_role: 'parent', body: 'How can I help her read?', created_at: hoursAgo(30) },
-  { message_id: 'm-2', sender_id: 'u-teacher', sender_first_name: 'Thandi', sender_last_name: 'Nkosi', sender_role: 'teacher', body: 'Please read with her every evening.', created_at: hoursAgo(2) },
+  { message_id: 'm-1', sender_id: 'u-parent', sender_first_name: 'Zanele', sender_last_name: 'Dlamini', sender_role: 'parent', body: 'How can I help her read?', created_at: yesterdayAt(18) },
+  { message_id: 'm-2', sender_id: 'u-teacher', sender_first_name: 'Thandi', sender_last_name: 'Nkosi', sender_role: 'teacher', body: 'Please read with her every evening.', created_at: earlierToday() },
 ];
 
 const UNREAD = ok({ conversations: 1, announcements: 1, notifications: 2 });

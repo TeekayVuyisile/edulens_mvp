@@ -127,7 +127,7 @@ const Privacy = () => {
               </p>
             </div>
           </header>
-          <div className="el-table-wrap">
+          <div className="el-table-wrap" tabIndex={0} role="region" aria-label="Consent counts">
             <Table className="el-table mb-0">
               <thead>
                 <tr>
@@ -178,7 +178,7 @@ const Privacy = () => {
               No learner has been gone for more than {data.retention_years} years.
             </EmptyState>
           ) : (
-            <div className="el-table-wrap">
+            <div className="el-table-wrap" tabIndex={0} role="region" aria-label="Records due to be anonymised">
               <Table className="el-table mb-0">
                 <thead>
                   <tr>

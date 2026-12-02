@@ -53,7 +53,7 @@ const email = (field = 'email') =>
 
 export const PASSWORD_MIN_LENGTH = 8;
 
-const newPassword = (field = 'password') =>
+export const newPassword = (field = 'password') =>
   body(field)
     .isString()
     .isLength({ min: PASSWORD_MIN_LENGTH })

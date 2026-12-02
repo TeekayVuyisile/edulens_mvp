@@ -171,10 +171,17 @@ flowchart LR
 cd backend && npm test      # API tests against a throwaway edulens_lms_test database
 cd frontend && npm test     # UI tests (jsdom)
 bash scripts/ci-local.sh    # everything CI runs: lint, tests and build for both
+npm run test:coverage       # in either project: coverage report
 ```
 
 The API suite creates its own `edulens_lms_test` database (the name must end in `_test`), so it never touches
 development or production data. It never calls a paid AI API; a local stub covers the provider code.
+
+The [prototype test report](docs/testing/prototype-test-report.md) has the latest results: 339 API and 83 UI tests
+(91% and 74% line coverage), every one of the 129 API routes checked for 401/403, an 18-scenario end-to-end run in a real
+browser, a WCAG 2.1 AA audit of every screen at desktop and phone widths, and load times on a throttled phone. The
+browser checks live in `scripts/qa/`, and the [manual test scripts](docs/testing/manual-test-scripts.md) list every
+flow step by step.
 
 ## Deploying (Render + Neon)
 
@@ -212,7 +219,8 @@ frontend/
   src/components/      ui/ kit, learners/, worksheets/, charts/, layout/
   src/styles/          theme, UI kit and classroom styles
 database/migrations/   001–013, applied in order
-docs/                  requirements map, conventions, design system, screenshots and the demo video (docs/demo/)
+docs/                  requirements map, conventions, test report (docs/testing/), design system, screenshots, demo video
+scripts/qa/            browser checks: end-to-end smoke run, accessibility audit, performance
 render.yaml            Render blueprint
 ```
 
