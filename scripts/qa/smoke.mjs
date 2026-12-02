@@ -318,6 +318,24 @@ await run('T-16', 'The class progress tab and a term-report comment', async () =
   await page.context().close();
 });
 
+await run('T-17', 'A mark entered offline syncs once the signal returns', async () => {
+  const page = await session();
+  await demo(page, 'teacher');
+  await page.goto(`${BASE}/teacher/classes`);
+  await page.getByRole('link', { name: 'Grade 1A' }).click();
+  await page.getByRole('tab', { name: 'Assessments' }).click();
+  await page.getByRole('link', { name: 'Phonics quiz' }).click();
+  await page.getByLabel(/Mark for Amahle/).waitFor();
+  await page.context().setOffline(true);
+  await page.getByLabel(/Mark for Amahle/).fill('9');
+  await page.getByRole('button', { name: 'Save marks' }).click();
+  await expectVisible(page.getByText(/offline|waiting to sync/i));
+  await page.context().setOffline(false);
+  await page.getByText(/offline|waiting to sync/i).waitFor({ state: 'hidden' });
+  await expectVisible(page.getByLabel(/Mark for Amahle/));
+  await page.context().close();
+});
+
 // ---- Parent ----------------------------------------------------------------------
 
 await run('P-01', 'A parent sees marks with comments, but no support notes', async () => {

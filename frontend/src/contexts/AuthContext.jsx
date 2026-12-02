@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import http, { errorMessage, setUnauthorizedHandler, tokenStore } from '../lib/http';
+import { clearOffline } from '../lib/offlineStore';
+import { rememberSession, replayOutbox, sessionCacheExpired } from '../lib/offlineSync';
 import { AuthContext } from './useAuth';
 import FullPageLoader from '../components/ui/FullPageLoader';
 
@@ -39,24 +41,34 @@ export const AuthProvider = ({ children }) => {
     if (!tokenStore.get()) return undefined;
 
     let cancelled = false;
-    http
-      .get('/api/auth/profile')
-      .then((res) => {
-        if (!cancelled) setUser(res.data.data.user);
-      })
-      .catch((error) => {
+    (async () => {
+      if (await sessionCacheExpired()) {
+        await clearOffline();
+        if (cancelled) return;
+        clearSession();
+        setNotice('Learner records on this device are removed after 14 days. Sign in again to continue.');
+        setStatus('ready');
+        return;
+      }
+      try {
+        const res = await http.get('/api/auth/profile');
+        if (cancelled) return;
+        setUser(res.data.data.user);
+        await rememberSession(res.data.data.user.user_id);
+        replayOutbox();
+      } catch (error) {
         // 401s are handled by the interceptor above; anything else means the
         // server couldn't be reached, so keep the token for the next attempt.
         if (!cancelled && !error.response) setNotice(errorMessage(error));
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setStatus('ready');
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [clearSession]);
 
   const login = useCallback(async (email, password) => {
     try {
@@ -66,6 +78,8 @@ export const AuthProvider = ({ children }) => {
       setUser(signedIn);
       setNotice(null);
       setSignedOut(false);
+      await rememberSession(signedIn.user_id);
+      replayOutbox();
       return { ok: true, user: signedIn };
     } catch (error) {
       return { ok: false, message: errorMessage(error, 'Sign in failed. Please try again.') };
@@ -81,15 +95,19 @@ export const AuthProvider = ({ children }) => {
       setUser(signedIn);
       setNotice(null);
       setSignedOut(false);
+      await rememberSession(signedIn.user_id);
+      replayOutbox();
       return { ok: true, user: signedIn };
     } catch (error) {
       return { ok: false, message: errorMessage(error, 'Couldn’t open the demo. Please try again.') };
     }
   }, []);
 
-  const logout = useCallback(() => {
-    // Fire and forget: signing out locally must never wait on the network.
+  const logout = useCallback(async () => {
+    // The server call is fire and forget. The local copy is deleted before the token goes,
+    // so a shared device does not keep the previous teacher's records.
     if (tokenStore.get()) http.post('/api/auth/logout').catch(() => {});
+    await clearOffline();
     clearSession();
     setNotice(null);
     setSignedOut(true);

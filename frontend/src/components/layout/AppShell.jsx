@@ -8,6 +8,7 @@ import { UnreadProvider } from '../../contexts/UnreadContext';
 import { pageTransition } from '../../lib/motion';
 import BrandMark from '../ui/BrandMark';
 import DemoBanner from './DemoBanner';
+import SyncBar from '../offline/SyncBar';
 import SidebarNav from './SidebarNav';
 import Topbar from './Topbar';
 
@@ -76,6 +77,7 @@ const AppShell = () => {
         <div className="el-main">
           <Topbar onOpenMenu={() => setMenuOpen(true)} />
           <DemoBanner />
+          <SyncBar />
           <main id="main-content" className="el-content" tabIndex={-1}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={location.pathname} {...pageTransition}>

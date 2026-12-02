@@ -148,6 +148,7 @@ const Assess = () => {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [resumed] = useState(() => Boolean(sitting));
   const [problem, setProblem] = useState(null);
+  const [held, setHeld] = useState(false);
   const save = useMutation();
 
   // The form that suits the learner's class, until the teacher picks another.
@@ -247,6 +248,11 @@ const Assess = () => {
       const details = result.response?.errors?.map((e) => e.msg).join(' ');
       setProblem(details ? `${result.response.message}: ${details}` : result.message);
     }
+    if (result.ok && result.data?.queued) {
+      store(learnerId, null);
+      setHeld(true);
+      return;
+    }
     if (result.ok) {
       store(learnerId, null);
       toast.success(result.message);
@@ -324,7 +330,28 @@ const Assess = () => {
         </section>
       )}
 
-      {form && step === 'review' && (
+      {held && (
+        <section className="el-panel" aria-labelledby="held-title">
+          <div className="el-panel__header">
+            <h2 id="held-title" className="el-panel__title">
+              Saved on this device
+            </h2>
+          </div>
+          <div className="el-panel__body">
+            <p>
+              {learner.first_name}’s results will be sent to the school when this device is back online. Saving them again
+              won’t record them twice.
+            </p>
+            {learner.current_class_id && (
+              <Link to={`/teacher/classes/${learner.current_class_id}`} className="btn btn-primary">
+                Back to the class
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+
+      {form && step === 'review' && !held && (
         <section className="el-panel" aria-labelledby="review-title">
           <div className="el-panel__header">
             <h2 id="review-title" className="el-panel__title">

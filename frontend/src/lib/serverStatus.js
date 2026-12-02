@@ -46,6 +46,7 @@ export function wakeServer({ slowAfterMs = 1500, retryMs = 3000, giveUpAfterMs =
   };
 
   (async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return finish('offline');
     while (Date.now() - started < giveUpAfterMs) {
       try {
         const res = await fetchImpl(`${API_ORIGIN}/api/health`, { cache: 'no-store', signal: AbortSignal.timeout(20_000) });

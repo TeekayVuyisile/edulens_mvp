@@ -13,6 +13,7 @@ import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import RowActions from '../../components/ui/RowActions';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import MarkConflictDialog from '../../components/offline/MarkConflictDialog';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import AssessmentFormModal from './components/AssessmentFormModal';
 import ResourcesPanel from './components/ResourcesPanel';
@@ -50,6 +51,7 @@ const AssessmentDetail = () => {
   useDocumentTitle(assessment?.assessment_name ?? 'Assessment');
 
   const [drafts, setDrafts] = useState({}); // learner_id → { marks, feedback }, only for rows being edited
+  const [conflicts, setConflicts] = useState(null); // both versions, when the same mark changed on two devices
   const [dialog, setDialog] = useState(null); // 'edit' | 'delete'
   const save = useMutation();
   const inputs = useRef([]);
@@ -122,7 +124,7 @@ const AssessmentDetail = () => {
   const best = percentages.length ? Math.max(...percentages) : null;
   const worst = percentages.length ? Math.min(...percentages) : null;
 
-  const saveMarks = async () => {
+  const saveMarks = async ({ keepMine = false } = {}) => {
     if (invalid.length > 0) {
       inputs.current[rows.indexOf(invalid[0])]?.focus();
       return;
@@ -130,17 +132,22 @@ const AssessmentDetail = () => {
     const result = await save.run('put', `/api/teacher/assessments/${assessmentId}/marks`, {
       marks: changed.map((row) => {
         const draft = drafts[row.learner_id];
-        return {
+        const mark = {
           learner_id: row.learner_id,
           marks_obtained: draft.marks.trim() === '' ? null : Number(draft.marks.replace(',', '.')),
           teacher_feedback: draft.feedback.trim() || null,
         };
+        if (!keepMine) mark.updated_at = row.updated_at ?? null;
+        return mark;
       }),
     });
     if (result.ok) {
+      setConflicts(null);
       toast.success(result.message);
       sheet.reload();
       details.reload();
+    } else if (result.response?.conflicts) {
+      setConflicts(result.response.conflicts);
     } else {
       toast.error(result.message);
     }
@@ -334,7 +341,7 @@ const AssessmentDetail = () => {
               <Button variant="light" onClick={discard} disabled={save.pending}>
                 Discard
               </Button>
-              <Button onClick={saveMarks} disabled={save.pending}>
+              <Button onClick={() => saveMarks()} disabled={save.pending}>
                 {save.pending && <Spinner size="sm" className="me-2" aria-hidden="true" />}
                 Save marks
               </Button>
@@ -342,6 +349,16 @@ const AssessmentDetail = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <MarkConflictDialog
+        conflicts={conflicts}
+        onKeepMine={() => saveMarks({ keepMine: true })}
+        onKeepSaved={() => {
+          setConflicts(null);
+          setDrafts({});
+          sheet.reload();
+        }}
+      />
 
       {dialog === 'edit' && (
         <AssessmentFormModal

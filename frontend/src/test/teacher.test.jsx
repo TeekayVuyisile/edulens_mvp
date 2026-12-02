@@ -107,7 +107,9 @@ describe('Entering marks', () => {
     await user.click(screen.getByRole('button', { name: 'Save marks' }));
 
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({ marks: [{ learner_id: 'l-2', marks_obtained: 12, teacher_feedback: null }] });
+    expect(saved[0]).toEqual({
+      marks: [{ learner_id: 'l-2', marks_obtained: 12, teacher_feedback: null, updated_at: null }],
+    });
   });
 
   it('flags a mark above the total and won’t send it', async () => {

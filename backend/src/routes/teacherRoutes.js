@@ -90,6 +90,7 @@ router.put('/assessments/:assessmentId/marks', validate([
     .custom((value) => value === null || (Number.isFinite(Number(value)) && Number(value) >= 0))
     .withMessage('Marks must be a number from 0, or empty'),
   body('marks.*.teacher_feedback').optional({ values: 'null' }).isString().isLength({ max: 1000 }),
+  body('marks.*.updated_at').optional({ values: 'null' }).isISO8601().withMessage('Invalid time'),
 ]), assessments.saveMarks);
 
 router.post('/assessments/:assessmentId/resources', uploadResource, assessments.addResource);
