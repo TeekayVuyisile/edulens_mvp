@@ -29,6 +29,7 @@ import AssignTeacherModal from './components/AssignTeacherModal';
 import AddLearnersModal from './components/AddLearnersModal';
 import MoveLearnerModal from './components/MoveLearnerModal';
 import ClassReadingTab from '../../components/literacy/ClassReadingTab';
+import ClassProgress from '../../components/literacy/ClassProgress';
 import ReadingGroups from '../../components/literacy/ReadingGroups';
 
 const ClassDetail = () => {
@@ -306,6 +307,20 @@ const ClassDetail = () => {
             </div>
           </div>
           <ClassReadingTab klass={klass} learners={learners} role="school-admin" />
+        </section>
+      )}
+
+      {learners.length > 0 && (
+        <section className="el-panel mt-4" aria-labelledby="progress-heading">
+          <div className="el-panel__header">
+            <div>
+              <h2 id="progress-heading" className="el-panel__title">
+                Progress
+              </h2>
+              <p className="el-panel__subtitle">How reading changed this term, and who still needs an assessment.</p>
+            </div>
+          </div>
+          <ClassProgress klass={klass} role="school-admin" />
         </section>
       )}
 

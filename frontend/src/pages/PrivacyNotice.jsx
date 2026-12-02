@@ -73,6 +73,8 @@ const PrivacyNotice = () => {
           </li>
           <li>
             <strong>Parents</strong> see their own children’s marks and teachers’ comments, never support or medical notes.
+            A term report uses that same plain wording (on track, or getting extra help) and the PDF is generated on
+            the school’s server.
           </li>
           <li>Nobody at one school can see another school’s records.</li>
         </ul>

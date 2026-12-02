@@ -100,6 +100,7 @@ const plan = async () => {
         `/teacher/messages/${tConversations.conversations[0].conversation_id}`,
         '/profile',
         `/teacher/classes/${reading.classId}?tab=reading`,
+        `/teacher/classes/${reading.classId}?tab=progress`,
         `/teacher/classes/${reading.classId}?tab=groups`,
         `/teacher/literacy/assess/${reading.sitting.learner_id}`,
         `/teacher/learners/${reading.sitting.learner_id}`,

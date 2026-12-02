@@ -18,6 +18,7 @@ import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import ActivityFeed from '../../components/ui/ActivityFeed';
 import { BarsChart, TrendChart } from '../../components/charts/Charts';
+import PlatformReading from '../../components/literacy/PlatformReading';
 
 const monthLabel = (yyyyMm) =>
   new Date(`${yyyyMm}-01T00:00:00`).toLocaleDateString('en-ZA', { month: 'short' });
@@ -143,6 +144,7 @@ const SuperAdminDashboard = () => {
               )}
             </div>
           </section>
+          <PlatformReading />
         </div>
 
         <div className="el-stack">

@@ -92,6 +92,8 @@ const PATTERNS = [
   ['PUT', `/api/teacher/worksheets/sets/${ID}`, 'Edited a worksheet set'],
   ['DELETE', `/api/teacher/worksheets/sets/${ID}`, 'Deleted a worksheet set'],
   ['POST', `/api/teacher/worksheets/library/${ID}/attempts`, 'Recorded a worksheet a learner completed'],
+  ['PUT', `/api/teacher/learners/${ID}/term-report`, 'Wrote a term report comment'],
+  ['PUT', `/api/school-admin/learners/${ID}/term-report`, 'Wrote a term report comment'],
 
   ['POST', '/api/messages/conversations', 'Started a conversation'],
   ['POST', `/api/messages/conversations/${ID}/messages`, 'Sent a message'],

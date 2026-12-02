@@ -13,6 +13,7 @@ import NewMessageModal from '../../components/messages/NewMessageModal';
 import ConsentPanel from '../../components/learners/ConsentPanel';
 import ReadingPanel from '../../components/literacy/ReadingPanel';
 import PathwayPanel from '../../components/literacy/PathwayPanel';
+import TermReportPanel from '../../components/literacy/TermReportPanel';
 import { messagesPath } from '../../lib/messaging';
 import {
   ClassHistoryPanel,
@@ -70,6 +71,7 @@ const LearnerProfile = () => {
         <div className="el-stack">
           <SubjectMarksPanel learner={learner} performance={performance} />
           <ReadingPanel learner={learner} />
+          <TermReportPanel learner={learner} canEdit={learner.class_is_active} />
           <PathwayPanel learner={learner} />
 
           <section className="el-panel" aria-labelledby="all-marks-heading">

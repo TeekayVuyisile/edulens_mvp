@@ -12,6 +12,7 @@ import * as users from '../controllers/superAdmin/usersController.js';
 import * as literacy from '../controllers/superAdmin/literacyController.js';
 import * as activities from '../controllers/superAdmin/activitiesController.js';
 import { getPlatformStatistics } from '../controllers/superAdmin/statisticsController.js';
+import { platformSummary } from '../controllers/analyticsController.js';
 
 const router = express.Router();
 
@@ -59,6 +60,10 @@ const pagination = [
 // ---- Dashboard ------------------------------------------------------------------
 
 router.get('/statistics', getPlatformStatistics);
+router.get('/literacy/summary', validate([
+  query('year').optional().isInt({ min: 2000, max: 2100 }),
+  query('term').optional().isIn(['1', '2', '3', '4']),
+]), platformSummary);
 
 // ---- Schools --------------------------------------------------------------------
 

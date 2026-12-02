@@ -98,7 +98,7 @@ export const recordPaperConsent = async (req, res) => {
 export const exportLearner = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
   const id = learner.learner_id;
-  const [history, marks, literacy, readingGroups, pathways, worksheetAttempts, guardians, consents, conversations, school] = await Promise.all([
+  const [history, marks, literacy, readingGroups, pathways, worksheetAttempts, termReports, guardians, consents, conversations, school] = await Promise.all([
     Learner.history(id),
     Learner.marks(id),
     LiteracyAssessment.forLearnerExport(id),
@@ -111,6 +111,10 @@ export const exportLearner = async (req, res) => {
        LEFT JOIN worksheet_sets s ON s.set_id = w.set_id
        WHERE a.learner_id = $1
        ORDER BY a.recorded_at`,
+      [id]
+    ),
+    pool.query(
+      `SELECT academic_year, term, comment, updated_at FROM term_report_comments WHERE learner_id = $1 ORDER BY academic_year, term`,
       [id]
     ),
     pool.query(
@@ -145,6 +149,7 @@ export const exportLearner = async (req, res) => {
     reading_groups: readingGroups,
     learning_pathways: pathways,
     worksheet_attempts: worksheetAttempts.rows,
+    term_report_comments: termReports.rows,
     parents: guardians.rows,
     consents,
     conversations: conversations.rows,

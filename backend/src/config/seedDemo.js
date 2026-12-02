@@ -526,6 +526,12 @@ export const seedDemo = async ({ reset = false } = {}) => {
     await seedLiteracy(client, { schoolId: school.school_id, year, learnersByClass });
     await seedReadingGroups(client, { schoolId: school.school_id, year, learnersByClass });
     await seedPathways(client, { schoolId: school.school_id, year, learnersByClass });
+    const amahle = learnersByClass['Grade 1A'].learners[0];
+    await client.query(
+      `INSERT INTO term_report_comments (learner_id, school_id, academic_year, term, comment, author_id)
+       VALUES ($1, $2, $3, 3, $4, $5)`,
+      [amahle.learner_id, school.school_id, year, 'Amahle is reading more words on her own this term.', users['demo.teacher@example.com']]
+    );
     await seedWorksheetSet(client, { schoolId: school.school_id, year, learnersByClass });
   });
 

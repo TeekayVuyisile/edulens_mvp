@@ -36,7 +36,7 @@ export const buildLogEntry = (req, res, durationMs) => {
     action_details: {
       method: req.method,
       path,
-      body: UNLOGGED_BODY_PATHS.test(path) ? null : redact(req.body ?? null),
+      body: UNLOGGED_BODY_PATHS.test(path) || path.endsWith('/term-report') ? null : redact(req.body ?? null),
       statusCode: res.statusCode,
       duration: `${durationMs}ms`,
     },
