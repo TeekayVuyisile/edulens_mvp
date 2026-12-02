@@ -6,6 +6,7 @@ import { LuArrowRightLeft, LuDownload, LuLogOut, LuMessageCircle, LuPencil, LuSc
 import http, { errorMessage } from '../../lib/http';
 import ConsentPanel from '../../components/learners/ConsentPanel';
 import ReadingPanel from '../../components/literacy/ReadingPanel';
+import PathwayPanel from '../../components/literacy/PathwayPanel';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { formatDate, fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
@@ -143,6 +144,7 @@ const LearnerDetail = () => {
         <div className="el-stack">
           <SubjectMarksPanel learner={learner} performance={performance} />
           <ReadingPanel learner={learner} role="school-admin" />
+          {learner.current_class_id && <PathwayPanel learner={learner} role="school-admin" />}
           <ClassHistoryPanel learner={learner} history={history} />
         </div>
         <div className="el-stack">

@@ -3,7 +3,8 @@
 How Edulens records early grade reading assessments: what a form is, how results are scored, and what the client
 still needs to confirm. Phase 6 built the data model, the API and the super admin's content screens; phase 7 added the
 teacher's screen for running an assessment on a phone or tablet; phase 8 added reading levels, the learner's literacy
-profile and what parents see; phase 9 added reading groups. See the [requirements map](requirements.md).
+profile and what parents see; phase 9 added reading groups; phase 10 added learning pathways and the activity library.
+See the [requirements map](requirements.md).
 
 ## What is assessed
 
@@ -159,6 +160,46 @@ Writes follow the conventions: a new group may carry a device-made id (a resend 
 suggested groups again changes nothing, and an edit can send the `updated_at` it started from (409 with the current
 group if someone changed it meanwhile).
 
+## Learning pathways
+
+A learning pathway is an ordered list of short, teacher-led activities for one learner, aimed at the reading skills
+they find hardest (migration 016). It is planned from the learner's profile and adapts when new results come in.
+
+**The activity library** is platform content, like forms: the super admin manages it (*Literacy → Activities*), and
+teachers browse it (*Activities* in the menu) and print any activity. Each activity practises one skill at a stage:
+
+| Stage | For | |
+|---|---|---|
+| Build | needs urgent support | first steps |
+| Practise | needs support | practice |
+| Stretch | on track | to go further |
+
+It also has the grades it suits, its language, time, how learners work (small group, pairs, one to one, whole class),
+materials, steps, and an optional idea for parents. Edulens starts with 21 original English activities (one per skill
+and stage, `services/literacy/starterActivities.js`, CC BY 4.0) that need little more than chalk and paper. An
+activity on a pathway can't be deleted, only archived (then it isn't suggested any more).
+
+**Planning** (`services/literacy/pathways.js`):
+
+1. **Skills:** those needing urgent support, then support, furthest below the benchmark first, up to three. A learner on
+   track in everything gets one *stretch* skill: the one closest to its benchmark that has a stretch activity for the
+   grade.
+2. **Order:** foundations first, in the order skills are assessed (sounds, letters, words, decoding, fluency,
+   comprehension), because the later skills depend on the earlier ones.
+3. **Activities:** up to three per skill, in the class's language and grade, starting at the stage that fits and
+   getting harder. If none fits that stage for the grade, the hardest one there is. Activities the learner finished
+   on an earlier pathway aren't suggested again.
+
+**Using it:** on the learner's page the teacher sees the suggested pathway and starts it, then marks each activity
+done or skipped (with an optional note, which parents never see), adds activities from the library, and closes it to
+start afresh. When a newer reading assessment exists than the one the pathway was planned from, the page offers to
+**update** it: finished steps stay, the rest are planned again. On the class's *Groups* tab each group shows the
+activity that is next on most members' pathways, with **Done with the group**, and can start pathways for members who
+have none. School admins see pathways read only on the learner record.
+
+**Parents** see up to two *Try at home* ideas from the next activities on their child's pathway: the idea only, never
+the activity's reason, the level or the teacher's notes.
+
 ## Results
 
 A sitting (`literacy_assessments`) is one learner, one form and one moment, with a result per subtask
@@ -196,6 +237,16 @@ stay, like marks.
 | School admin | `GET /api/school-admin/classes/:classId/reading-groups` | Read a class's groups |
 
 The learner profile endpoints also return `group`: the learner's group in their current class, or null.
+
+| Who | Endpoint | Does |
+|---|---|---|
+| Super admin | `GET/POST /api/super-admin/literacy/activities`, `GET/PUT/DELETE …/activities/:activityId`, `PATCH …/:activityId/status` | The activity library (delete only when unused) |
+| Teacher | `GET /api/teacher/activities?skill=&grade=&language=`, `GET …/activities/:activityId` | Browse active activities |
+| | `GET/POST /api/teacher/learners/:learnerId/pathway` | The open pathway (and `stale`), or the suggested `plan`; start one (device id) |
+| | `POST /api/teacher/pathways/:pathwayId/replan`, `…/close`, `…/steps { activity_id }`, `PUT …/steps/:stepId { status, note }` | Update after new results, close, add an activity, mark a step |
+| | `GET/POST /api/teacher/classes/:classId/pathways`, `POST /api/teacher/reading-groups/:groupId/activities/:activityId/done` | Progress per learner; start several; an activity done by a group |
+| School admin | `GET /api/school-admin/learners/:learnerId/pathway` | Read a learner's pathway |
+| Parent | `GET /api/parent/children/:learnerId` (`reading.at_home`) | Ideas to try at home |
 
 Every result read through the API carries the benchmark that applied (`on_track`, `at_risk`, `provisional`, null
 when there is none) and its `band` (`on_track`, `needs_support`, `urgent` or null).

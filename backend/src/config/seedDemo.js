@@ -12,6 +12,9 @@ import { ensureStarterContent, STARTER_BENCHMARKS, STARTER_FORMS } from '../serv
 import { itemCount, scoreSitting, SUBTASKS } from '../services/literacy/subtasks.js';
 import { suggestGroups } from '../services/literacy/groups.js';
 import ReadingGroup from '../models/ReadingGroup.js';
+import { LearningPathway } from '../models/Pathway.js';
+import { ensureStarterActivities } from '../services/literacy/starterActivities.js';
+import { planSteps } from '../services/literacy/pathways.js';
 
 // Demo data for trying Edulens (and for portfolio reviewers): one school with a
 // login for every role, classes, learners, marks, literacy results and a parent.
@@ -276,6 +279,34 @@ const seedReadingGroups = async (client, { schoolId, year, learnersByClass }) =>
   }
 };
 
+// Every assessed learner gets the pathway the app would plan; for every other learner with
+// more than one activity the first is already done, so the demo shows progress.
+const seedPathways = async (client, { schoolId, year, learnersByClass }) => {
+  await ensureStarterActivities(client);
+  const { rows: activities } = await client.query(
+    "SELECT activity_id, language, skill, stage, grades, title, status FROM learning_activities WHERE status = 'active'"
+  );
+  for (const { klass, teacherId, learners } of Object.values(learnersByClass)) {
+    const profiles = await LiteracyAssessment.profiles(learners.map((l) => l.learner_id), { year, client });
+    for (const [index, profile] of profiles.entries()) {
+      const steps = planSteps(profile, activities, { grade: klass.grade_level, language: klass.language_of_teaching ?? 'English' });
+      if (steps.length === 0) continue;
+      const { id } = await LearningPathway.create(
+        { schoolId, learnerId: profile.learner_id, classId: klass.class_id, basedOn: profile.latest?.literacy_assessment_id, createdBy: teacherId },
+        steps,
+        client
+      );
+      if (index % 2 === 0 && steps.length > 1) {
+        await client.query(
+          `UPDATE learning_pathway_steps SET status = 'done', completed_at = CURRENT_TIMESTAMP, completed_by = $2
+           WHERE pathway_id = $1 AND position = 1`,
+          [id, teacherId]
+        );
+      }
+    }
+  }
+};
+
 export const seedDemo = async ({ reset = false } = {}) => {
   const allowed = process.env.DEMO_SEED_ALLOW === 'true' || process.env.SEED_DEMO === 'true';
   if (process.env.NODE_ENV === 'production' && !allowed) {
@@ -439,6 +470,7 @@ export const seedDemo = async ({ reset = false } = {}) => {
 
     await seedLiteracy(client, { schoolId: school.school_id, year, learnersByClass });
     await seedReadingGroups(client, { schoolId: school.school_id, year, learnersByClass });
+    await seedPathways(client, { schoolId: school.school_id, year, learnersByClass });
   });
 
   return { created: true };

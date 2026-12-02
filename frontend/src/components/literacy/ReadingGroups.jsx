@@ -13,22 +13,96 @@ import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
 import ReadingGroupModal from './ReadingGroupModal';
 
-/** A list of learners with their reading level. */
-const Members = ({ learners, role, label }) =>
+/** A list of learners with their reading level and, for teachers, their pathway progress. */
+const Members = ({ learners, role, label, pathways }) =>
   learners.length === 0 ? (
     <p className="el-group-card__empty">No learners yet.</p>
   ) : (
     <ul className="el-group-card__members" aria-label={label}>
-      {learners.map((m) => (
-        <li key={m.learner_id}>
-          <Link to={`/${role}/learners/${m.learner_id}`} className="text-reset">
-            {fullName(m)}
-          </Link>
-          {m.level ? <StatusBadge status={m.level} /> : <span className="el-cell-secondary">No level yet</span>}
-        </li>
-      ))}
+      {learners.map((m) => {
+        const p = pathways?.get(m.learner_id);
+        return (
+          <li key={m.learner_id}>
+            <span className="min-w-0">
+              <Link to={`/${role}/learners/${m.learner_id}`} className="text-reset">
+                {fullName(m)}
+              </Link>
+              {p && (
+                <span className="el-cell-secondary d-block tabular-nums">
+                  Pathway: {p.finished} of {p.total}
+                </span>
+              )}
+            </span>
+            {m.level ? <StatusBadge status={m.level} /> : <span className="el-cell-secondary">No level yet</span>}
+          </li>
+        );
+      })}
     </ul>
   );
+
+/** The activity that is next on the most members' pathways: { activity_id, title, count }. */
+const nextTogether = (members, pathways) => {
+  const counts = new Map();
+  for (const m of members) {
+    const next = pathways.get(m.learner_id)?.next;
+    if (!next) continue;
+    const entry = counts.get(next.activity_id) ?? { activity_id: next.activity_id, title: next.title, count: 0 };
+    entry.count += 1;
+    counts.set(next.activity_id, entry);
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title))[0] ?? null;
+};
+
+/** For a teacher: the group's next shared activity, and starting pathways for members without one. */
+const GroupPathways = ({ group, pathways, canEdit, onChanged }) => {
+  const mutate = useMutation();
+  const next = nextTogether(group.members, pathways);
+  const without = group.members.filter((m) => !pathways.has(m.learner_id) && m.level);
+  const run = async (method, url, body) => {
+    const result = await mutate.run(method, url, body);
+    if (result.ok) {
+      toast.success(result.message);
+      onChanged();
+    } else toast.error(result.message);
+  };
+  if (!next && (!canEdit || without.length === 0)) return null;
+  return (
+    <div className="el-group-card__pathways">
+      {next && (
+        <div>
+          <span className="el-cell-secondary d-block">Next on their pathways</span>
+          <Link to={`/teacher/activities/${next.activity_id}`} className="fw-semibold">
+            {next.title}
+          </Link>{' '}
+          <span className="el-cell-secondary">
+            ({next.count} of {group.members.length})
+          </span>
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="outline-primary"
+              className="d-block mt-2"
+              disabled={mutate.pending}
+              onClick={() => run('post', `/api/teacher/reading-groups/${group.group_id}/activities/${next.activity_id}/done`)}
+            >
+              Done with the group
+            </Button>
+          )}
+        </div>
+      )}
+      {canEdit && without.length > 0 && (
+        <Button
+          size="sm"
+          variant="light"
+          disabled={mutate.pending}
+          onClick={() => run('post', `/api/teacher/classes/${group.class_id}/pathways`, { learner_ids: without.map((m) => m.learner_id) })}
+        >
+          Start pathways for {plural(without.length, 'learner')}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 /**
  * A class's reading groups. Teachers of an active class add, edit and delete groups and
@@ -39,6 +113,8 @@ const ReadingGroups = ({ klass, role = 'teacher' }) => {
   const url = `/api/${role}/classes/${klass.class_id}/reading-groups`;
   const { data, error, reload } = useApi(url);
   const canEdit = role === 'teacher' && klass.is_active;
+  const pathwaysQuery = useApi(role === 'teacher' ? `/api/teacher/classes/${klass.class_id}/pathways` : null);
+  const pathways = pathwaysQuery.data ? new Map(pathwaysQuery.data.pathways.map((p) => [p.learner_id, p])) : null;
   // null | { type: 'new' } | { type: 'edit', group } | { type: 'delete', group } | { type: 'suggest' }
   const [dialog, setDialog] = useState(null);
   const mutate = useMutation();
@@ -143,7 +219,8 @@ const ReadingGroups = ({ klass, role = 'teacher' }) => {
                   )}
                 </div>
                 {g.notes && <p className="el-group-card__notes">{g.notes}</p>}
-                <Members learners={g.members} role={role} label={`Learners in ${g.name}`} />
+                {pathways && <GroupPathways group={g} pathways={pathways} canEdit={canEdit} onChanged={pathwaysQuery.reload} />}
+                <Members learners={g.members} role={role} label={`Learners in ${g.name}`} pathways={pathways} />
               </section>
             ))}
             {ungrouped.length > 0 && (
@@ -156,7 +233,7 @@ const ReadingGroups = ({ klass, role = 'teacher' }) => {
                     <p className="el-cell-secondary mb-0">{canEdit ? 'Edit a group to add them.' : plural(ungrouped.length, 'learner')}</p>
                   </div>
                 </div>
-                <Members learners={ungrouped} role={role} label="Learners not in a group" />
+                <Members learners={ungrouped} role={role} label="Learners not in a group" pathways={pathways} />
               </section>
             )}
           </div>

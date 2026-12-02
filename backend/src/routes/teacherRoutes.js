@@ -19,11 +19,12 @@ import * as assessments from '../controllers/teacher/assessmentsController.js';
 import * as worksheets from '../controllers/teacher/worksheetsController.js';
 import * as literacy from '../controllers/teacher/literacyController.js';
 import * as readingGroups from '../controllers/teacher/readingGroupsController.js';
+import * as pathways from '../controllers/teacher/pathwaysController.js';
 import { SUBTASK_KEYS } from '../services/literacy/subtasks.js';
 
 const router = express.Router();
 
-validateUuidParams(router, ['assessmentId', 'classId', 'formId', 'groupId', 'learnerId', 'literacyAssessmentId', 'requestId', 'resourceId', 'worksheetId']);
+validateUuidParams(router, ['activityId', 'assessmentId', 'classId', 'formId', 'groupId', 'learnerId', 'literacyAssessmentId', 'pathwayId', 'requestId', 'resourceId', 'stepId', 'worksheetId']);
 
 router.use(requireTeacher);
 
@@ -179,5 +180,26 @@ router.put('/reading-groups/:groupId', validate([
 ]), readingGroups.updateGroup);
 router.put('/reading-groups/:groupId/members', validate(learnerIdsField(false)), readingGroups.setMembers);
 router.delete('/reading-groups/:groupId', readingGroups.deleteGroup);
+
+// ---- Learning pathways --------------------------------------------------------------
+
+router.get('/activities', validate([
+  query('skill').optional().isIn(SUBTASK_KEYS),
+  query('grade').optional().isIn(CLASS_GRADES),
+  query('language').optional().isIn(TEACHING_LANGUAGES),
+]), pathways.listActivities);
+router.get('/activities/:activityId', pathways.getActivity);
+router.get('/learners/:learnerId/pathway', pathways.getPathway);
+router.post('/learners/:learnerId/pathway', validate([body('id').optional().isUUID().withMessage('Invalid id')]), pathways.startPathway);
+router.post('/pathways/:pathwayId/replan', pathways.replanPathway);
+router.post('/pathways/:pathwayId/close', pathways.closePathway);
+router.post('/pathways/:pathwayId/steps', validate([body('activity_id').isUUID().withMessage('Choose an activity')]), pathways.addStep);
+router.put('/pathways/:pathwayId/steps/:stepId', validate([
+  body('status').optional().isIn(['todo', 'done', 'skipped']).withMessage('Choose to do, done or skipped'),
+  body('note').optional({ values: 'null' }).isString().isLength({ max: 500 }).withMessage('Keep the note under 500 characters'),
+]), pathways.updateStep);
+router.get('/classes/:classId/pathways', pathways.classPathways);
+router.post('/classes/:classId/pathways', validate(learnerIdsField(false)), pathways.startClassPathways);
+router.post('/reading-groups/:groupId/activities/:activityId/done', pathways.groupActivityDone);
 
 export default router;

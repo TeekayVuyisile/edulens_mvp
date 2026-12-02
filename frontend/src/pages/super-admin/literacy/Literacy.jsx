@@ -15,6 +15,7 @@ import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import TableSkeleton from '../../../components/ui/TableSkeleton';
 import FormDetailsModal from './FormDetailsModal';
 import BenchmarksTab from './BenchmarksTab';
+import ActivitiesTab from './ActivitiesTab';
 import { formActions } from './formActions';
 import './literacy.css';
 
@@ -150,7 +151,7 @@ const FormsTab = () => {
   );
 };
 
-const TABS = ['forms', 'benchmarks'];
+const TABS = ['forms', 'benchmarks', 'activities'];
 
 const Literacy = () => {
   useDocumentTitle('Literacy assessments');
@@ -161,7 +162,7 @@ const Literacy = () => {
     <>
       <PageHeader
         title="Literacy assessments"
-        description="The early grade reading forms teachers assess with, and the benchmarks results are compared with."
+        description="The early grade reading forms teachers assess with, the benchmarks results are compared with, and the activities learning pathways are made of."
       />
       <section className="el-panel" aria-label="Literacy assessments">
         <div className="el-toolbar">
@@ -172,10 +173,13 @@ const Literacy = () => {
             options={[
               { value: 'forms', label: 'Forms' },
               { value: 'benchmarks', label: 'Benchmarks' },
+              { value: 'activities', label: 'Activities' },
             ]}
           />
         </div>
-        {tab === 'forms' ? <FormsTab /> : <BenchmarksTab />}
+        {tab === 'forms' && <FormsTab />}
+        {tab === 'benchmarks' && <BenchmarksTab />}
+        {tab === 'activities' && <ActivitiesTab />}
       </section>
     </>
   );

@@ -1,4 +1,4 @@
-import { LuBookOpenCheck, LuInfo } from 'react-icons/lu';
+import { LuBookOpenCheck, LuHouse, LuInfo } from 'react-icons/lu';
 import { formatScore, SUBTASKS } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
@@ -66,6 +66,21 @@ const ParentReading = ({ child, reading }) => (
             </li>
           ))}
         </ul>
+        {reading.at_home?.length > 0 && (
+          <div className="el-at-home">
+            <h3 className="el-at-home__title">
+              <LuHouse aria-hidden="true" /> Try at home
+            </h3>
+            <ul>
+              {reading.at_home.map((t) => (
+                <li key={t.tip}>
+                  <span className="el-cell-secondary d-block">{SUBTASKS[t.skill].label}</span>
+                  {t.tip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="el-reading-note mb-0">
           <LuInfo aria-hidden="true" />
           <span>

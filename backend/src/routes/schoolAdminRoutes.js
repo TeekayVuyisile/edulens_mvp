@@ -228,5 +228,6 @@ router.get('/literacy/forms/:formId', literacy.getForm);
 router.get('/literacy/profiles', validate([query('class_id').isUUID().withMessage('Choose a class')]), literacy.classProfiles);
 router.get('/literacy/learners/:learnerId/profile', literacy.learnerProfile);
 router.get('/classes/:classId/reading-groups', literacy.classGroups);
+router.get('/learners/:learnerId/pathway', literacy.learnerPathway);
 
 export default router;

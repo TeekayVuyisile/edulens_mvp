@@ -591,3 +591,162 @@ button.el-items__item:hover {
   padding: 0;
   list-style: none;
 }
+
+/* ---- Learning pathways and activities (phase 10) -------------------------- */
+.el-pathway {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.el-pathway__step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--el-border);
+}
+
+ol.el-pathway > .el-pathway__step {
+  counter-increment: step;
+}
+
+ol.el-pathway > .el-pathway__step::before {
+  content: counter(step);
+  flex: 0 0 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--el-primary-soft);
+  color: var(--el-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+ol.el-pathway > .el-pathway__step > .min-w-0 {
+  flex: 1;
+}
+
+.el-pathway__step:last-child {
+  border-bottom: 0;
+}
+
+ol.el-pathway > .el-pathway__step.is-done::before {
+  content: '✓';
+  background: #dcfce7;
+  color: #166534;
+}
+
+ol.el-pathway > .el-pathway__step.is-skipped::before {
+  content: '–';
+  background: var(--el-surface-muted);
+  color: var(--el-text-muted);
+}
+
+.el-pathway__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.el-pathway__note {
+  margin: 0.375rem 0 0;
+  padding: 0.375rem 0.625rem;
+  border-left: 3px solid var(--el-border);
+  color: var(--el-text-muted);
+  font-size: 0.875rem;
+}
+
+.el-pathway__progress {
+  display: grid;
+  gap: 0.25rem;
+  min-width: min(14rem, 100%);
+}
+
+.el-pathway__progress progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--el-primary);
+}
+
+.el-pathway__stale {
+  background: var(--el-accent-soft);
+  color: #92400e;
+}
+
+.el-group-card__pathways {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--el-border);
+  font-size: 0.875rem;
+}
+
+.el-activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.el-activity__steps {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.el-activity__facts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.el-activity__facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.el-activity__facts dt {
+  color: var(--el-text-muted);
+  font-weight: 500;
+}
+
+.el-activity__facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.el-at-home {
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--el-border);
+}
+
+.el-at-home__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.el-at-home ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media print {
+  .el-activity .el-panel {
+    border: 0;
+    box-shadow: none;
+  }
+}

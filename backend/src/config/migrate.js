@@ -3,6 +3,7 @@ import pool from './database.js';
 import { runMigrations } from '../db/migrator.js';
 import { withTransaction } from '../db/transaction.js';
 import { ensureStarterContent } from '../services/literacy/starterContent.js';
+import { ensureStarterActivities } from '../services/literacy/starterActivities.js';
 
 const DEV_DEFAULT_ADMIN = { email: 'superadmin@edulens.com', password: 'Admin123!' };
 
@@ -43,6 +44,7 @@ const migrate = async () => {
 
     await createAdminUser();
     if (await withTransaction(ensureStarterContent)) console.log('Loaded the starter literacy forms and provisional benchmarks.');
+    if (await withTransaction(ensureStarterActivities)) console.log('Loaded the starter learning activities.');
     console.log('Migration completed successfully.');
   } catch (error) {
     console.error('Migration failed:', error.message);

@@ -34,6 +34,12 @@ describe('demo seed', () => {
       'SELECT COUNT(DISTINCT class_id)::int AS classes, COUNT(*)::int AS members FROM reading_group_members'
     );
     expect(groups).toEqual({ classes: 3, members: 18 });
+    // And every one of them has a learning pathway, some with the first activity done.
+    const { rows: [paths] } = await pool.query(
+      "SELECT COUNT(DISTINCT p.pathway_id)::int AS pathways, COUNT(*) FILTER (WHERE s.status = 'done')::int AS done FROM learning_pathways p JOIN learning_pathway_steps s ON s.pathway_id = p.pathway_id"
+    );
+    expect(paths.pathways).toBe(18);
+    expect(paths.done).toBeGreaterThan(0);
   });
 
   it('fills in genders that match names, home languages, and a conversation for the demo teacher and parent', async () => {
