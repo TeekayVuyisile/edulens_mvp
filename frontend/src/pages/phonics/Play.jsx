@@ -86,7 +86,7 @@ const Play = ({ role }) => {
   const note = picked === 'right' ? praise[step % praise.length] : picked === 'again' ? nextLine[step % nextLine.length] : null;
 
   return (
-    <section className="el-phonics" aria-labelledby="phonics-play-title">
+    <section className={`el-phonics${role === 'parent' ? ' el-parent' : ''}`} aria-labelledby="phonics-play-title">
       <p className="el-phonics__meta">
         <Link to={listUrl}>All games</Link>
         <span>{finished ? 'Done' : `${step + 1} of ${rounds.length}`}</span>

@@ -57,6 +57,18 @@ Status is never shown by colour alone: pair it with an icon or a word ("Active",
   Below 992px the sidebar becomes an off-canvas drawer opened from the top bar.
 - **Navigation** is defined per role in `config/navigation.js`.
 - **Sign-in pages** use `components/auth/AuthLayout.jsx`: a brand panel (desktop) and a form column.
+- **Parents on a phone** (below 992px) get an app-style layout instead of the drawer:
+  - `components/layout/ParentTabBar.jsx`: a floating bottom tab bar (My children, Messages,
+    Privacy), with the unread count and a sliding highlight. It slides away while the parent
+    scrolls down or types (so the keyboard never pushes it over a text box) and returns on any
+    scroll up. Once the first page settles, it preloads the other parent screens
+    (`routes/parentPages.js`, `lib/lazyPage.js`), so they open with no loader.
+  - `lib/parentNav.js` says which tab a page belongs to and how deep it is (a child, a game, a
+    conversation).
+  - Long pages get a sticky jump bar (`components/parent/SectionJump.jsx`) whose chips glide
+    to a section and highlight the one being read.
+  - Parent pages use larger type, 44px+ touch targets and one main action per screen.
+    Explanations sit behind the round info buttons (`components/ui/InfoButton.jsx`).
 
 ## Motion (framer-motion)
 
@@ -69,7 +81,9 @@ app, so people who ask their OS for reduced motion get instant transitions.
   (the inline alert reveal is the one deliberate exception).
 - **Restraint:** at most one or two animated elements per view. Infinite animation is for
   loading indicators only.
-- **Patterns:** route change = 8px fade-up (`pageTransition`); sidebar active item =
+- **Patterns:** route change = 8px fade-up (`pageTransition`). For parents it is a
+  direction-aware slide (`slideTransition`): a tab to the right or a page deeper in slides in
+  from the right, going back slides the other way, and the new page starts at the top. Sidebar active item =
   shared-layout spring (`layoutId`); inline alerts = reveal; lists = `staggerContainer` +
   `fadeUpItem`, kept to the first ~8 items.
 - Hover feedback uses colour, border or shadow, never scale that shifts layout.

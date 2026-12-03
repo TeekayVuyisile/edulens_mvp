@@ -761,3 +761,216 @@
   vertical-align: middle;
 }
 .el-meter--done .el-meter__fill { background: var(--bs-success, #15803d); }
+
+/* Parent pages: larger type, roomy rows, and an info icon that opens a modal. */
+.el-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.el-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--el-primary-soft);
+  color: var(--el-primary);
+}
+
+.el-info-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.el-info-btn:hover {
+  background: var(--el-primary);
+  color: #fff;
+}
+
+.el-info-btn:focus-visible {
+  outline: 2px solid var(--el-primary);
+  outline-offset: 2px;
+}
+
+.el-info-copy {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.el-info-copy p:last-child,
+.el-info-copy ul:last-child {
+  margin-bottom: 0;
+}
+
+.el-info-copy .el-levels-legend {
+  font-size: 1.0625rem;
+}
+
+.el-info-modal .btn {
+  min-height: 3rem;
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-page-header__title {
+  font-size: clamp(1.75rem, 6vw, 2.125rem);
+}
+
+.el-parent .el-panel__title {
+  font-size: 1.25rem;
+}
+
+.el-parent .el-cell-primary,
+.el-parent .el-page-header__description {
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-list > li {
+  padding-block: 1.05rem;
+}
+
+.el-parent-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.el-parent-contact .btn {
+  min-height: 3.25rem;
+  justify-content: flex-start;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 767.98px) {
+  .el-parent .el-page-header {
+    align-items: stretch;
+  }
+
+  /* The main action across the full width; the others side by side under it. */
+  .el-parent .el-page-header__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .el-parent .el-page-header__actions > .btn-primary,
+  .el-parent .el-page-header__actions > :only-child,
+  .el-parent .el-page-header__actions > .btn-primary + .btn-light:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .el-parent .el-page-header__actions .btn {
+    justify-content: center;
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+
+  .el-parent .el-page-header__actions .btn-light {
+    flex-direction: column;
+    gap: 0.25rem !important;
+    min-height: 4rem;
+    border: 1px solid var(--el-border);
+    background: var(--el-surface);
+    line-height: 1.2;
+  }
+
+  .el-parent .el-page-header__actions .btn-light svg {
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--el-primary);
+  }
+}
+
+/* ---- Jump-to bar on long parent pages ----------------------------------------- */
+.el-jump {
+  position: sticky;
+  top: var(--el-topbar-height);
+  z-index: 5;
+  margin: -0.25rem -1rem 1rem;
+  padding: 0.5rem 0;
+  background: color-mix(in srgb, var(--el-canvas) 97%, transparent);
+  box-shadow: 0 8px 12px -12px rgb(15 23 42 / 0.35);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+}
+
+.el-jump__track {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.el-jump__track::-webkit-scrollbar {
+  display: none;
+}
+
+.el-jump__chip {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--el-border);
+  border-radius: 999px;
+  background: var(--el-surface);
+  color: var(--el-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.el-jump__chip.is-active {
+  border-color: transparent;
+  color: #fff;
+}
+
+.el-jump__chip:focus-visible {
+  outline: 2px solid var(--el-primary);
+  outline-offset: 2px;
+}
+
+.el-jump__pill {
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+  background: var(--el-primary);
+}
+
+.el-jump__label {
+  position: relative;
+}
+
+/* Sections land just under the top bar and the jump bar. */
+.el-parent section.el-panel {
+  scroll-margin-top: calc(var(--el-topbar-height) + 4.25rem);
+}
+
+.el-parent section.el-panel h2:focus {
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .el-jump {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .el-jump__track {
+    padding: 0;
+  }
+}
+
+@media print {
+  .el-jump {
+    display: none;
+  }
+}

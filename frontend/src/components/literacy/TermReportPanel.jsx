@@ -10,6 +10,7 @@ import { formatScore, LEVELS } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import { newDeviceId } from '../../lib/messaging';
 import EmptyState from '../ui/EmptyState';
+import InfoButton from '../ui/InfoButton';
 
 const PARENT_LEVEL = { on_track: 'On track', extra_help: 'Getting extra help' };
 
@@ -56,14 +57,25 @@ const TermReportPanel = ({ learner, role = 'teacher', canEdit = false }) => {
     <section className="el-panel" aria-labelledby="term-report-heading">
       <div className="el-panel__header">
         <div>
-          <h2 id="term-report-heading" className="el-panel__title">
-            Term report
-          </h2>
-          <p className="el-panel__subtitle">
-            {role === 'parent'
-              ? `Marks, reading and the teacher’s comment for ${learner.first_name}.`
-              : 'Download a PDF, and write the comment that goes on it.'}
-          </p>
+          <div className="el-title-row">
+            <h2 id="term-report-heading" className="el-panel__title">
+              Term report
+            </h2>
+            {role === 'parent' && (
+              <InfoButton label="About the term report" title="Term report">
+                <p>
+                  Marks, reading scores and the teacher’s comment for {learner.first_name}, for one term. Download the
+                  PDF if you want a copy to keep.
+                </p>
+                {report?.levels_pending && (
+                  <p>Reading levels for this term are still being confirmed. The scores are shown on the page.</p>
+                )}
+              </InfoButton>
+            )}
+          </div>
+          {role !== 'parent' && (
+            <p className="el-panel__subtitle">Download a PDF, and write the comment that goes on it.</p>
+          )}
         </div>
         {report && (
           <Button variant="light" size="sm" onClick={download} className="d-inline-flex align-items-center gap-2">
@@ -126,9 +138,6 @@ const TermReportPanel = ({ learner, role = 'teacher', canEdit = false }) => {
                     </li>
                   ))}
                 </ul>
-              )}
-              {role === 'parent' && report.levels_pending && (
-                <p className="el-reading-note mb-0">Reading levels for this term are still being confirmed. The scores are shown above.</p>
               )}
               {role !== 'parent' && report.provisional && (
                 <p className="el-reading-note mb-0">These benchmarks are provisional until they are confirmed, so treat the levels as a guide.</p>

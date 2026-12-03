@@ -40,16 +40,25 @@ const signIn = (user, routes) => {
 
 describe('Parent portal', () => {
   it("shows each child with their class teacher and average, and only the parent's menu", async () => {
+    const user = userEvent.setup();
     signIn(PARENT, { 'GET /api/parent/children': { status: 'success', data: { children: [CHILD] } } });
 
     renderApp('/dashboard');
 
     const card = await screen.findByRole('link', { name: /Amahle Dlamini/ });
     expect(card).toHaveAttribute('href', '/parent/children/l-1');
-    expect(within(card).getByText(/Grade 2A · Grade 2 · Naledi Khumalo/)).toBeInTheDocument();
+    expect(within(card).getByText('Grade 2A · Grade 2')).toBeInTheDocument();
     expect(within(card).getByText('Level 6')).toBeInTheDocument();
+    // The class teacher is on the card itself; no extra tap needed.
+    expect(within(card).getByText('Class teacher')).toBeInTheDocument();
+    expect(within(card).getByText('Naledi Khumalo')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'About this page' }));
+    expect(screen.getByRole('dialog', { name: 'My children' })).toHaveTextContent('Level 4 and above');
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Privacy']);
+    const tabs = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Privacy']);
+    expect(within(tabs).getByRole('link', { name: 'My children' })).toHaveAttribute('aria-current', 'page');
   });
 
   it("shows marks with the teacher's comments, filtered by term", async () => {
@@ -68,7 +77,9 @@ describe('Parent portal', () => {
     renderApp('/parent/children/l-1');
 
     expect(await screen.findByText('Counts confidently to 100')).toBeInTheDocument();
-    expect(screen.getByText('What the levels mean')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'What the levels mean' }));
+    expect(screen.getByRole('dialog', { name: 'What the levels mean' })).toBeInTheDocument();
+    expect(screen.getByText(/Level 4 and above/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Term 1' }));
     expect(screen.queryByText('Test a')).not.toBeInTheDocument();
     expect(screen.getByText('Test b')).toBeInTheDocument();

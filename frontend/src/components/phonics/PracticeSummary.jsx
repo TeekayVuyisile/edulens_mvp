@@ -3,6 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import { formatDate } from '../../lib/format';
 import { GAME_LABELS } from '../../lib/phonics';
 import EmptyState from '../ui/EmptyState';
+import InfoButton from '../ui/InfoButton';
 
 const where = { home: 'At home', class: 'In class' };
 
@@ -15,14 +16,23 @@ const PracticeSummary = ({ url, audience = 'teacher' }) => {
     <section className="el-panel" aria-labelledby="phonics-practice-title">
       <div className="el-panel__header">
         <div>
-          <h2 id="phonics-practice-title" className="el-panel__title">
-            Phonics practice
-          </h2>
-          <p className="el-panel__subtitle">
-            {audience === 'parent'
-              ? 'Games played on this phone. The teacher can see that you practised, not each tap.'
-              : 'In class, and practice done at home. Each line is the score, not every answer.'}
-          </p>
+          <div className="el-title-row">
+            <h2 id="phonics-practice-title" className="el-panel__title">
+              Phonics practice
+            </h2>
+            {audience === 'parent' && (
+              <InfoButton label="About phonics practice" title="Phonics practice">
+                <p className="mb-0">
+                  These are games played on this phone. The teacher can see that you practised, not each answer.
+                </p>
+              </InfoButton>
+            )}
+          </div>
+          {audience !== 'parent' && (
+            <p className="el-panel__subtitle">
+              In class, and practice done at home. Each line is the score, not every answer.
+            </p>
+          )}
         </div>
       </div>
       {error && !data ? (

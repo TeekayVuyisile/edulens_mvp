@@ -5,10 +5,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LuPanelLeftClose, LuPanelLeftOpen } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
 import { UnreadProvider } from '../../contexts/UnreadContext';
-import { pageTransition } from '../../lib/motion';
+import { pageTransition, slideTransition } from '../../lib/motion';
+import { directionBetween } from '../../lib/parentNav';
 import BrandMark from '../ui/BrandMark';
 import DemoBanner from './DemoBanner';
 import SyncBar from '../offline/SyncBar';
+import ParentTabBar from './ParentTabBar';
 import SidebarNav from './SidebarNav';
 import Topbar from './Topbar';
 
@@ -22,7 +24,8 @@ const readCollapsed = () => {
   }
 };
 
-/** Signed-in layout: sidebar (drawer on mobile), top bar, animated page area. */
+/** Signed-in layout: sidebar (drawer on mobile), top bar, animated page area.
+ * Parents on a phone get a bottom tab bar instead of the menu button. */
 const AppShell = () => {
   const { user } = useAuth();
   const location = useLocation();
@@ -41,9 +44,19 @@ const AppShell = () => {
     });
   };
 
+  const parent = user.role === 'parent';
+
+  // Which way the parent's page slides: remembered per path change (updating state
+  // while rendering is React's pattern for values derived from the previous render).
+  const [route, setRoute] = useState({ path: location.pathname, direction: 0 });
+  if (route.path !== location.pathname) {
+    setRoute({ path: location.pathname, direction: parent ? directionBetween(route.path, location.pathname) : 0 });
+  }
+  const transition = parent ? slideTransition : pageTransition;
+
   return (
     <UnreadProvider>
-      <div className={`el-shell ${collapsed ? 'is-collapsed' : ''}`}>
+      <div className={`el-shell${collapsed ? ' is-collapsed' : ''}${parent ? ' el-shell--tabbar' : ''}`}>
         <a href="#main-content" className="el-skip-link">
           Skip to content
         </a>
@@ -75,17 +88,19 @@ const AppShell = () => {
         </Offcanvas>
 
         <div className="el-main">
-          <Topbar onOpenMenu={() => setMenuOpen(true)} />
+          <Topbar onOpenMenu={() => setMenuOpen(true)} showMenu={!parent} />
           <DemoBanner />
           <SyncBar />
           <main id="main-content" className="el-content" tabIndex={-1}>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={location.pathname} {...pageTransition}>
+            {/* A new page starts at the top, once the old one has gone. */}
+            <AnimatePresence mode="wait" initial={false} custom={route.direction} onExitComplete={() => window.scrollTo?.(0, 0)}>
+              <motion.div key={location.pathname} custom={route.direction} {...transition}>
                 {outlet}
               </motion.div>
             </AnimatePresence>
           </main>
         </div>
+        {parent && <ParentTabBar />}
       </div>
     </UnreadProvider>
   );

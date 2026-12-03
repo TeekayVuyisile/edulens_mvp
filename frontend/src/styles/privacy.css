@@ -132,6 +132,124 @@
   font-size: 0.875rem;
 }
 
+/* Parent choices: large Yes / No, and the explanation behind an icon. */
+.el-parent .el-consent-question__legend {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.el-parent .el-consent-question__legend > span {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.45rem;
+}
+
+.el-parent .el-consent-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.el-parent .el-consent-choices .form-check {
+  position: relative;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: 0;
+}
+
+.el-parent .el-consent-choices .form-check-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.el-parent .el-consent-choices .form-check-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  border: 1px solid var(--el-border);
+  border-radius: var(--el-radius);
+  background: var(--el-surface);
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.el-parent .el-consent-choices .form-check-input:checked + .form-check-label {
+  border-color: var(--el-primary);
+  background: var(--el-primary);
+  color: #fff;
+}
+
+.el-parent .el-consent-choices .form-check:last-child .form-check-input:checked + .form-check-label {
+  border-color: var(--el-text);
+  background: var(--el-text);
+}
+
+.el-parent .el-consent-choices .form-check-input:focus-visible + .form-check-label {
+  outline: 3px solid var(--el-primary);
+  outline-offset: 2px;
+}
+
+.el-parent .el-consent-question__meta {
+  font-size: 1rem;
+}
+
+.el-parent .el-consent-officer {
+  gap: 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-consent-contact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-height: 3rem;
+  font-size: 1.0625rem;
+}
+
+.el-consent-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.el-parent .el-consent-save {
+  min-height: 3rem;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 767.98px) {
+  .el-parent .el-consent-save,
+  .el-parent .el-consent-contact {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .el-consent-footer {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .el-parent .el-consent-save {
+    width: auto;
+  }
+}
+
 /* ---- Consent on a learner's record ---------------------------------------- */
 .el-consent-list > li {
   display: flex;

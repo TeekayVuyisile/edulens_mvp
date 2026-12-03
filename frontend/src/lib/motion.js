@@ -20,6 +20,17 @@ export const pageTransition = {
   exit: { opacity: 0, transition: { duration: DURATION.fast, ease: EASE_IN } },
 };
 
+/**
+ * Parent screens on a phone move like an app: switching tabs slides towards the tab
+ * that was tapped, and opening a child or a message slides in from the right (back
+ * goes the other way). `custom` is the direction: 1 forward, -1 back, 0 just fade.
+ */
+export const slideTransition = {
+  initial: (direction) => ({ opacity: 0, x: direction * 28 }),
+  animate: { opacity: 1, x: 0, transition: { duration: DURATION.slow, ease: EASE_OUT } },
+  exit: (direction) => ({ opacity: 0, x: direction * -20, transition: { duration: DURATION.fast, ease: EASE_IN } }),
+};
+
 /** Container that reveals its children one after another (keep lists short). */
 export const staggerContainer = (stagger = 0.04) => ({
   initial: {},
