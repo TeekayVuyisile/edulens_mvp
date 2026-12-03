@@ -16,8 +16,8 @@ The prototype as it stands after phases 1–4 of the [requirements map](../requi
 - The parent portal, teacher–parent messaging, class and school announcements, and notifications.
 - POPIA tools: privacy notice, consent, paper forms, data export, retention and anonymisation.
 
-Not in scope for this cycle: the literacy assessment features, offline mode, the Learning Buddy and games
-(phases 6–15), which will be covered by the final test report.
+Not in scope for this cycle: the literacy assessment features, offline mode, games and the watch list
+(phases 6–13 and 15–16). Those are in the [final test report](final-test-report.md). The Learning Buddy was not built.
 
 ## 2. How it was tested
 
@@ -146,7 +146,7 @@ The API ran locally. On the free hosting, a sleeping API adds up to a minute to 
 | L-03 | The free hosting sleeps after 15 minutes. | The first visit can take up to a minute; the app explains the wait. | Paid hosting (or a regular ping) for the pilot schools. |
 | L-04 | Anonymising old records isn't scheduled. | None today (records are 10 years from being due). | A monthly `npm run retention -- --apply`, or a school admin uses the Privacy page. |
 | L-05 | Parents' "AI materials" choice is recorded but not yet used, because no learner data reaches the AI today. | None today. | The Learning Buddy (phase 14) must check it (in `docs/conventions.md`). |
-| L-06 | Not covered in this cycle: real email delivery, screen readers, real low-end devices, load testing. | Medium: unknown until tested. | Planned for the final test report (phase 17). |
+| L-06 | Not covered in this cycle: real email delivery, screen readers, real low-end devices, load testing. | Medium: unknown until tested. | Still open. Recorded again in the [final test report](final-test-report.md); none of the four was run. |
 
 ## 6. How to repeat these tests
 
