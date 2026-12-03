@@ -58,7 +58,7 @@ the end of every phase. How new code is written is covered in [conventions.md](c
 | Child protection: learners never sign in; support and medical notes never reach parents or the AI | ✅ | Parent portal, worksheet prompts |
 | POPIA: privacy notice, guardian consent, data export, retention | ✅ | Phase 4 (migration 013): `/privacy` notice, Information Officer per school, parents' choices per child, paper forms, learner data export, anonymisation 10 years after leaving (`npm run retention`) |
 | Prototype test report | ✅ | Phase 5: [testing/prototype-test-report.md](testing/prototype-test-report.md) and [manual test scripts](testing/manual-test-scripts.md) |
-| Final test report and handover | ⬜ | Phase 17 |
+| Final test report and handover | ✅ | Phase 17: [testing/final-test-report.md](testing/final-test-report.md). The Learning Buddy and the at-risk model stay unbuilt, as decided |
 
 ## Beyond the original scope (kept)
 
@@ -89,4 +89,4 @@ These weren't asked for, but a real school needs them, so they stay:
 | 14 | Learning Buddy |
 | 15 | Educational games |
 | 16 | Watch list from the scores already stored. The model waits for pilot data |
-| 17 | Final test report and handover |
+| 17 | Final test report and handover ([testing/final-test-report.md](testing/final-test-report.md)) |

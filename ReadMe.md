@@ -184,11 +184,12 @@ npm run test:coverage       # in either project: coverage report
 The API suite creates its own `edulens_lms_test` database (the name must end in `_test`), so it never touches
 development or production data. It never calls a paid AI API; a local stub covers the provider code.
 
-The [prototype test report](docs/testing/prototype-test-report.md) has the latest results: 339 API and 83 UI tests
-(91% and 74% line coverage), every one of the 129 API routes checked for 401/403, an 18-scenario end-to-end run in a real
-browser, a WCAG 2.1 AA audit of every screen at desktop and phone widths, and load times on a throttled phone. The
-browser checks live in `scripts/qa/`, and the [manual test scripts](docs/testing/manual-test-scripts.md) list every
-flow step by step.
+The [prototype test report](docs/testing/prototype-test-report.md) records the first cycle: 339 API and 83 UI tests
+(91% and 74% line coverage), every API route checked for 401/403, an 18-scenario browser run, a WCAG 2.1 AA audit, and
+load times on a throttled phone. The [final test report](docs/testing/final-test-report.md) covers reading, offline
+classwork, phonics games and the watch list: 450 API tests and 124 UI tests passing, and says which checks (real email,
+a screen reader, a real phone, a load test, a fresh accessibility audit) were not repeated. The browser scripts live in
+`scripts/qa/`, and the [manual test scripts](docs/testing/manual-test-scripts.md) list every flow step by step.
 
 ## Deploying (Render + Neon)
 
