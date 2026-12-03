@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { LuChevronLeft } from 'react-icons/lu';
 
-/** Page title row: optional back link, title, description and action buttons. */
-const PageHeader = ({ title, description, actions, back, eyebrow }) => (
+/** Page title row: optional back link, title, an info control beside the title, description and action buttons. */
+const PageHeader = ({ title, description, actions, back, eyebrow, info }) => (
   <header className="el-page-header">
     <div className="el-page-header__text">
       {back && (
@@ -11,7 +11,10 @@ const PageHeader = ({ title, description, actions, back, eyebrow }) => (
         </Link>
       )}
       {eyebrow && <div className="el-page-header__eyebrow">{eyebrow}</div>}
-      <h1 className="el-page-header__title">{title}</h1>
+      <div className="el-title-row">
+        <h1 className="el-page-header__title">{title}</h1>
+        {info}
+      </div>
       {description && <p className="el-page-header__description">{description}</p>}
     </div>
     {actions && <div className="el-page-header__actions">{actions}</div>}

@@ -19,6 +19,7 @@ import {
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FormAlert from '../../components/ui/FormAlert';
+import InfoButton from '../../components/ui/InfoButton';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 
 // While a conversation is open, new replies are fetched this often.
@@ -66,7 +67,7 @@ const Thread = ({ messages, me }) => (
   </ol>
 );
 
-const Composer = ({ conversationId, onSent }) => {
+const Composer = ({ conversationId, onSent, plain = false }) => {
   const [body, setBody] = useState('');
   // Kept until the message is stored, so a retry after a dropped connection isn't sent twice.
   const [deviceId, setDeviceId] = useState(newDeviceId);
@@ -106,7 +107,7 @@ const Composer = ({ conversationId, onSent }) => {
       </Form.Group>
       <div className="el-composer__actions">
         <span id="message-hint" className="small text-body-secondary">
-          {remaining < 200 ? `${remaining} characters left` : 'Ctrl + Enter to send'}
+          {remaining < 200 ? `${remaining} characters left` : plain ? 'The teacher will see this message.' : 'Ctrl + Enter to send'}
         </span>
         <Button type="submit" disabled={!body.trim() || send.pending} className="d-inline-flex align-items-center gap-2">
           {send.pending ? <Spinner size="sm" aria-hidden="true" /> : <LuSend aria-hidden="true" />} Send
@@ -195,13 +196,20 @@ const Conversation = () => {
   const c = conversation;
   const learnerName = `${c.learner_first_name} ${c.learner_last_name}`;
 
-  return (
+  const conversationPage = (
     <>
       <PageHeader
         back={{ to: messagesPath(user.role), label: 'Messages' }}
         eyebrow={isParent ? [c.class_name, c.school_name].filter(Boolean).join(' · ') : `About ${learnerName}${c.class_name ? ` · ${c.class_name}` : ''}`}
         title={isParent ? `About ${c.learner_first_name}` : `${c.guardian_first_name} ${c.guardian_last_name}`}
-        description={isParent ? 'With your child’s teachers' : 'Parent'}
+        description={isParent ? undefined : 'Parent'}
+        info={
+          isParent && (
+            <InfoButton label="Who can read this" title="Who can read this">
+              <p className="mb-0">{VISIBILITY_NOTE.parent}</p>
+            </InfoButton>
+          )
+        }
         actions={
           <Link
             to={isParent ? `/parent/children/${c.learner_id}` : learnerRecordPath(user.role, c.learner_id)}
@@ -213,9 +221,11 @@ const Conversation = () => {
       />
 
       <section className="el-panel el-conversation" aria-label="Conversation">
-        <p className="el-conversation__note">
-          <LuEye aria-hidden="true" /> {VISIBILITY_NOTE[user.role]}
-        </p>
+        {!isParent && (
+          <p className="el-conversation__note">
+            <LuEye aria-hidden="true" /> {VISIBILITY_NOTE[user.role]}
+          </p>
+        )}
 
         <div className="el-conversation__body" role="log" aria-live="polite" aria-label="Messages">
           {hasMore && (
@@ -232,7 +242,7 @@ const Conversation = () => {
         </div>
 
         {data.can_reply ? (
-          <Composer conversationId={conversationId} onSent={reload} />
+          <Composer conversationId={conversationId} onSent={reload} plain={isParent} />
         ) : (
           <Alert variant="secondary" className="m-3 mb-3">
             {data.closed_reason}
@@ -241,6 +251,8 @@ const Conversation = () => {
       </section>
     </>
   );
+
+  return isParent ? <div className="el-parent">{conversationPage}</div> : conversationPage;
 };
 
 export default Conversation;

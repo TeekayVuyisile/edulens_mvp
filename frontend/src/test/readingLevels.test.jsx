@@ -215,21 +215,27 @@ describe('reading on the parent portal', () => {
   };
 
   it('shows the scores, the aim and “getting extra help”, never the at-risk wording', async () => {
+    const user = userEvent.setup();
     open(reading());
     const panel = (await screen.findByRole('heading', { name: 'Reading' })).closest('section');
     expect(within(panel).getByText('Aim this term: 20 per min · Before: 14 per min')).toBeInTheDocument();
     expect(within(panel).getByText('On track')).toBeInTheDocument();
     expect(within(panel).getByText('Getting extra help')).toBeInTheDocument();
-    expect(within(panel).getByText(/hasn’t reached this term’s aim yet/)).toBeInTheDocument();
     expect(panel).not.toHaveTextContent(/urgent|at risk|needs support/i);
+    await user.click(within(panel).getByRole('button', { name: 'About reading' }));
+    const dialog = screen.getByRole('dialog', { name: 'About reading' });
+    expect(dialog).toHaveTextContent(/hasn’t reached this term’s aim yet/);
+    expect(dialog).not.toHaveTextContent(/urgent|at risk|needs support/i);
   });
 
   it('only the scores while the benchmarks are being confirmed, and a note before the first check', async () => {
+    const user = userEvent.setup();
     open(reading({ levels_pending: true, skills: reading().skills.map((s) => ({ ...s, aim: null, level: null })) }));
     const panel = (await screen.findByRole('heading', { name: 'Reading' })).closest('section');
     expect(within(panel).getByText('3 words/min')).toBeInTheDocument();
     expect(within(panel).queryByText('Getting extra help')).not.toBeInTheDocument();
-    expect(within(panel).getByText(/still confirming the expected levels/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'About reading' }));
+    expect(screen.getByRole('dialog', { name: 'About reading' })).toHaveTextContent(/still confirming the expected levels/);
   });
 
   it('says when there hasn’t been a reading check yet', async () => {

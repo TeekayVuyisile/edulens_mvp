@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'react-bootstrap';
+import { Button, Modal } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { LuChartColumn, LuGamepad2, LuHeart, LuMail, LuMessageCircle, LuMessageSquareQuote, LuPhone } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
@@ -10,10 +10,21 @@ import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterTabs from '../../components/ui/FilterTabs';
 import FullPageLoader from '../../components/ui/FullPageLoader';
+import InfoButton from '../../components/ui/InfoButton';
 import { LevelPill } from '../../components/learners/LearnerPanels';
 import ParentReading from '../../components/literacy/ParentReading';
 import PracticeSummary from '../../components/phonics/PracticeSummary';
 import TermReportPanel from '../../components/literacy/TermReportPanel';
+import SectionJump from '../../components/parent/SectionJump';
+
+// The page's sections, by heading id, for the jump bar.
+const SECTIONS = [
+  { id: 'subjects-heading', label: 'Subjects' },
+  { id: 'reading-heading', label: 'Reading' },
+  { id: 'phonics-practice-title', label: 'Phonics' },
+  { id: 'term-report-heading', label: 'Term report' },
+  { id: 'marks-heading', label: 'Comments' },
+];
 
 /** What a parent sees for one child: averages per subject, reading, every mark with the teacher's comment, and how to reach the school. */
 const ChildProgress = () => {
@@ -22,6 +33,7 @@ const ChildProgress = () => {
   useDocumentTitle(data ? fullName(data.child) : 'My child');
   const [term, setTerm] = useState('all');
   const [messaging, setMessaging] = useState(false);
+  const [contact, setContact] = useState(false);
   const navigate = useNavigate();
 
   if (loading && !data) return <FullPageLoader label="Loading…" />;
@@ -37,8 +49,10 @@ const ChildProgress = () => {
   const terms = TERMS.filter((t) => marks.some((m) => m.term_number === t));
   const shown = term === 'all' ? marks : marks.filter((m) => m.term_number === term);
 
+  const canContact = Boolean(child.school_phone || child.school_email);
+
   return (
-    <>
+    <div className="el-parent">
       <PageHeader
         back={{ to: '/dashboard', label: 'My children' }}
         eyebrow={child.school_name}
@@ -49,28 +63,49 @@ const ChildProgress = () => {
             : 'Not in a class yet'
         }
         actions={
-          isCurrentLearner(child) && (
-            <>
-              <Link to={`/parent/children/${child.learner_id}/games`} className="btn btn-primary d-inline-flex align-items-center gap-2">
-                <LuGamepad2 aria-hidden="true" /> Phonics games
-              </Link>
-              <Button variant="light" onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
-                <LuMessageCircle aria-hidden="true" /> Message the teacher
+          <>
+            {isCurrentLearner(child) && (
+              <>
+                <Link to={`/parent/children/${child.learner_id}/games`} className="btn btn-primary d-inline-flex align-items-center gap-2">
+                  <LuGamepad2 aria-hidden="true" /> Phonics games
+                </Link>
+                <Button variant="light" onClick={() => setMessaging(true)} className="d-inline-flex align-items-center gap-2">
+                  <LuMessageCircle aria-hidden="true" /> Message teacher
+                </Button>
+              </>
+            )}
+            {canContact && (
+              <Button variant="light" onClick={() => setContact(true)} className="d-inline-flex align-items-center gap-2">
+                <LuPhone aria-hidden="true" /> Contact school
               </Button>
-            </>
-          )
+            )}
+          </>
         }
       />
 
-      <div className="el-split">
-        <div className="el-stack">
+      <SectionJump items={SECTIONS} label={`Jump to a part of ${child.first_name}’s progress`} />
+
+      <div className="el-stack">
           <section className="el-panel" aria-labelledby="subjects-heading">
             <div className="el-panel__header">
-              <div>
+              <div className="el-title-row">
                 <h2 id="subjects-heading" className="el-panel__title">
                   How {child.first_name} is doing
                 </h2>
-                <p className="el-panel__subtitle">Average mark in each subject this year and before.</p>
+                <InfoButton label="What the levels mean" title="What the levels mean">
+                  <p>Each number is the average mark in that subject this year.</p>
+                  <p>
+                    South African schools report Foundation Phase results on a 7-level scale (CAPS). Level 4 and above
+                    means your child has achieved what the grade expects.
+                  </p>
+                  <ul className="el-levels-legend">
+                    {[7, 6, 5, 4, 3, 2, 1].map((level) => (
+                      <li key={level}>
+                        <span className={`el-level el-level--${level}`}>Level {level}</span> {CAPS_LEVELS[level]}
+                      </li>
+                    ))}
+                  </ul>
+                </InfoButton>
               </div>
             </div>
             {subjects.length === 0 ? (
@@ -103,11 +138,15 @@ const ChildProgress = () => {
 
           <section className="el-panel" aria-labelledby="marks-heading">
             <div className="el-panel__header">
-              <div>
+              <div className="el-title-row">
                 <h2 id="marks-heading" className="el-panel__title">
                   Marks and comments
                 </h2>
-                <p className="el-panel__subtitle">Newest first, with what the teacher said.</p>
+                <InfoButton label="About these marks" title="Marks and comments">
+                  <p className="mb-0">
+                    Newest first. A comment under a mark is what the teacher wrote about that piece of work.
+                  </p>
+                </InfoButton>
               </div>
             </div>
             {terms.length > 1 && (
@@ -148,51 +187,6 @@ const ChildProgress = () => {
               </ul>
             )}
           </section>
-        </div>
-
-        <div className="el-stack">
-          <section className="el-panel" aria-labelledby="levels-heading">
-            <div className="el-panel__header">
-              <h2 id="levels-heading" className="el-panel__title">
-                What the levels mean
-              </h2>
-            </div>
-            <div className="el-panel__body">
-              <p className="el-cell-secondary">
-                South African schools report Foundation Phase results on a 7-level scale (CAPS). Level 4 and above means
-                your child has achieved what the grade expects.
-              </p>
-              <ul className="el-levels-legend">
-                {[7, 6, 5, 4, 3, 2, 1].map((level) => (
-                  <li key={level}>
-                    <span className={`el-level el-level--${level}`}>Level {level}</span> {CAPS_LEVELS[level]}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          <section className="el-panel" aria-labelledby="contact-heading">
-            <div className="el-panel__header">
-              <h2 id="contact-heading" className="el-panel__title">
-                Contact the school
-              </h2>
-            </div>
-            <div className="el-panel__body d-grid gap-2">
-              <p className="el-cell-secondary mb-1">Questions about {child.first_name}’s progress? Contact {child.school_name}.</p>
-              {child.school_phone && (
-                <Button as="a" href={`tel:${child.school_phone}`} variant="light" size="sm" className="d-inline-flex align-items-center gap-2">
-                  <LuPhone aria-hidden="true" /> {child.school_phone}
-                </Button>
-              )}
-              {child.school_email && (
-                <Button as="a" href={`mailto:${child.school_email}`} variant="light" size="sm" className="d-inline-flex align-items-center gap-2 text-truncate">
-                  <LuMail aria-hidden="true" /> {child.school_email}
-                </Button>
-              )}
-            </div>
-          </section>
-        </div>
       </div>
 
       {messaging && (
@@ -202,7 +196,35 @@ const ChildProgress = () => {
           onSent={(conversation) => navigate(messagesPath('parent', conversation.conversation_id))}
         />
       )}
-    </>
+
+      <Modal show={contact} onHide={() => setContact(false)} centered aria-labelledby="contact-heading">
+        <Modal.Header closeButton>
+          <Modal.Title id="contact-heading" as="h2" className="h5 mb-0">
+            Contact the school
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p className="el-info-copy">Questions about {child.first_name}? {child.school_name} can help.</p>
+          <div className="el-parent-contact">
+            {child.school_phone && (
+              <Button as="a" href={`tel:${child.school_phone}`} variant="primary" className="d-inline-flex align-items-center gap-2">
+                <LuPhone aria-hidden="true" /> Call {child.school_phone}
+              </Button>
+            )}
+            {child.school_email && (
+              <Button as="a" href={`mailto:${child.school_email}`} variant="light" className="d-inline-flex align-items-center gap-2">
+                <LuMail aria-hidden="true" /> Email {child.school_email}
+              </Button>
+            )}
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setContact(false)}>
+            Close
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </div>
   );
 };
 

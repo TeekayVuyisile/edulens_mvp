@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { LuBookOpenCheck, LuHouse, LuInfo } from 'react-icons/lu';
+import { LuBookOpenCheck, LuHouse } from 'react-icons/lu';
 import { formatScore, SUBTASKS } from '../../lib/literacy';
 import { GAME_LABELS, gameForSkill } from '../../lib/phonics';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
+import InfoButton from '../ui/InfoButton';
 import StatusBadge from '../ui/StatusBadge';
 
 // What each skill means, in a parent's words.
@@ -25,15 +26,38 @@ const MEANS = {
 const ParentReading = ({ child, reading }) => (
   <section className="el-panel" aria-labelledby="reading-heading">
     <div className="el-panel__header">
-      <div>
+      <div className="el-title-row">
         <h2 id="reading-heading" className="el-panel__title">
           Reading
         </h2>
-        <p className="el-panel__subtitle">
-          {reading.skills.length
-            ? `From ${child.first_name}’s reading checks with the teacher in ${reading.year}.`
-            : 'Teachers check each child’s reading one to one during the year.'}
-        </p>
+        <InfoButton label="About reading" title="About reading">
+          <p>
+            {reading.skills.length
+              ? `These scores come from ${child.first_name}’s reading checks with the teacher in ${reading.year}.`
+              : 'Teachers check each child’s reading one to one during the year.'}
+          </p>
+          {reading.levels_pending ? (
+            <p>The school is still confirming the expected levels for each grade, so only the scores are shown for now.</p>
+          ) : reading.skills.some((s) => s.level === 'extra_help') ? (
+            <p>
+              “Getting extra help” means {child.first_name} hasn’t reached this term’s aim yet, and the teacher is
+              helping them get there.
+            </p>
+          ) : null}
+          <p className="mb-0">Ask {child.first_name}’s teacher if you’d like to know more.</p>
+          {reading.skills.length > 0 && (
+            <>
+              <h3 className="h6 mt-3">What each skill means</h3>
+              <ul className="mb-0">
+                {reading.skills.map((s) => (
+                  <li key={s.subtask}>
+                    <strong>{SUBTASKS[s.subtask].label}.</strong> {MEANS[s.subtask]}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </InfoButton>
       </div>
     </div>
     {reading.skills.length === 0 ? (
@@ -47,9 +71,7 @@ const ParentReading = ({ child, reading }) => (
             <li key={s.subtask} className="align-items-start">
               <div className="min-w-0">
                 <div className="el-cell-primary">{SUBTASKS[s.subtask].label}</div>
-                <div className="el-cell-secondary">
-                  {MEANS[s.subtask]} · term {s.term}
-                </div>
+                <div className="el-cell-secondary">Term {s.term}</div>
                 {(s.aim !== null || s.previous_score !== null) && (
                   <div className="el-cell-secondary">
                     {[
@@ -86,17 +108,6 @@ const ParentReading = ({ child, reading }) => (
             </ul>
           </div>
         )}
-        <p className="el-reading-note mb-0">
-          <LuInfo aria-hidden="true" />
-          <span>
-            {reading.levels_pending
-              ? 'The school is still confirming the expected levels for each grade, so only the scores are shown for now. '
-              : reading.skills.some((s) => s.level === 'extra_help')
-                ? `“Getting extra help” means ${child.first_name} hasn’t reached this term’s aim yet, and the teacher is helping them get there. `
-                : ''}
-            Ask {child.first_name}’s teacher if you’d like to know more.
-          </span>
-        </p>
       </>
     )}
   </section>

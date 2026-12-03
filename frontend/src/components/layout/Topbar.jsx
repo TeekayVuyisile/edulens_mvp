@@ -9,20 +9,22 @@ import NotificationBell from './NotificationBell';
 
 const initials = (user) => `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase();
 
-const Topbar = ({ onOpenMenu }) => {
+const Topbar = ({ onOpenMenu, showMenu = true }) => {
   const { user } = useAuth();
   const { signOut, dialog } = useSignOut();
 
   return (
     <header className="el-topbar">
-      <button
-        type="button"
-        className="el-icon-btn d-lg-none"
-        onClick={onOpenMenu}
-        aria-label="Open navigation menu"
-      >
-        <LuMenu size={22} aria-hidden="true" />
-      </button>
+      {showMenu && (
+        <button
+          type="button"
+          className="el-icon-btn d-lg-none"
+          onClick={onOpenMenu}
+          aria-label="Open navigation menu"
+        >
+          <LuMenu size={22} aria-hidden="true" />
+        </button>
+      )}
       <Link to="/dashboard" className="d-lg-none">
         <BrandMark size={30} withWordmark />
       </Link>

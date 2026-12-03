@@ -49,6 +49,132 @@
   font-weight: 700;
 }
 
+/* Parent list: big game tiles with a picture each, two to a row on a phone. */
+.el-game-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .el-game-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.el-game-tile {
+  --tile-bg: #ede9fe;
+  --tile-fg: #5b21b6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  height: 100%;
+  min-height: 10rem;
+  padding: 1rem;
+  border: 1px solid var(--el-border);
+  border-radius: 1.25rem;
+  background: var(--el-surface);
+  color: var(--el-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.el-game-tile--1 { --tile-bg: #fef3c7; --tile-fg: #92400e; }
+.el-game-tile--2 { --tile-bg: #dcfce7; --tile-fg: #166534; }
+.el-game-tile--3 { --tile-bg: #e0f2fe; --tile-fg: #075985; }
+
+.el-game-tile:hover {
+  color: var(--el-text);
+  border-color: var(--tile-fg);
+  box-shadow: 0 10px 24px -14px rgb(15 23 42 / 0.35);
+}
+
+.el-game-tile:active {
+  transform: scale(0.97);
+}
+
+.el-game-tile:focus-visible {
+  outline: 3px solid var(--el-primary);
+  outline-offset: 2px;
+}
+
+.el-game-tile__icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.25rem;
+  border-radius: 1rem;
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+}
+
+.el-game-tile__icon svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.el-game-tile__name {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.el-game-tile__blurb {
+  color: var(--el-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.el-game-tile__tag {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--el-primary);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-game-tile:active {
+    transform: none;
+  }
+}
+
+.el-parent.el-phonics p {
+  font-size: 1.25rem;
+}
+
+.el-parent.el-phonics .el-phonics__title {
+  font-size: clamp(1.75rem, 6vw, 2.125rem);
+  font-weight: 800;
+}
+
+.el-parent.el-phonics .el-phonics__choice,
+.el-parent.el-phonics .btn {
+  min-height: 3.25rem;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 767.98px) {
+  .el-parent.el-phonics .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 .el-phonics {
   max-width: 36rem;
 }

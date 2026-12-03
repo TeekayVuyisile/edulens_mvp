@@ -11,12 +11,12 @@ import { announcementPath, messagesPath } from '../../lib/messaging';
 import PageHeader from '../../components/ui/PageHeader';
 import FilterTabs from '../../components/ui/FilterTabs';
 import EmptyState from '../../components/ui/EmptyState';
+import InfoButton from '../../components/ui/InfoButton';
 import Pagination from '../../components/ui/Pagination';
 import NewMessageModal from '../../components/messages/NewMessageModal';
 import NewAnnouncementModal from '../../components/messages/NewAnnouncementModal';
 
 const DESCRIPTIONS = {
-  parent: 'Write to your children’s teachers, and read announcements from the school.',
   teacher: 'Conversations with the parents of learners in your classes, and announcements to your classes.',
   school_admin: 'Every conversation between parents and the school, and announcements to classes or the whole school.',
 };
@@ -131,9 +131,21 @@ const Messages = () => {
     </>
   );
 
-  return (
+  const pageBody = (
     <>
-      <PageHeader title="Messages" description={DESCRIPTIONS[role]} actions={actions} />
+      <PageHeader
+        title="Messages"
+        description={staff ? DESCRIPTIONS[role] : undefined}
+        info={
+          !staff && (
+            <InfoButton label="About messages" title="Messages">
+              <p>Write to your children’s teachers here. They reply in the same conversation.</p>
+              <p className="mb-0">Announcements are notes from the teacher or the school. You don’t reply to those.</p>
+            </InfoButton>
+          )
+        }
+        actions={actions}
+      />
 
       <section className="el-panel" aria-label={tab === 'conversations' ? 'Conversations' : 'Announcements'}>
         <div className="el-toolbar">
@@ -177,14 +189,14 @@ const Messages = () => {
               {unreadOnly
                 ? 'You’ve read everything.'
                 : role === 'parent'
-                  ? 'Ask a question or let the school know about something. Your child’s teachers will reply here.'
+                  ? 'Tap New message to write to a teacher.'
                   : 'Conversations with parents appear here, whether you or the parent starts them.'}
             </EmptyState>
           ) : (
             <EmptyState icon={LuMegaphone} title="No announcements yet">
               {staff
                 ? 'Write to all the parents of a class at once, for example about outings or reading books.'
-                : 'Announcements from your children’s teachers and school appear here.'}
+                : 'Notes from your children’s teachers and school appear here.'}
             </EmptyState>
           )
         ) : (
@@ -227,6 +239,8 @@ const Messages = () => {
       )}
     </>
   );
+
+  return role === 'parent' ? <div className="el-parent">{pageBody}</div> : pageBody;
 };
 
 export default Messages;

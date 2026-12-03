@@ -71,7 +71,7 @@ describe('inbox and notifications', () => {
     const row = await screen.findByRole('link', { name: /About Amahle/ });
     expect(row).toHaveTextContent('Thandi: Please read with her every evening.');
     expect(within(row).getByText('unread')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Messages, 2 unread' })).toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: 'Messages, 2 unread' })).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Notifications, 2 unread' }));
     await user.click(await screen.findByRole('button', { name: /Thandi Nkosi sent you a message about Amahle/ }));
@@ -110,7 +110,11 @@ describe('a conversation', () => {
     renderApp('/parent/messages/c-1');
 
     expect(await screen.findByRole('heading', { name: 'About Amahle' })).toBeInTheDocument();
-    expect(screen.getByText('Your child’s teachers and the school office can read this conversation.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Who can read this' }));
+    const dialog = screen.getByRole('dialog', { name: 'Who can read this' });
+    expect(dialog).toHaveTextContent('Your child’s teachers and the school office can read this conversation.');
+    const closes = within(dialog).getAllByRole('button', { name: 'Close' });
+    await user.click(closes[closes.length - 1]);
     const log = screen.getByRole('log', { name: 'Messages' });
     expect(within(log).getByText('Thandi Nkosi')).toBeInTheDocument();
     expect(within(log).getByText(/· Teacher/)).toBeInTheDocument();
@@ -161,7 +165,7 @@ describe('starting a conversation', () => {
     });
 
     renderApp('/parent/children/l-1');
-    await user.click(await screen.findByRole('button', { name: /Message the teacher/ }));
+    await user.click(await screen.findByRole('button', { name: /Message teacher/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Message about Amahle' });
     expect(within(dialog).getByText(/goes to Amahle’s teachers/)).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Message'), 'Amahle will be absent on Friday.');

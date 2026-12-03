@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute, { PublicOnlyRoute } from './components/common/ProtectedRoute';
 import AppShell from './components/layout/AppShell';
 import FullPageLoader from './components/ui/FullPageLoader';
+import { Announcement, ChildProgress, Conversation, Messages, ParentPrivacy } from './routes/parentPages';
 
 import Login from './pages/auth/Login';
 import ForgotPassword from './pages/auth/ForgotPassword';
@@ -49,7 +50,6 @@ const LearnerSheet = lazy(() => import('./pages/teacher/literacy/LearnerSheet'))
 const ReadingActivities = lazy(() => import('./pages/teacher/activities/Activities'));
 const ReadingActivity = lazy(() => import('./pages/teacher/activities/ActivityDetail'));
 
-const ChildProgress = lazy(() => import('./pages/parent/ChildProgress'));
 const PhonicsGames = lazy(() => import('./pages/phonics/Games'));
 const PhonicsPlay = lazy(() => import('./pages/phonics/Play'));
 const ParentGames = () => <PhonicsGames role="parent" />;
@@ -57,12 +57,8 @@ const ParentPlay = () => <PhonicsPlay role="parent" />;
 const TeacherGames = () => <PhonicsGames role="teacher" />;
 const TeacherPlay = () => <PhonicsPlay role="teacher" />;
 
-const Messages = lazy(() => import('./pages/messages/Messages'));
 const PrivacyNotice = lazy(() => import('./pages/PrivacyNotice'));
-const ParentPrivacy = lazy(() => import('./pages/parent/Privacy'));
 const SchoolPrivacy = lazy(() => import('./pages/school-admin/Privacy'));
-const Conversation = lazy(() => import('./pages/messages/Conversation'));
-const Announcement = lazy(() => import('./pages/messages/Announcement'));
 
 const page = (Component) => (
   <Suspense fallback={<FullPageLoader label="Loading page…" />}>

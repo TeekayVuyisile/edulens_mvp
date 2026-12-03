@@ -408,6 +408,85 @@
   color: var(--el-primary);
 }
 
+/* Parent inbox and threads: larger type and tap targets. */
+.el-parent .el-filter-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.el-parent .el-filter-tabs__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.el-parent .el-toolbar .form-check-label {
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-toolbar .form-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0;
+}
+
+.el-parent .el-toolbar .form-switch .form-check-input {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.4rem;
+  margin: 0;
+}
+
+.el-parent .el-inbox__row {
+  min-height: 5rem;
+  align-items: center;
+}
+
+.el-parent .el-inbox__title {
+  font-size: 1.125rem;
+}
+
+.el-parent .el-inbox__context,
+.el-parent .el-inbox__preview,
+.el-parent .el-inbox__time {
+  font-size: 1rem;
+}
+
+.el-parent .el-thread__bubble {
+  padding: 0.8rem 1rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.el-parent .el-thread__sender,
+.el-parent .el-thread__time {
+  font-size: 0.9375rem;
+}
+
+.el-parent .el-composer textarea {
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-composer .btn {
+  min-height: 3rem;
+  min-width: 7rem;
+  font-size: 1.0625rem;
+}
+
+.el-parent .el-announcement__body {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.el-page-header .el-title-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 @media (max-width: 575.98px) {
   .el-inbox__row,
   .el-conversation__body,

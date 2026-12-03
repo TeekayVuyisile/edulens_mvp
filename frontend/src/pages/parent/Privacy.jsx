@@ -11,6 +11,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FormAlert from '../../components/ui/FormAlert';
 import FullPageLoader from '../../components/ui/FullPageLoader';
+import InfoButton from '../../components/ui/InfoButton';
 
 const initialChoices = (child) =>
   Object.fromEntries(CONSENT_PURPOSES.map(({ key }) => [key, child.answers[key]?.granted ?? null]));
@@ -45,13 +46,17 @@ const ChildChoices = ({ child, onSaved }) => {
       </header>
       <Form onSubmit={submit} className="el-panel__body" noValidate>
         <FormAlert variant="danger">{save.error}</FormAlert>
-        {CONSENT_PURPOSES.map(({ key, question, help }) => {
+        {CONSENT_PURPOSES.map(({ key, label: purpose, question, help }) => {
           const answer = child.answers[key];
           return (
             <fieldset key={key} className="el-consent-question">
-              <legend className="el-consent-question__legend">{question(child.first_name, child.school_name)}</legend>
-              <p className="el-consent-question__help">{help}</p>
-              <div className="d-flex flex-wrap gap-4">
+              <legend className="el-consent-question__legend">
+                <span>{question(child.first_name, child.school_name)}</span>
+                <InfoButton label={`About ${purpose}`} title={purpose}>
+                  <p className="mb-0">{help}</p>
+                </InfoButton>
+              </legend>
+              <div className="el-consent-choices">
                 {[
                   [true, 'Yes'],
                   [false, 'No'],
@@ -77,22 +82,29 @@ const ChildChoices = ({ child, onSaved }) => {
           );
         })}
 
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-2">
+        <div className="el-consent-footer">
           <div className="el-consent-officer">
-            <span className="fw-semibold d-block">Questions, or want to see or correct {child.first_name}’s information?</span>
-            <span>{officer.name}</span>
+            <div className="el-title-row">
+              <span className="fw-semibold">{officer.name}</span>
+              <InfoButton label={`Who to contact about ${child.first_name}`} title="Who to contact">
+                <p className="mb-0">
+                  Contact {officer.name} if you want to see or correct {child.first_name}’s information, or if you have a
+                  question about these choices.
+                </p>
+              </InfoButton>
+            </div>
             {officer.email && (
-              <a href={`mailto:${officer.email}`} className="d-inline-flex align-items-center gap-1">
-                <LuMail aria-hidden="true" /> {officer.email}
-              </a>
+              <Button as="a" href={`mailto:${officer.email}`} variant="light" className="el-consent-contact">
+                <LuMail aria-hidden="true" /> Email {officer.email}
+              </Button>
             )}
             {officer.phone && (
-              <a href={`tel:${officer.phone}`} className="d-inline-flex align-items-center gap-1">
-                <LuPhone aria-hidden="true" /> {officer.phone}
-              </a>
+              <Button as="a" href={`tel:${officer.phone}`} variant="light" className="el-consent-contact">
+                <LuPhone aria-hidden="true" /> Call {officer.phone}
+              </Button>
             )}
           </div>
-          <Button type="submit" disabled={!complete || !changed || save.pending}>
+          <Button type="submit" className="el-consent-save" disabled={!complete || !changed || save.pending}>
             {save.pending && <Spinner size="sm" className="me-2" aria-hidden="true" />}
             Save choices for {child.first_name}
           </Button>
@@ -117,14 +129,16 @@ const ParentPrivacy = () => {
   }
 
   return (
-    <>
+    <div className="el-parent">
       <PageHeader
         title="Privacy and consent"
-        description={
-          <>
-            Choose how the school may use each child’s information. You can change your answers at any time.{' '}
-            <Link to="/privacy">Read the privacy notice</Link>.
-          </>
+        info={
+          <InfoButton label="About these choices" title="About these choices">
+            <p>Choose how the school may use each child’s information. Nothing is ticked for you, and you can change an answer at any time.</p>
+            <p className="mb-0">
+              <Link to="/privacy">Read the privacy notice</Link>.
+            </p>
+          </InfoButton>
         }
       />
       {data.children.length === 0 ? (
@@ -147,7 +161,7 @@ const ParentPrivacy = () => {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 };
 
