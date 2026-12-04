@@ -146,6 +146,8 @@ body > #root > .el-fullpage-loader {
 }
 
 .el-content {
+  /* The page leaving is positioned over the new one while it fades (AnimatePresence popLayout). */
+  position: relative;
   flex: 1;
   width: 100%;
   max-width: 1440px;
@@ -354,6 +356,11 @@ body > #root > .el-fullpage-loader {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
     /* Pages slide sideways when they change; never let that scroll the page. */
     overflow-x: clip;
+  }
+
+  /* Anything scrolled into view (a message jumped to, a section) stops above the bar. */
+  html:has(.el-shell--tabbar) {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

@@ -268,6 +268,7 @@
 }
 
 .el-thread__message {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -311,12 +312,6 @@
   color: #fff;
   border-top-left-radius: var(--el-radius-lg);
   border-top-right-radius: var(--el-radius-sm);
-}
-
-.el-thread__time {
-  margin-top: 0.125rem;
-  font-size: 0.6875rem;
-  color: var(--el-text-muted);
 }
 
 .el-composer {
@@ -463,7 +458,7 @@
 }
 
 .el-parent .el-thread__sender,
-.el-parent .el-thread__time {
+.el-parent .el-thread__meta {
   font-size: 0.9375rem;
 }
 
@@ -548,4 +543,290 @@
   .el-typing__dots span {
     animation: none;
   }
+}
+
+/* ---- Message actions, ticks, replies (M3) ----------------------------------- */
+.el-thread__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.is-mine .el-thread__row {
+  flex-direction: row-reverse;
+}
+
+.el-thread__bubble {
+  min-width: 0;
+  transition: box-shadow 0.3s ease, transform 0.15s ease;
+}
+
+.el-thread__bubble.is-deleted {
+  background: transparent;
+  border-style: dashed;
+  color: var(--el-text-muted);
+}
+
+.is-mine .el-thread__bubble.is-deleted {
+  border-color: var(--el-border-strong, #cbd5e1);
+  color: var(--el-text-muted);
+}
+
+/* "…" beside each message: on hover or keyboard focus with a mouse. */
+.el-thread__menu {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.el-thread__message:hover .el-thread__menu,
+.el-thread__message:focus-within .el-thread__menu,
+.el-thread__message.is-menu-open .el-thread__menu {
+  opacity: 1;
+}
+
+/* Phones: a long press opens the actions. The button stays for screen readers. */
+@media (hover: none) {
+  .el-thread__menu {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .el-thread__menu:focus-within {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    opacity: 1;
+  }
+
+  .el-thread__bubble {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .el-thread__bubble:active {
+    transform: scale(0.98);
+  }
+}
+
+.el-thread__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  font-size: 0.6875rem;
+  color: var(--el-text-muted);
+}
+
+.el-thread__edited {
+  font-style: italic;
+}
+
+.el-ticks {
+  display: inline-flex;
+  color: var(--el-text-muted);
+}
+
+.el-ticks svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.el-ticks.is-seen {
+  color: var(--el-primary);
+}
+
+/* Jumped to from a reply. */
+.el-thread__message.is-highlighted .el-thread__bubble {
+  box-shadow: 0 0 0 3px var(--el-accent, #f59e0b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-thread__bubble,
+  .el-thread__menu {
+    transition: none;
+  }
+
+  .el-thread__bubble:active {
+    transform: none;
+  }
+}
+
+.el-reply-quote {
+  display: block;
+  width: 100%;
+  margin: -0.125rem 0 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-left: 3px solid var(--el-primary);
+  border-radius: var(--el-radius-sm);
+  background: rgb(15 23 42 / 0.06);
+  color: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  white-space: normal;
+}
+
+.is-mine .el-reply-quote {
+  border-left-color: #fff;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.el-reply-quote:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.el-reply-quote__who {
+  display: block;
+  font-weight: 700;
+}
+
+.el-reply-quote__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Long-press sheet on phones. */
+.el-action-sheet.offcanvas-bottom {
+  height: auto;
+  max-height: 70vh;
+  border-top-left-radius: 1.25rem;
+  border-top-right-radius: 1.25rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.el-action-sheet__title {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.el-action-sheet__preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--el-text-muted);
+  font-weight: 500;
+}
+
+.el-action-sheet__body {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0;
+}
+
+.el-action-sheet__item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 3.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: transparent;
+  color: var(--el-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.el-action-sheet__item svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--el-text-muted);
+}
+
+.el-action-sheet__item:hover,
+.el-action-sheet__item:active {
+  background: var(--el-surface-muted);
+}
+
+.el-action-sheet__item.is-danger,
+.el-action-sheet__item.is-danger svg {
+  color: var(--bs-danger, #b91c1c);
+}
+
+.el-action-sheet__item:disabled {
+  color: var(--el-text-muted);
+  opacity: 1;
+}
+
+.el-action-sheet__item:disabled svg {
+  color: var(--el-text-muted);
+}
+
+/* Reply / edit bar above the message box. */
+.el-composer__draft {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border-left: 3px solid var(--el-primary);
+  border-radius: var(--el-radius-sm);
+  background: var(--el-primary-soft);
+}
+
+.el-composer__draft > svg {
+  flex-shrink: 0;
+  color: var(--el-primary);
+}
+
+.el-composer__draft-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.el-composer__draft-text span {
+  overflow: hidden;
+  color: var(--el-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Earlier versions (school admins). */
+.el-versions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-versions li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--el-border);
+  border-radius: var(--el-radius);
+}
+
+.el-versions li.is-current {
+  border-color: var(--el-primary);
+  background: var(--el-primary-soft);
+}
+
+.el-versions__when {
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+}
+
+.el-versions__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

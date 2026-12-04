@@ -94,9 +94,34 @@ CORS origin is `FRONTEND_URL`, the same as the API's. Locally the Vite proxy for
 websockets (`ws: true`). There is one API instance. If it is ever scaled to several, add
 the socket.io Redis adapter so rooms are shared.
 
+## On screen
+
+The conversation page (`pages/messages/Conversation.jsx`, thread in
+`components/messages/MessageThread.jsx`):
+
+- **Ticks** on your own messages: ✓ sent, ✓✓ delivered, blue ✓✓ seen. They're also announced
+  to screen readers and shown on hover as "Seen by the school" or "Delivered to the parent".
+  *Edited* sits next to the time.
+- **Actions:** Reply, Copy text, Edit (yours, open conversation), Delete (yours; shown as
+  "Delete (already seen)" and disabled once seen), Earlier versions (school admins, edited
+  messages).
+  - **On a phone:** press and hold a message to open a bottom sheet. Text selection and the
+    phone's own long-press menu are turned off on bubbles (Copy text covers copying), and
+    the "click" from lifting the finger is swallowed so it can't pick an action by itself.
+    Moving the finger (scrolling) cancels the press.
+  - **With a mouse:** a "⋯" button beside each message, shown on hover or keyboard focus.
+  - **Screen readers:** the same button is always reachable.
+- **Reply:** a bar above the message box ("Replying to Thandi Nkosi" and the first words).
+  The sent message carries a quote; tapping the quote scrolls to the original and makes it
+  flash. If the original isn't loaded yet, a note says to load earlier messages.
+- **Edit:** the box fills with your text and the button says **Save**; Esc or the cross
+  cancels. A deletion arriving live clears a reply or edit to that message.
+- **Delete** asks first, then shows the placeholder.
+- **Earlier versions** (school admins): a dialog lists each earlier wording with when it
+  was replaced, then the current one.
+
 ## Phases
 
 - **M1: data and API** (migration 020): this page.
 - **M2: real time** (socket.io): see *Real time* above.
-- **M3: screens.** Ticks, *Edited*, reply quotes, and Reply / Edit / Delete on long-press
-  (phones) or a menu (desktop).
+- **M3: screens**: see *On screen* above.
