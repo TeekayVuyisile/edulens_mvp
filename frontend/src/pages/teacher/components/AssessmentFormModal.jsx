@@ -1,5 +1,8 @@
 import { useId, useState } from 'react';
 import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
+import toast from 'react-hot-toast';
+import http from '../../../lib/http';
+import ResourcePicker from '../../../components/resources/ResourcePicker';
 import { useApi } from '../../../hooks/useApi';
 import { useMutation } from '../../../hooks/useMutation';
 import { ASSESSMENT_TYPES, currentTerm, gradeLabel, TERMS } from '../../../lib/format';
@@ -8,7 +11,19 @@ import FormAlert from '../../../components/ui/FormAlert';
 /**
  * Creates an assessment (no `assessment`) or edits one. Subjects and topics
  * come from the chosen class's curriculum. `classes` are the teacher's active classes.
+ * A new assessment can come with resources (files, links, videos): they're sent one by
+ * one straight after it's created, and any that fail can be added on its page later.
  */
+
+/** Sends one chosen resource to a newly created assessment. */
+const sendResource = (assessmentId, item) => {
+  const url = `/api/teacher/assessments/${assessmentId}/resources`;
+  if (item.kind === 'link') return http.post(url, { resource_url: item.url, resource_name: item.name || undefined });
+  const body = new FormData();
+  body.append('file', item.file);
+  return http.post(url, body);
+};
+const itemName = (item) => (item.kind === 'link' ? item.name || item.url : item.file.name);
 const AssessmentFormModal = ({ assessment, classes = [], defaultClassId, onClose, onSaved }) => {
   const titleId = useId();
   const editing = Boolean(assessment);
@@ -24,6 +39,9 @@ const AssessmentFormModal = ({ assessment, classes = [], defaultClassId, onClose
     description: assessment?.description ?? '',
   });
   const save = useMutation();
+  const [resources, setResources] = useState([]);
+  const [uploading, setUploading] = useState(null); // { done, total } while sending resources
+  const busy = save.pending || Boolean(uploading);
   const options = useApi(form.class_id ? '/api/teacher/assessments/options' : null, { class_id: form.class_id });
   const subjects = options.data?.subjects ?? [];
   const topics = subjects.find((s) => s.subject_id === form.subject_id)?.topics ?? [];
@@ -48,13 +66,35 @@ const AssessmentFormModal = ({ assessment, classes = [], defaultClassId, onClose
     const result = editing
       ? await save.run('put', `/api/teacher/assessments/${assessment.assessment_id}`, (({ class_id: _c, ...rest }) => rest)(body))
       : await save.run('post', '/api/teacher/assessments', body);
-    if (result.ok) onSaved(result.data.assessment, result.message);
+    if (!result.ok) return;
+    if (editing || resources.length === 0) {
+      onSaved(result.data.assessment, result.message);
+      return;
+    }
+
+    // The assessment exists now; attach what was chosen, one at a time.
+    const created = result.data.assessment;
+    const failed = [];
+    for (const [index, item] of resources.entries()) {
+      setUploading({ done: index, total: resources.length });
+      try {
+        await sendResource(created.assessment_id, item);
+      } catch {
+        failed.push(itemName(item));
+      }
+    }
+    setUploading(null);
+    const added = resources.length - failed.length;
+    if (failed.length) {
+      toast.error(`Couldn’t add ${failed.join(', ')}. You can add ${failed.length === 1 ? 'it' : 'them'} on the assessment’s page.`, { duration: 8000 });
+    }
+    onSaved(created, added ? `${created.assessment_name} created with ${added} resource${added === 1 ? '' : 's'}` : result.message);
   };
 
   const selectedClass = classes.find((c) => c.class_id === form.class_id) ?? options.data?.class;
 
   return (
-    <Modal aria-labelledby={titleId} show onHide={onClose} centered size="lg" backdrop={save.pending ? 'static' : true}>
+    <Modal aria-labelledby={titleId} show onHide={busy ? () => {} : onClose} centered size="lg" backdrop={busy ? 'static' : true}>
       <Form onSubmit={handleSubmit} noValidate>
         <Modal.Header closeButton>
           <Modal.Title id={titleId} as="h2" className="h5 mb-0">
@@ -179,15 +219,24 @@ const AssessmentFormModal = ({ assessment, classes = [], defaultClassId, onClose
                 {error('description')}
               </Form.Group>
             </Col>
+            {!editing && (
+              <Col xs={12}>
+                <ResourcePicker items={resources} onChange={setResources} disabled={busy} />
+              </Col>
+            )}
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onClose} disabled={save.pending}>
+          <Button variant="light" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" disabled={save.pending || (!editing && !form.class_id)}>
-            {save.pending && <Spinner size="sm" className="me-2" aria-hidden="true" />}
-            {editing ? 'Save changes' : 'Create assessment'}
+          <Button type="submit" disabled={busy || (!editing && !form.class_id)}>
+            {busy && <Spinner size="sm" className="me-2" aria-hidden="true" />}
+            {uploading
+              ? `Adding resources (${uploading.done + 1} of ${uploading.total})…`
+              : editing
+                ? 'Save changes'
+                : 'Create assessment'}
           </Button>
         </Modal.Footer>
       </Form>

@@ -20,6 +20,7 @@ import parentRoutes from './routes/parentRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import privacyRoutes from './routes/privacyRoutes.js';
+import { VIDEO_FRAME_HOSTS } from './services/videoLinks.js';
 
 const app = express();
 const isTest = process.env.NODE_ENV === 'test';
@@ -64,7 +65,8 @@ app.use(helmet({
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      // Only the video players that resources may embed (services/videoLinks.js).
+      frameSrc: VIDEO_FRAME_HOSTS,
     },
   },
   crossOriginResourcePolicy: { policy: "same-site" }
