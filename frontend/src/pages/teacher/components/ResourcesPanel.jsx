@@ -1,23 +1,26 @@
 import { useRef, useState } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
 import toast from 'react-hot-toast';
-import { LuDownload, LuExternalLink, LuFileText, LuImage, LuLink, LuPaperclip, LuTrash2 } from 'react-icons/lu';
+import { LuDownload, LuExternalLink, LuFileText, LuImage, LuLink, LuPaperclip, LuPlay, LuTrash2, LuVideo } from 'react-icons/lu';
 import http, { errorMessage } from '../../../lib/http';
 import { useMutation } from '../../../hooks/useMutation';
 import EmptyState from '../../../components/ui/EmptyState';
 import FormAlert from '../../../components/ui/FormAlert';
+import VideoPlayerModal from '../../../components/resources/VideoPlayerModal';
+import { videoProvider } from '../../../lib/videoLinks';
 
-const ICONS = { link: LuLink, image: LuImage };
+const ICONS = { link: LuLink, image: LuImage, video: LuVideo };
 
 const fileSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-/** Files and links attached to an assessment (worksheets, memos, songs). */
+/** Files and links attached to an assessment (worksheets, memos, songs). Video links play here. */
 const ResourcesPanel = ({ assessment, resources, editable, onChange }) => {
   const base = `/api/teacher/assessments/${assessment.assessment_id}/resources`;
   const fileInput = useRef(null);
   const [addingLink, setAddingLink] = useState(false);
   const [link, setLink] = useState({ resource_name: '', resource_url: '' });
   const [downloading, setDownloading] = useState(null);
+  const [playing, setPlaying] = useState(null);
   const save = useMutation();
 
   const upload = async (file) => {
@@ -84,8 +87,8 @@ const ResourcesPanel = ({ assessment, resources, editable, onChange }) => {
       ) : (
         <ul className="el-list">
           {resources.map((r) => {
-            const Icon = ICONS[r.resource_type] ?? LuFileText;
-            const isLink = r.resource_type === 'link';
+            const Icon = r.video ? LuVideo : ICONS[r.resource_type] ?? LuFileText;
+            const isLink = Boolean(r.resource_url);
             return (
               <li key={r.resource_id}>
                 <div className="el-person">
@@ -94,10 +97,15 @@ const ResourcesPanel = ({ assessment, resources, editable, onChange }) => {
                   </span>
                   <div className="el-person__text">
                     <div className="el-cell-primary text-truncate">{r.resource_name}</div>
-                    <div className="el-cell-secondary">{isLink ? 'Link' : fileSize(r.file_size ?? 0)}</div>
+                    <div className="el-cell-secondary">{r.video ? `${r.video.provider_name} video` : isLink ? 'Link' : fileSize(r.file_size ?? 0)}</div>
                   </div>
                 </div>
                 <div className="d-flex gap-1 flex-shrink-0">
+                  {r.video && (
+                    <Button size="sm" onClick={() => setPlaying(r)} className="d-inline-flex align-items-center gap-1" aria-label={`Play ${r.resource_name}`}>
+                      <LuPlay aria-hidden="true" /> Play
+                    </Button>
+                  )}
                   {isLink ? (
                     <Button
                       as="a"
@@ -169,6 +177,11 @@ const ResourcesPanel = ({ assessment, resources, editable, onChange }) => {
                   placeholder="e.g. Counting song on YouTube"
                 />
               </Form.Group>
+              {videoProvider(link.resource_url) && (
+                <p className="el-cell-secondary mb-0 d-flex align-items-center gap-2">
+                  <LuVideo aria-hidden="true" /> A {videoProvider(link.resource_url)} video: it will play here.
+                </p>
+              )}
               <div className="d-flex gap-2">
                 <Button type="submit" size="sm" disabled={save.pending}>
                   Add link
@@ -200,11 +213,12 @@ const ResourcesPanel = ({ assessment, resources, editable, onChange }) => {
                 aria-label="Attach a file"
                 tabIndex={-1}
               />
-              <p className="el-cell-secondary w-100 mb-0">PDF, Word, PowerPoint or images, up to 5 MB.</p>
+              <p className="el-cell-secondary w-100 mb-0">PDF, Word, PowerPoint or images, up to 5 MB. Videos: add a YouTube, Vimeo or Google Drive link.</p>
             </div>
           )}
         </div>
       )}
+      <VideoPlayerModal resource={playing} onClose={() => setPlaying(null)} />
     </section>
   );
 };

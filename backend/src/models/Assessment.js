@@ -1,6 +1,7 @@
 import pool from '../config/database.js';
 import { buildUpdateSet } from '../db/sql.js';
 import { CURRENT_STATUSES } from './Learner.js';
+import { withVideo } from '../services/videoLinks.js';
 
 export const ASSESSMENT_TYPES = ['test', 'quiz', 'project', 'worksheet', 'assignment'];
 export const TERMS = ['1', '2', '3', '4'];
@@ -206,7 +207,7 @@ class Assessment {
        ORDER BY r.uploaded_at DESC`,
       [assessmentId]
     );
-    return rows;
+    return rows.map(withVideo);
   }
 
   static async addResource({ assessmentId, name, type, url, mimeType, data, size, uploadedBy }) {
@@ -217,7 +218,7 @@ class Assessment {
        RETURNING resource_id, resource_name, resource_type, resource_url, mime_type, file_size, uploaded_at`,
       [assessmentId, name, type, url ?? null, mimeType ?? null, data ?? null, size ?? null, uploadedBy]
     );
-    return rows[0];
+    return withVideo(rows[0]);
   }
 
   /** A resource's file (with bytes) if it belongs to the assessment. */

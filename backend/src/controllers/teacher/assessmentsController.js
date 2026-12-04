@@ -6,6 +6,7 @@ import { RESOURCE_TYPES } from '../../middleware/uploadMiddleware.js';
 import { badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { created, ok } from '../../utils/respond.js';
 import { findAssessmentForTeacher, findClassForTeacher, requireActiveClass } from './scope.js';
+import { videoFromUrl } from '../../services/videoLinks.js';
 
 /**
  * Subjects (with topics) a class can be assessed on: those in the curricula
@@ -181,7 +182,8 @@ export const saveMarks = async (req, res) => {
   ok(res, { assessment: updated, marks, ...result }, parts.filter(Boolean).join(', ') || 'Nothing to save');
 };
 
-// POST /api/teacher/assessments/:assessmentId/resources — a file (multipart "file") or a link ({ resource_name, resource_url })
+// POST /api/teacher/assessments/:assessmentId/resources — a file (multipart "file") or a link ({ resource_name, resource_url });
+// a video link (YouTube, Vimeo, Google Drive) is stored as type "video" and comes back with `video.embed_url`
 export const addResource = async (req, res) => {
   const assessment = requireActiveClass(await findAssessmentForTeacher(req.params.assessmentId, req.user.userId));
 
@@ -204,10 +206,12 @@ export const addResource = async (req, res) => {
         errors: [{ path: 'resource_url', msg: 'Enter a link starting with https://' }],
       });
     }
+    // A YouTube, Vimeo or Google Drive video plays inside Edulens (services/videoLinks.js).
+    const video = videoFromUrl(url);
     resource = await Assessment.addResource({
       assessmentId: assessment.assessment_id,
-      name: (req.body.resource_name?.trim() || url).slice(0, 255),
-      type: 'link',
+      name: (req.body.resource_name?.trim() || (video ? `${video.provider_name} video` : url)).slice(0, 255),
+      type: video ? 'video' : 'link',
       url,
       uploadedBy: req.user.userId,
     });
