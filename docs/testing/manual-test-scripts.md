@@ -83,6 +83,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | P-02 | After a teacher replies (T-06), open the bell. | The notification opens the conversation; the announcement is under *Messages → Announcements*. | Smoke; API `messages/*.test.js`; UI `messages.test.jsx` |
 | P-03 | *Privacy* → answer the three questions for a child. | Nothing is pre-ticked; saving needs every answer; the dashboard prompt disappears. | Smoke; API `privacy/consents.test.js`; UI `privacy.test.jsx` |
 | P-04 | Turn messages off for a child, then look at the conversation as the teacher. | The teacher can't write to you; the conversation explains why. | API `privacy/consents.test.js` |
+| P-05 | On a phone, open a conversation for the first time. Swipe a short way, then scroll, then swipe the teacher's message well to the right. Reload. | A tip explains press-and-hold and swipe; short swipes and scrolling do nothing; the long swipe opens "Replying to …" and the tip goes; after the reload it stays gone. | UI `messageActions.test.jsx` |
 
 ## Everyone
 

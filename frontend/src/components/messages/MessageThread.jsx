@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Offcanvas } from 'react-bootstrap';
-import { LuCheck, LuCheckCheck, LuCopy, LuHistory, LuPencil, LuReply, LuTrash2 } from 'react-icons/lu';
+import { LuCheck, LuCheckCheck, LuCopy, LuHand, LuHistory, LuPencil, LuReply, LuTrash2 } from 'react-icons/lu';
 import { formatDay, formatTime } from '../../lib/format';
 import { SENDER_ROLES } from '../../lib/messaging';
 import RowActions from '../ui/RowActions';
@@ -8,10 +8,13 @@ import RowActions from '../ui/RowActions';
 // A conversation's messages, newest at the bottom (M3, docs/messaging.md): ticks on your
 // own messages, "Edited", reply quotes that jump to the original, and Reply / Copy /
 // Edit / Delete (and, for school admins, earlier versions). On a phone the actions open
-// from a long press as a sheet; elsewhere from the "⋯" button beside each message.
+// from a long press as a sheet, a swipe to the right replies, and a one-time tip says so;
+// elsewhere they're in the "⋯" button beside each message.
 
 const LONG_PRESS_MS = 450;
 const MOVE_TOLERANCE_PX = 10;
+const SWIPE_REPLY_PX = 56;
+const SWIPE_MAX_PX = 72;
 
 const TICKS = {
   sent: { icon: LuCheck, label: 'Sent' },
@@ -81,47 +84,129 @@ const swallowNextClick = () => {
   setTimeout(() => document.removeEventListener('click', block, { capture: true }), 700);
 };
 
-/** Opens `onLongPress` after a steady press with a finger (not a mouse), like a phone app. */
-const useLongPress = (onLongPress) => {
+/**
+ * Finger gestures on a message (not a mouse), like a phone app:
+ *   a steady press opens `onLongPress`;
+ *   dragging right (more sideways than up or down) pulls the bubble along, and letting go
+ *   past SWIPE_REPLY_PX calls `onSwipe` (reply). Up-and-down movement is left to scrolling
+ *   (`touch-action: pan-y` on the bubble).
+ * Returns the pointer handlers and `offset` (how far the bubble is pulled, in px).
+ */
+const useTouchGestures = ({ onLongPress, onSwipe }) => {
   const timer = useRef(null);
   const start = useRef(null);
-  const cancel = () => {
+  const swiping = useRef(false);
+  const [offset, setOffset] = useState(0);
+  const cancelPress = () => {
     clearTimeout(timer.current);
     timer.current = null;
   };
-  useEffect(() => cancel, []);
+  const reset = () => {
+    cancelPress();
+    start.current = null;
+    swiping.current = false;
+    setOffset(0);
+  };
+  useEffect(() => cancelPress, []);
   return {
-    onPointerDown: (e) => {
-      if (e.pointerType === 'mouse') return;
-      start.current = { x: e.clientX, y: e.clientY };
-      cancel();
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        navigator.vibrate?.(10);
-        swallowNextClick();
-        onLongPress();
-      }, LONG_PRESS_MS);
-    },
-    onPointerMove: (e) => {
-      if (!timer.current || !start.current) return;
-      if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > MOVE_TOLERANCE_PX) cancel();
-    },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
-    // The phone's own long-press menu (copy, share…) would cover ours.
-    onContextMenu: (e) => {
-      if (e.nativeEvent?.pointerType !== 'mouse') e.preventDefault();
+    offset,
+    handlers: {
+      onPointerDown: (e) => {
+        if (e.pointerType === 'mouse') return;
+        start.current = { x: e.clientX, y: e.clientY, armed: false };
+        swiping.current = false;
+        cancelPress();
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          navigator.vibrate?.(10);
+          swallowNextClick();
+          onLongPress();
+        }, LONG_PRESS_MS);
+      },
+      onPointerMove: (e) => {
+        if (!start.current) return;
+        const dx = e.clientX - start.current.x;
+        const dy = e.clientY - start.current.y;
+        if (Math.hypot(dx, dy) > MOVE_TOLERANCE_PX) cancelPress();
+        if (!swiping.current) {
+          if (!onSwipe || dx <= MOVE_TOLERANCE_PX || dx < Math.abs(dy) * 1.5) return;
+          swiping.current = true;
+        }
+        // Follows the finger, then resists past the reply point.
+        const pulled = Math.max(0, dx);
+        const next = pulled <= SWIPE_REPLY_PX ? pulled : SWIPE_REPLY_PX + (pulled - SWIPE_REPLY_PX) * 0.25;
+        const armed = next >= SWIPE_REPLY_PX;
+        if (armed && !start.current.armed) navigator.vibrate?.(10);
+        start.current.armed = armed;
+        setOffset(Math.min(next, SWIPE_MAX_PX));
+      },
+      onPointerUp: () => {
+        const replied = swiping.current && start.current?.armed;
+        reset();
+        // No click follows a finger that moved, so (unlike a long press) nothing to swallow.
+        if (replied) onSwipe();
+      },
+      onPointerCancel: reset,
+      // The phone's own long-press menu (copy, share…) would cover ours.
+      onContextMenu: (e) => {
+        if (e.nativeEvent?.pointerType !== 'mouse') e.preventDefault();
+      },
     },
   };
 };
 
-const Message = ({ m, prev, me, audience, can, handlers, highlighted, onOpenSheet, menuOpen, onMenuToggle }) => {
+const TIP_KEY = 'edulens:message-tip-seen';
+const isTouchScreen = () => window.matchMedia?.('(hover: none)').matches ?? false;
+const tipSeen = () => {
+  try {
+    return localStorage.getItem(TIP_KEY) === '1';
+  } catch {
+    return true;
+  }
+};
+const rememberTip = () => {
+  try {
+    localStorage.setItem(TIP_KEY, '1');
+  } catch {
+    // Private browsing: the tip may come back next time, which is harmless.
+  }
+};
+
+/** Shown once per device on touch screens, where the actions have no visible button. */
+const GestureTip = ({ canReply, onDismiss }) => (
+  <div className="el-gesture-tip" role="note">
+    <LuHand aria-hidden="true" className="el-gesture-tip__icon" />
+    <p className="mb-0">
+      <strong>Tip:</strong>{' '}
+      {canReply ? 'Press and hold a message to reply, copy, edit or delete it. Or swipe a message right to reply.' : 'Press and hold a message to copy it.'}
+    </p>
+    <button type="button" className="btn btn-outline-primary btn-sm" onClick={onDismiss}>
+      Got it
+    </button>
+  </div>
+);
+
+const Message = ({ m, prev, me, audience, can, handlers, highlighted, onOpenSheet, menuOpen, onMenuToggle, onGesture }) => {
   const mine = m.sender_id === me;
   const day = formatDay(m.created_at);
   const newDay = !prev || formatDay(prev.created_at) !== day;
   const sameSender = !newDay && prev.sender_id === m.sender_id;
   const actions = actionsFor(m, { me, can, handlers });
-  const press = useLongPress(() => actions.length && onOpenSheet(m));
+  const canSwipe = can.reply && !m.deleted;
+  const gesture = useTouchGestures({
+    onLongPress: () => {
+      if (!actions.length) return;
+      onGesture();
+      onOpenSheet(m);
+    },
+    onSwipe: canSwipe
+      ? () => {
+          onGesture();
+          handlers.onReply(m);
+        }
+      : null,
+  });
+  const pulled = gesture.offset;
 
   return (
     <Fragment>
@@ -141,7 +226,20 @@ const Message = ({ m, prev, me, audience, can, handlers, highlighted, onOpenShee
           </span>
         )}
         <div className="el-thread__row">
-          <div className={`el-thread__bubble${m.deleted ? ' is-deleted' : ''}`} {...press}>
+          {canSwipe && (
+            <span
+              className={`el-swipe-reply${pulled >= SWIPE_REPLY_PX ? ' is-armed' : ''}`}
+              style={{ opacity: Math.min(1, pulled / SWIPE_REPLY_PX) }}
+              aria-hidden="true"
+            >
+              <LuReply />
+            </span>
+          )}
+          <div
+            className={`el-thread__bubble${m.deleted ? ' is-deleted' : ''}${pulled ? ' is-swiping' : ''}`}
+            style={pulled ? { transform: `translateX(${pulled}px)` } : undefined}
+            {...gesture.handlers}
+          >
             <span className="visually-hidden">{mine ? 'You' : m.sender_first_name} wrote: </span>
             {m.reply_to && <ReplyQuote quote={m.reply_to} me={me} onJump={handlers.onJump} />}
             {m.deleted ? <em>This message was deleted</em> : m.body}
@@ -200,7 +298,14 @@ const ActionSheet = ({ message, actions, onClose }) => (
 const MessageThread = ({ messages, me, audience, can, handlers, highlighted }) => {
   const [sheetFor, setSheetFor] = useState(null);
   const [menuFor, setMenuFor] = useState(null);
+  const [showTip, setShowTip] = useState(() => isTouchScreen() && !tipSeen());
+  const dismissTip = () => {
+    if (!showTip) return;
+    rememberTip();
+    setShowTip(false);
+  };
   const current = sheetFor && messages.find((m) => m.message_id === sheetFor.message_id);
+  const anyActions = messages.some((m) => !m.deleted);
   return (
     <>
       <ol className="el-thread list-unstyled m-0">
@@ -217,9 +322,12 @@ const MessageThread = ({ messages, me, audience, can, handlers, highlighted }) =
             onOpenSheet={setSheetFor}
             menuOpen={menuFor === m.message_id}
             onMenuToggle={setMenuFor}
+            onGesture={dismissTip}
           />
         ))}
       </ol>
+      {/* Once someone has used a gesture they know it, so the tip goes too. */}
+      {showTip && anyActions && <GestureTip canReply={Boolean(can.reply)} onDismiss={dismissTip} />}
       <ActionSheet
         message={current}
         actions={current ? actionsFor(current, { me, can, handlers }) : []}
