@@ -830,3 +830,82 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- Phones: swipe right to reply, and a one-time tip (M4) ------------------ */
+.el-thread__row {
+  position: relative;
+}
+
+/* Up and down still scrolls; sideways is ours. */
+@media (hover: none) {
+  .el-thread__bubble {
+    touch-action: pan-y;
+  }
+}
+
+.el-thread__bubble.is-swiping {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+/* A pulled bubble must not make the page scroll sideways. */
+.el-thread:has(.is-swiping) {
+  overflow-x: clip;
+}
+
+.el-swipe-reply {
+  position: absolute;
+  top: 50%;
+  left: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--el-surface-muted);
+  color: var(--el-text-muted);
+  transform: translateY(-50%) scale(0.85);
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  pointer-events: none;
+}
+
+.el-swipe-reply.is-armed {
+  background: var(--el-primary);
+  color: #fff;
+  transform: translateY(-50%) scale(1);
+}
+
+.el-gesture-tip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--el-border);
+  border-radius: var(--el-radius);
+  background: var(--el-surface-muted);
+  font-size: 0.875rem;
+}
+
+.el-gesture-tip__icon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  color: var(--el-primary);
+}
+
+.el-gesture-tip p {
+  flex: 1;
+}
+
+.el-gesture-tip .btn {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-swipe-reply {
+    transition: none;
+  }
+}

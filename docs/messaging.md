@@ -109,6 +109,14 @@ The conversation page (`pages/messages/Conversation.jsx`, thread in
     phone's own long-press menu are turned off on bubbles (Copy text covers copying), and
     the "click" from lifting the finger is swallowed so it can't pick an action by itself.
     Moving the finger (scrolling) cancels the press.
+  - **Swipe to reply (phones):** drag a message to the right; it follows the finger and a
+    reply icon fills in once letting go will reply (56 px, with a short buzz where the phone
+    supports it). Mostly up-and-down movement is left to scrolling (`touch-action: pan-y`),
+    and deleted messages and closed conversations can't be swiped.
+  - **The tip (phones):** touch screens have no visible actions button, so the first
+    conversation opened on a device shows "Press and hold a message to reply, copy, edit or
+    delete it. Or swipe a message right to reply." It goes after *Got it* or the first long
+    press or swipe, and stays gone on that device (localStorage `edulens:message-tip-seen`).
   - **With a mouse:** a "⋯" button beside each message, shown on hover or keyboard focus.
   - **Screen readers:** the same button is always reachable.
 - **Reply:** a bar above the message box ("Replying to Thandi Nkosi" and the first words).

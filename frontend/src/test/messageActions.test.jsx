@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { tokenStore } from '../lib/http';
 import { mockApi, renderApp, SCHOOL_ADMIN } from './utils';
@@ -214,6 +214,89 @@ describe('on a phone', () => {
     act(() => vi.advanceTimersByTime(600));
     vi.useRealTimers();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  const swipe = (target, dx, dy = 0) => {
+    fireEvent.pointerDown(target, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    for (const step of [0.25, 0.5, 0.75, 1]) {
+      fireEvent.pointerMove(target, { pointerType: 'touch', clientX: 10 + dx * step, clientY: 10 + dy * step });
+    }
+    fireEvent.pointerUp(target, { pointerType: 'touch' });
+  };
+
+  it('swiping a message to the right replies to it; a short or up-and-down swipe does not', async () => {
+    open(PARENT);
+    await screen.findByText('Yes, on Friday.');
+    const target = screen.getByText('Yes, on Friday.').closest('.el-thread__bubble');
+
+    swipe(target, 30);
+    swipe(target, 20, 120); // scrolling
+    expect(screen.queryByText(/Replying to/)).not.toBeInTheDocument();
+    expect(target.style.transform).toBe('');
+
+    swipe(target, 90);
+    expect(await screen.findByText('Replying to Thandi Nkosi')).toBeInTheDocument();
+    expect(target.style.transform).toBe('');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a deleted message cannot be swiped', async () => {
+    open(PARENT, {}, { messages: [SEEN, message('m-9', 'teacher', null, { deleted: true })] });
+    const deleted = (await screen.findByText('This message was deleted')).closest('.el-thread__bubble');
+    swipe(deleted, 90);
+    expect(screen.queryByText(/Replying to/)).not.toBeInTheDocument();
+  });
+});
+
+describe('the tip on touch screens', () => {
+  const touchScreen = () => {
+    const real = window.matchMedia;
+    window.matchMedia = (query) => ({ ...real(query), matches: query === '(hover: none)' });
+    return () => {
+      window.matchMedia = real;
+    };
+  };
+
+  it('explains the gestures once, until "Got it"', async () => {
+    const restore = touchScreen();
+    try {
+      const user = userEvent.setup();
+      localStorage.removeItem('edulens:message-tip-seen');
+      open(PARENT);
+      const tip = await screen.findByRole('note');
+      expect(tip).toHaveTextContent('Press and hold a message to reply, copy, edit or delete it. Or swipe a message right to reply.');
+      await user.click(within(tip).getByRole('button', { name: 'Got it' }));
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      cleanup();
+
+      open(PARENT);
+      await screen.findByText('Yes, on Friday.');
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it('goes away once a gesture has been used, and never shows with a mouse', async () => {
+    const restore = touchScreen();
+    try {
+      localStorage.removeItem('edulens:message-tip-seen');
+      open(PARENT);
+      await screen.findByRole('note');
+      fireEvent.pointerDown(screen.getByText('Yes, on Friday.').closest('.el-thread__bubble'), { pointerType: 'touch', clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(screen.getByText('Yes, on Friday.').closest('.el-thread__bubble'), { pointerType: 'touch', clientX: 100, clientY: 10 });
+      fireEvent.pointerUp(screen.getByText('Yes, on Friday.').closest('.el-thread__bubble'), { pointerType: 'touch' });
+      await waitFor(() => expect(screen.queryByRole('note')).not.toBeInTheDocument());
+      expect(localStorage.getItem('edulens:message-tip-seen')).toBe('1');
+      cleanup();
+    } finally {
+      restore();
+    }
+
+    localStorage.removeItem('edulens:message-tip-seen');
+    open(PARENT);
+    await screen.findByText('Yes, on Friday.');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });
 
