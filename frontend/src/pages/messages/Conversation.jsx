@@ -54,7 +54,7 @@ const Thread = ({ messages, me }) => (
             )}
             <span className="el-thread__bubble">
               <span className="visually-hidden">{mine ? 'You' : m.sender_first_name} wrote: </span>
-              {m.body}
+              {m.deleted ? <em>This message was deleted</em> : m.body}
             </span>
             <time className="el-thread__time" dateTime={m.created_at}>
               <span className="visually-hidden">{day}, </span>

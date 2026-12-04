@@ -44,7 +44,7 @@ const SELECT = (me) => `
          c.class_id, c.class_name, c.grade_level,
          g.first_name AS guardian_first_name, g.last_name AS guardian_last_name, g.is_active AS guardian_active,
          s.school_name,
-         lm.body AS last_message, lm.created_at AS last_message_sent_at,
+         lm.body AS last_message, (lm.deleted_at IS NOT NULL) AS last_message_deleted, lm.created_at AS last_message_sent_at,
          ls.first_name AS last_sender_first_name, ls.last_name AS last_sender_last_name,
          (lm.sender_id = ${me}) AS last_message_mine,
          COALESCE((SELECT NOT c2.granted FROM consents c2
@@ -53,6 +53,7 @@ const SELECT = (me) => `
          (SELECT COUNT(*)::int FROM messages m
           WHERE m.conversation_id = cv.conversation_id
             AND m.sender_id IS DISTINCT FROM ${me}
+            AND m.deleted_at IS NULL
             AND m.created_at > COALESCE(r.last_read_at, '-infinity'::timestamptz)) AS unread_count
   FROM conversations cv
   JOIN learners l ON l.learner_id = cv.learner_id
@@ -61,15 +62,46 @@ const SELECT = (me) => `
   LEFT JOIN classes c ON c.class_id = l.current_class_id
   LEFT JOIN conversation_reads r ON r.conversation_id = cv.conversation_id AND r.user_id = ${me}
   LEFT JOIN LATERAL (
-    SELECT body, sender_id, created_at FROM messages
+    SELECT body, sender_id, created_at, deleted_at FROM messages
     WHERE conversation_id = cv.conversation_id
     ORDER BY created_at DESC LIMIT 1
   ) lm ON true
   LEFT JOIN users ls ON ls.user_id = lm.sender_id`;
 
-const MESSAGE_COLUMNS = `
-  m.message_id, m.conversation_id, m.body, m.created_at, m.sender_id,
-  u.first_name AS sender_first_name, u.last_name AS sender_last_name, u.role AS sender_role`;
+/**
+ * The other side of a message, for its ticks (`ou` is a user who read or received it):
+ * for a parent's message any teacher or school admin, for a staff message the parent.
+ */
+const OTHER_SIDE = `ou.user_id IS DISTINCT FROM m.sender_id AND CASE
+    WHEN m.sender_id = cv.guardian_id THEN ou.role IN ('teacher', 'school_admin')
+    ELSE ou.user_id = cv.guardian_id END`;
+
+/**
+ * A message as the app shows it: the text (null once deleted), whether it was edited,
+ * the message it replies to, and its tick: 'seen', 'delivered' or 'sent'.
+ */
+const MESSAGE_SELECT = `
+  SELECT m.message_id, m.conversation_id, m.body, m.created_at, m.edited_at, m.sender_id,
+         (m.deleted_at IS NOT NULL) AS deleted, m.reply_to_id,
+         u.first_name AS sender_first_name, u.last_name AS sender_last_name, u.role AS sender_role,
+         CASE WHEN rm.message_id IS NULL THEN NULL ELSE json_build_object(
+           'message_id', rm.message_id, 'body', rm.body, 'deleted', rm.deleted_at IS NOT NULL,
+           'sender_id', rm.sender_id, 'sender_first_name', ru.first_name, 'sender_last_name', ru.last_name
+         ) END AS reply_to,
+         CASE
+           WHEN EXISTS (SELECT 1 FROM conversation_reads r JOIN users ou ON ou.user_id = r.user_id
+                        WHERE r.conversation_id = m.conversation_id AND r.last_read_at >= m.created_at
+                          AND ${OTHER_SIDE}) THEN 'seen'
+           WHEN EXISTS (SELECT 1 FROM conversation_deliveries d JOIN users ou ON ou.user_id = d.user_id
+                        WHERE d.conversation_id = m.conversation_id AND d.last_delivered_at >= m.created_at
+                          AND ${OTHER_SIDE}) THEN 'delivered'
+           ELSE 'sent'
+         END AS status
+  FROM messages m
+  JOIN conversations cv ON cv.conversation_id = m.conversation_id
+  LEFT JOIN users u ON u.user_id = m.sender_id
+  LEFT JOIN messages rm ON rm.message_id = m.reply_to_id
+  LEFT JOIN users ru ON ru.user_id = rm.sender_id`;
 
 class Conversation {
   /** The conversations `user` can see, newest activity first. */
@@ -122,8 +154,7 @@ class Conversation {
       filter = 'AND m.created_at < $3';
     }
     const { rows } = await pool.query(
-      `SELECT ${MESSAGE_COLUMNS}
-       FROM messages m LEFT JOIN users u ON u.user_id = m.sender_id
+      `${MESSAGE_SELECT}
        WHERE m.conversation_id = $1 ${filter}
        ORDER BY m.created_at DESC, m.message_id DESC
        LIMIT $2`,
@@ -132,12 +163,39 @@ class Conversation {
     return { messages: rows.slice(0, limit).reverse(), hasMore: rows.length > limit };
   }
 
-  static async findMessage(messageId) {
-    const { rows } = await pool.query(
-      `SELECT ${MESSAGE_COLUMNS} FROM messages m LEFT JOIN users u ON u.user_id = m.sender_id WHERE m.message_id = $1`,
+  static async findMessage(messageId, client = pool) {
+    const { rows } = await client.query(`${MESSAGE_SELECT} WHERE m.message_id = $1`, [messageId]);
+    return rows[0];
+  }
+
+  /** The message with its stored text locked for an edit or a delete (call in a transaction). */
+  static async lockMessage(messageId, client) {
+    const { rows } = await client.query('SELECT * FROM messages WHERE message_id = $1 FOR UPDATE', [messageId]);
+    return rows[0];
+  }
+
+  /** Replaces a message's text, keeping the old wording in message_edits (school admins only). */
+  static async editMessage(messageId, body, client) {
+    await client.query(
+      `INSERT INTO message_edits (message_id, previous_body) SELECT message_id, body FROM messages WHERE message_id = $1`,
       [messageId]
     );
-    return rows[0];
+    await client.query('UPDATE messages SET body = $2, edited_at = CURRENT_TIMESTAMP WHERE message_id = $1', [messageId, body]);
+  }
+
+  /** Erases a message for good: the text and every earlier wording. A placeholder stays. */
+  static async deleteMessage(messageId, client) {
+    await client.query('DELETE FROM message_edits WHERE message_id = $1', [messageId]);
+    await client.query('UPDATE messages SET body = NULL, deleted_at = CURRENT_TIMESTAMP WHERE message_id = $1', [messageId]);
+  }
+
+  /** A message's wordings, oldest first, ending with the current one. */
+  static async history(messageId) {
+    const { rows } = await pool.query(
+      `SELECT previous_body AS body, edited_at AS replaced_at FROM message_edits WHERE message_id = $1 ORDER BY edited_at`,
+      [messageId]
+    );
+    return rows;
   }
 
   /** The conversation between this learner and parent, created if needed. Returns its id. */
@@ -160,13 +218,13 @@ class Conversation {
    * changes and `created` is false (the device is resending).
    * @returns {{ messageId: string, created: boolean }}
    */
-  static async addMessage({ id, conversationId, senderId, body }, client = pool) {
+  static async addMessage({ id, conversationId, senderId, body, replyToId }, client = pool) {
     const { rows } = await client.query(
-      `INSERT INTO messages (message_id, conversation_id, sender_id, body)
-       VALUES (COALESCE($1::uuid, uuid_generate_v4()), $2, $3, $4)
+      `INSERT INTO messages (message_id, conversation_id, sender_id, body, reply_to_id)
+       VALUES (COALESCE($1::uuid, uuid_generate_v4()), $2, $3, $4, $5)
        ON CONFLICT (message_id) DO NOTHING
        RETURNING message_id, created_at`,
-      [id ?? null, conversationId, senderId, body]
+      [id ?? null, conversationId, senderId, body, replyToId ?? null]
     );
     if (!rows[0]) return { messageId: id, created: false };
     await client.query('UPDATE conversations SET last_message_at = $2 WHERE conversation_id = $1', [
@@ -184,6 +242,26 @@ class Conversation {
        VALUES ($1, $2, CURRENT_TIMESTAMP)
        ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_at = CURRENT_TIMESTAMP`,
       [conversationId, userId]
+    );
+  }
+
+  /**
+   * Records that `user`'s app has received everything in their conversations so far
+   * (the "delivered" tick). Only conversations with something new are written.
+   */
+  static async markDelivered(user) {
+    const { values, add } = params();
+    const me = add(user.userId);
+    await pool.query(
+      `INSERT INTO conversation_deliveries (conversation_id, user_id, last_delivered_at)
+       SELECT cv.conversation_id, ${me}, CURRENT_TIMESTAMP
+       FROM conversations cv JOIN learners l ON l.learner_id = cv.learner_id
+       WHERE ${scopeFor(user, add)}
+         AND cv.last_message_at > COALESCE(
+           (SELECT d.last_delivered_at FROM conversation_deliveries d
+            WHERE d.conversation_id = cv.conversation_id AND d.user_id = ${me}), '-infinity'::timestamptz)
+       ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_delivered_at = EXCLUDED.last_delivered_at`,
+      values
     );
   }
 

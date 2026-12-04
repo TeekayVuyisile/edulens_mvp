@@ -8,7 +8,10 @@ import {
   learnerGuardians,
   searchLearners,
   listConversations,
+  deleteMessage,
+  editMessage,
   markConversationRead,
+  messageHistory,
   sendMessage,
   startConversation,
   unreadSummary,
@@ -24,12 +27,17 @@ import {
 // every query to what the caller's role may see.
 const router = express.Router();
 
-validateUuidParams(router, ['conversationId', 'announcementId', 'learnerId']);
+validateUuidParams(router, ['conversationId', 'announcementId', 'learnerId', 'messageId']);
 
 router.use(protect(['parent', 'teacher', 'school_admin']));
 
 const staffOnly = (req, res, next) => {
   if (req.user.role === 'parent') throw new HttpError(403, 'Only school staff can do this');
+  next();
+};
+
+const adminOnly = (req, res, next) => {
+  if (req.user.role !== 'school_admin') throw new HttpError(403, 'Only school admins can see earlier versions of a message');
   next();
 };
 
@@ -63,7 +71,10 @@ router.post('/conversations', validate([
 router.get('/conversations/:conversationId', validate([
   query('before').optional().isISO8601(),
 ]), getConversation);
-router.post('/conversations/:conversationId/messages', validate([deviceId('id'), messageBody()]), sendMessage);
+router.post('/conversations/:conversationId/messages', validate([deviceId('id'), deviceId('reply_to_id'), messageBody()]), sendMessage);
+router.patch('/conversations/:conversationId/messages/:messageId', validate([messageBody()]), editMessage);
+router.delete('/conversations/:conversationId/messages/:messageId', deleteMessage);
+router.get('/conversations/:conversationId/messages/:messageId/history', adminOnly, messageHistory);
 router.post('/conversations/:conversationId/read', markConversationRead);
 
 router.get('/learners', staffOnly, validate([query('search').optional().isString().isLength({ max: 100 })]), searchLearners);
