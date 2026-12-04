@@ -7,11 +7,13 @@ import Notification from '../../models/Notification.js';
 import { withTransaction } from '../../db/transaction.js';
 import { teacherTeachesLearner } from '../../services/access.js';
 import { appPath, notify } from '../../services/notifications.js';
-import { HttpError, badRequest, notFound } from '../../utils/httpError.js';
+import { HttpError, badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { created, ok, pageParams } from '../../utils/respond.js';
 
 // /api/messages: conversations between parents and the school. Shared by
 // parents, teachers and school admins; the models scope every query by role.
+// Senders may edit their messages (school admins can read earlier wordings), delete
+// them while the other side hasn't seen them, and reply to a particular message.
 
 export const MESSAGES_PER_HOUR = 30;
 
@@ -86,7 +88,9 @@ const tellOthers = async (conversation, message) => {
 };
 
 // GET /api/messages/unread
+// The app asks for this regularly, so it also records that new messages reached this person.
 export const unreadSummary = async (req, res) => {
+  await Conversation.markDelivered(req.user);
   const [conversations, announcements, notifications] = await Promise.all([
     Conversation.unreadCount(req.user),
     Announcement.unreadCount(req.user),
@@ -97,6 +101,7 @@ export const unreadSummary = async (req, res) => {
 
 // GET /api/messages/conversations?learner_id=&unread=true&page=
 export const listConversations = async (req, res) => {
+  await Conversation.markDelivered(req.user);
   const { page, limit } = pageParams(req.query);
   const { conversations, total } = await Conversation.list(req.user, {
     learnerId: req.query.learner_id,
@@ -180,7 +185,7 @@ export const getConversation = async (req, res) => {
   ok(res, { conversation, messages, has_more: hasMore, can_reply: !closed, closed_reason: closed });
 };
 
-// POST /api/messages/conversations/:conversationId/messages { body, id? }
+// POST /api/messages/conversations/:conversationId/messages { body, id?, reply_to_id? }
 export const sendMessage = async (req, res) => {
   const { user } = req;
   const replay = await storedMessage(user, req.body.id, (m) => m.conversation_id === req.params.conversationId);
@@ -189,17 +194,89 @@ export const sendMessage = async (req, res) => {
   const conversation = await findOr404(user, req.params.conversationId);
   const closed = closedReason(conversation);
   if (closed) throw badRequest(closed);
+  const replyToId = req.body.reply_to_id || null;
+  if (replyToId) {
+    const original = await Conversation.findMessage(replyToId);
+    if (!original || original.conversation_id !== conversation.conversation_id) {
+      throw badRequest('You can only reply to a message in this conversation', {
+        errors: [{ path: 'reply_to_id', msg: 'Choose a message in this conversation' }],
+      });
+    }
+    if (original.deleted) throw badRequest('That message was deleted, so you can’t reply to it');
+  }
   await checkSendingLimit(user.userId);
 
   const { messageId } = await withTransaction((client) =>
     Conversation.addMessage(
-      { id: req.body.id, conversationId: conversation.conversation_id, senderId: user.userId, body: req.body.body },
+      { id: req.body.id, conversationId: conversation.conversation_id, senderId: user.userId, body: req.body.body, replyToId },
       client
     )
   );
   const message = await Conversation.findMessage(messageId);
   await tellOthers(conversation, message);
   created(res, { message }, 'Message sent');
+};
+
+/**
+ * A message of the caller's own in a conversation they can see, locked for a change.
+ * Someone else's message is refused; one from another conversation is "not found".
+ */
+const ownMessageForUpdate = async (user, conversation, messageId, client) => {
+  const message = await Conversation.lockMessage(messageId, client);
+  if (!message || message.conversation_id !== conversation.conversation_id) throw notFound('Message not found');
+  if (message.sender_id !== user.userId) throw new HttpError(403, 'You can only change your own messages');
+  return message;
+};
+
+// PATCH /api/messages/conversations/:conversationId/messages/:messageId { body }
+// The sender may edit at any time while the conversation is open. It shows as edited;
+// school admins can read the earlier wording.
+export const editMessage = async (req, res) => {
+  const { user } = req;
+  const conversation = await findOr404(user, req.params.conversationId);
+  const closed = closedReason(conversation);
+  if (closed) throw badRequest(closed);
+
+  const changed = await withTransaction(async (client) => {
+    const message = await ownMessageForUpdate(user, conversation, req.params.messageId, client);
+    if (message.deleted_at) throw badRequest('This message was deleted, so it can’t be edited');
+    if (message.body === req.body.body) return false;
+    await Conversation.editMessage(message.message_id, req.body.body, client);
+    return true;
+  });
+  ok(res, { message: await Conversation.findMessage(req.params.messageId) }, changed ? 'Message edited' : 'No changes');
+};
+
+// DELETE /api/messages/conversations/:conversationId/messages/:messageId
+// Only until the other side has seen it. The text is erased; a placeholder remains.
+export const deleteMessage = async (req, res) => {
+  const { user } = req;
+  const conversation = await findOr404(user, req.params.conversationId);
+
+  const deleted = await withTransaction(async (client) => {
+    const message = await ownMessageForUpdate(user, conversation, req.params.messageId, client);
+    if (message.deleted_at) return false;
+    const { status } = await Conversation.findMessage(message.message_id, client);
+    if (status === 'seen') {
+      throw conflict(
+        user.role === 'parent'
+          ? 'The school has already seen this message, so it can’t be deleted. You can edit it instead.'
+          : 'The parent has already seen this message, so it can’t be deleted. You can edit it instead.'
+      );
+    }
+    await Conversation.deleteMessage(message.message_id, client);
+    return true;
+  });
+  ok(res, { message: await Conversation.findMessage(req.params.messageId) }, deleted ? 'Message deleted' : 'Already deleted');
+};
+
+// GET /api/messages/conversations/:conversationId/messages/:messageId/history (school admins)
+// Every earlier wording of an edited message, for the school's safeguarding record.
+export const messageHistory = async (req, res) => {
+  const conversation = await findOr404(req.user, req.params.conversationId);
+  const message = await Conversation.findMessage(req.params.messageId);
+  if (!message || message.conversation_id !== conversation.conversation_id) throw notFound('Message not found');
+  ok(res, { message, versions: await Conversation.history(message.message_id) });
 };
 
 // POST /api/messages/conversations/:conversationId/read

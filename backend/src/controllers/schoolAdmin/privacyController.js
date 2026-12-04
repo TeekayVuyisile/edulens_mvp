@@ -127,7 +127,8 @@ export const exportLearner = async (req, res) => {
     pool.query(
       `SELECT cv.conversation_id, g.first_name || ' ' || g.last_name AS parent, cv.created_at,
               COALESCE(json_agg(json_build_object(
-                'sent_at', m.created_at, 'from', u.first_name || ' ' || u.last_name, 'role', u.role, 'message', m.body)
+                'sent_at', m.created_at, 'from', u.first_name || ' ' || u.last_name, 'role', u.role,
+                'message', COALESCE(m.body, '(deleted)'), 'edited_at', m.edited_at)
                 ORDER BY m.created_at) FILTER (WHERE m.message_id IS NOT NULL), '[]') AS messages
        FROM conversations cv
        JOIN users g ON g.user_id = cv.guardian_id

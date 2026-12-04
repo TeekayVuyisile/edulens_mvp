@@ -40,10 +40,10 @@ const ConversationRow = ({ conversation: c, role }) => {
         <span className="el-inbox__main">
           <span className="el-inbox__title">{title}</span>
           <span className="el-inbox__context">{context}</span>
-          {c.last_message && (
+          {(c.last_message || c.last_message_deleted) && (
             <span className="el-inbox__preview">
               {who && `${who}: `}
-              {c.last_message}
+              {c.last_message_deleted ? <em>This message was deleted</em> : c.last_message}
             </span>
           )}
         </span>

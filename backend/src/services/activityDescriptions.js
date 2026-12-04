@@ -97,6 +97,8 @@ const PATTERNS = [
 
   ['POST', '/api/messages/conversations', 'Started a conversation'],
   ['POST', `/api/messages/conversations/${ID}/messages`, 'Sent a message'],
+  ['PATCH', `/api/messages/conversations/${ID}/messages/${ID}`, 'Edited a message'],
+  ['DELETE', `/api/messages/conversations/${ID}/messages/${ID}`, 'Deleted a message'],
   ['POST', '/api/messages/announcements', 'Sent an announcement'],
 ].map(([method, path, label]) => ({ method, regex: new RegExp(`^${path}$`), label }));
 
