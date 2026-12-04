@@ -28,7 +28,7 @@ Every message carries a `status`, shown to the sender:
 | Status | Meaning |
 |---|---|
 | `sent` ✓ | Stored on the server. |
-| `delivered` ✓✓ | The other side's app has received it: one of them fetched their messages or unread count. In M2 this also arrives instantly over the live connection. |
+| `delivered` ✓✓ | The other side's app has received it: it connected, acknowledged the live message, or fetched messages or the unread count. |
 | `seen` ✓✓ (blue) | **A parent's message:** any of the child's teachers or a school admin opened the conversation after it was sent. **A staff message:** the parent did. |
 
 These are worked out from `conversation_reads` (seen) and `conversation_deliveries`
@@ -53,10 +53,50 @@ don't count as unread.
 ones carry `edited_at`. Edit history is removed with its conversation (for example when a
 learner's records are anonymised).
 
+## Real time (socket.io)
+
+The API and live messaging share one HTTP server; socket.io listens on **`/api/socket.io`**
+(`backend/src/services/realtime.js`, started in `server.js`).
+
+- **Signing in:** the app connects with the same token as the API (`auth: { token }`). It
+  goes through the same checks: deactivated accounts, suspended schools and tokens from
+  before a password change are refused. Parents, teachers and school admins only.
+- **Who receives what:** each person joins a private room (`user:<id>`). Events about a
+  conversation go to everyone who can see it: the parent (while linked to the child), the
+  child's current teachers and the school's admins. Nobody else is told, not even that it
+  exists.
+
+| Event (server → app) | Payload | When |
+|---|---|---|
+| `message:new` | `{ conversation_id, message }` | A message was sent (also to the sender's other devices) |
+| `message:updated` | `{ conversation_id, message }` | Edited or deleted |
+| `receipts` | `{ conversation_id }` | Ticks changed; an open conversation fetches the latest statuses |
+| `typing` | `{ conversation_id, user_id, name, role, typing }` | Someone else is typing (or stopped) |
+| `announcement:new` | `{ announcement_id }` | To the parents it was sent to |
+| `unread` | `{}` | Your counts changed, e.g. you read a conversation on another device |
+
+| Event (app → server) | Payload | |
+|---|---|---|
+| `delivered` | `{ conversation_id }` | This app received a message, so the sender sees ✓✓ |
+| `typing` | `{ conversation_id, typing }` | At most once a second per conversation (the app sends it every 2.5 s while typing). Only for conversations the person can see. |
+
+**No ping-pong:** receipts are sent only when ticks really change. Opening a conversation
+with nothing new to read, or checking in with nothing new delivered, sends nothing. Two
+open screens therefore never keep refreshing each other.
+
+**Backup:** the app still polls, every 2 minutes while connected and every 30 seconds while
+not (the conversation page every 15 s only while not connected). After a reconnect it
+fetches anything missed. Free Render instances sleep after 15 minutes, so the connection
+drops; socket.io reconnects with back-off (1–15 s) once the API is awake.
+
+**Hosting:** Render web services support websockets, so no setting is needed. The socket's
+CORS origin is `FRONTEND_URL`, the same as the API's. Locally the Vite proxy forwards
+websockets (`ws: true`). There is one API instance. If it is ever scaled to several, add
+the socket.io Redis adapter so rooms are shared.
+
 ## Phases
 
 - **M1: data and API** (migration 020): this page.
-- **M2: real time.** socket.io: new messages, edits, deletions, ticks and unread counts
-  arrive instantly, plus a "typing…" indicator. Polling stays as a backup.
+- **M2: real time** (socket.io): see *Real time* above.
 - **M3: screens.** Ticks, *Edited*, reply quotes, and Reply / Edit / Delete on long-press
   (phones) or a menu (desktop).

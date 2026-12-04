@@ -57,6 +57,8 @@ export default defineConfig({
         // Override with API_PROXY_TARGET when the API runs on another port.
         target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:5000',
         changeOrigin: true,
+        // Live messaging (socket.io on /api/socket.io) needs websockets passed through.
+        ws: true,
       },
     },
   },

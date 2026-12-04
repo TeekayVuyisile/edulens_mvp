@@ -236,33 +236,75 @@ class Conversation {
     return { messageId: rows[0].message_id, created: true };
   }
 
+/**
+   * Marks a conversation read up to now. Returns whether that read anything new from
+   * someone else (only then do the senders' ticks change).
+   */
   static async markRead(conversationId, userId, client = pool) {
+    const { rows } = await client.query(
+      `SELECT EXISTS (
+         SELECT 1 FROM messages m
+         WHERE m.conversation_id = $1 AND m.sender_id IS DISTINCT FROM $2
+           AND m.created_at > COALESCE(
+             (SELECT last_read_at FROM conversation_reads WHERE conversation_id = $1 AND user_id = $2),
+             '-infinity'::timestamptz)
+       ) AS fresh`,
+      [conversationId, userId]
+    );
     await client.query(
       `INSERT INTO conversation_reads (conversation_id, user_id, last_read_at)
        VALUES ($1, $2, CURRENT_TIMESTAMP)
        ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_at = CURRENT_TIMESTAMP`,
       [conversationId, userId]
     );
+    return rows[0].fresh;
+  }
+
+  /**
+   * Everyone who can see a conversation, with an active account: the parent (while
+   * linked to the child), the child's current teachers and the school's admins.
+   */
+  static async audience(conversationId) {
+    const { rows } = await pool.query(
+      `SELECT u.user_id
+       FROM conversations cv
+       JOIN learners l ON l.learner_id = cv.learner_id
+       JOIN users u ON u.is_active AND (
+         (u.user_id = cv.guardian_id
+           AND EXISTS (SELECT 1 FROM guardian_links gl WHERE gl.guardian_id = cv.guardian_id AND gl.learner_id = cv.learner_id))
+         OR (u.role = 'school_admin' AND u.school_id = cv.school_id)
+         OR u.user_id IN (SELECT cta.teacher_id FROM class_teacher_assignments cta WHERE cta.class_id = l.current_class_id))
+       WHERE cv.conversation_id = $1`,
+      [conversationId]
+    );
+    return rows.map((r) => r.user_id);
   }
 
   /**
    * Records that `user`'s app has received everything in their conversations so far
-   * (the "delivered" tick). Only conversations with something new are written.
+   * (the "delivered" tick), or in one conversation. Only conversations with a new
+   * message from someone else are written; returns their ids.
    */
-  static async markDelivered(user) {
+  static async markDelivered(user, { conversationId } = {}) {
     const { values, add } = params();
     const me = add(user.userId);
-    await pool.query(
+    const only = conversationId ? `AND cv.conversation_id = ${add(conversationId)}` : '';
+    const { rows } = await pool.query(
       `INSERT INTO conversation_deliveries (conversation_id, user_id, last_delivered_at)
        SELECT cv.conversation_id, ${me}, CURRENT_TIMESTAMP
        FROM conversations cv JOIN learners l ON l.learner_id = cv.learner_id
-       WHERE ${scopeFor(user, add)}
-         AND cv.last_message_at > COALESCE(
-           (SELECT d.last_delivered_at FROM conversation_deliveries d
-            WHERE d.conversation_id = cv.conversation_id AND d.user_id = ${me}), '-infinity'::timestamptz)
-       ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_delivered_at = EXCLUDED.last_delivered_at`,
+       WHERE ${scopeFor(user, add)} ${only}
+         AND EXISTS (
+           SELECT 1 FROM messages m
+           WHERE m.conversation_id = cv.conversation_id AND m.sender_id IS DISTINCT FROM ${me}
+             AND m.created_at > COALESCE(
+               (SELECT d.last_delivered_at FROM conversation_deliveries d
+                WHERE d.conversation_id = cv.conversation_id AND d.user_id = ${me}), '-infinity'::timestamptz))
+       ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_delivered_at = EXCLUDED.last_delivered_at
+       RETURNING conversation_id`,
       values
     );
+    return rows.map((r) => r.conversation_id);
   }
 
   /** Messages `userId` has sent in the last hour (for the sending limit). */

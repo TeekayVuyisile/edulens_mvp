@@ -7,6 +7,7 @@ import Notification from '../../models/Notification.js';
 import { withTransaction } from '../../db/transaction.js';
 import { teacherTeachesLearner } from '../../services/access.js';
 import { appPath, notify } from '../../services/notifications.js';
+import { publishMessage, publishReceipts, publishUnread } from '../../services/realtime.js';
 import { HttpError, badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { created, ok, pageParams } from '../../utils/respond.js';
 
@@ -72,6 +73,19 @@ const storedMessage = async (user, messageId, matches) => {
   return existing;
 };
 
+/**
+ * Marks a conversation (and its notifications) read. If that read something new, the
+ * senders' ticks turn to "seen" live, and this person's other devices update their badges.
+ */
+const readConversation = async (conversation, user) => {
+  const fresh = await Conversation.markRead(conversation.conversation_id, user.userId);
+  await Notification.markSourceRead(user.userId, conversation.conversation_id);
+  if (fresh) {
+    publishReceipts([conversation.conversation_id]);
+    publishUnread([user.userId]);
+  }
+};
+
 const tellOthers = async (conversation, message) => {
   const recipients = await Conversation.recipients(conversation, message.sender_id);
   const sender = `${message.sender_first_name} ${message.sender_last_name}`;
@@ -90,7 +104,7 @@ const tellOthers = async (conversation, message) => {
 // GET /api/messages/unread
 // The app asks for this regularly, so it also records that new messages reached this person.
 export const unreadSummary = async (req, res) => {
-  await Conversation.markDelivered(req.user);
+  publishReceipts(await Conversation.markDelivered(req.user));
   const [conversations, announcements, notifications] = await Promise.all([
     Conversation.unreadCount(req.user),
     Announcement.unreadCount(req.user),
@@ -101,7 +115,7 @@ export const unreadSummary = async (req, res) => {
 
 // GET /api/messages/conversations?learner_id=&unread=true&page=
 export const listConversations = async (req, res) => {
-  await Conversation.markDelivered(req.user);
+  publishReceipts(await Conversation.markDelivered(req.user));
   const { page, limit } = pageParams(req.query);
   const { conversations, total } = await Conversation.list(req.user, {
     learnerId: req.query.learner_id,
@@ -167,6 +181,7 @@ export const startConversation = async (req, res) => {
   const conversation = await findOr404(user, conversationId);
   const message = await Conversation.findMessage(messageId);
   await tellOthers(conversation, message);
+  publishMessage(conversationId, messageId);
   created(res, { conversation, message }, 'Message sent');
 };
 
@@ -177,8 +192,7 @@ export const getConversation = async (req, res) => {
   const conversation = await findOr404(user, req.params.conversationId);
   const { messages, hasMore } = await Conversation.messages(conversation.conversation_id, { before: req.query.before });
   if (!req.query.before) {
-    await Conversation.markRead(conversation.conversation_id, user.userId);
-    await Notification.markSourceRead(user.userId, conversation.conversation_id);
+    await readConversation(conversation, user);
     conversation.unread_count = 0;
   }
   const closed = closedReason(conversation);
@@ -214,6 +228,7 @@ export const sendMessage = async (req, res) => {
   );
   const message = await Conversation.findMessage(messageId);
   await tellOthers(conversation, message);
+  publishMessage(conversation.conversation_id, messageId);
   created(res, { message }, 'Message sent');
 };
 
@@ -244,6 +259,7 @@ export const editMessage = async (req, res) => {
     await Conversation.editMessage(message.message_id, req.body.body, client);
     return true;
   });
+  if (changed) publishMessage(conversation.conversation_id, req.params.messageId, 'message:updated');
   ok(res, { message: await Conversation.findMessage(req.params.messageId) }, changed ? 'Message edited' : 'No changes');
 };
 
@@ -267,6 +283,7 @@ export const deleteMessage = async (req, res) => {
     await Conversation.deleteMessage(message.message_id, client);
     return true;
   });
+  if (deleted) publishMessage(conversation.conversation_id, req.params.messageId, 'message:updated');
   ok(res, { message: await Conversation.findMessage(req.params.messageId) }, deleted ? 'Message deleted' : 'Already deleted');
 };
 
@@ -282,8 +299,7 @@ export const messageHistory = async (req, res) => {
 // POST /api/messages/conversations/:conversationId/read
 export const markConversationRead = async (req, res) => {
   const conversation = await findOr404(req.user, req.params.conversationId);
-  await Conversation.markRead(conversation.conversation_id, req.user.userId);
-  await Notification.markSourceRead(req.user.userId, conversation.conversation_id);
+  await readConversation(conversation, req.user);
   ok(res, undefined, 'Marked as read');
 };
 
