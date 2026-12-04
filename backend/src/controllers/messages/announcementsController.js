@@ -4,6 +4,7 @@ import Notification from '../../models/Notification.js';
 import { appPath, notify } from '../../services/notifications.js';
 import { HttpError, badRequest, notFound } from '../../utils/httpError.js';
 import { created, ok, pageParams } from '../../utils/respond.js';
+import { publishAnnouncement } from '../../services/realtime.js';
 
 // /api/messages/announcements: from a teacher or school admin to the parents
 // of a class, or (school admins only) to every parent at the school.
@@ -84,6 +85,7 @@ export const createAnnouncement = async (req, res) => {
   const message = parents.length
     ? `Sent to ${parents.length} parent${parents.length === 1 ? '' : 's'}`
     : 'Posted. No parents have accounts yet, so nobody was notified.';
+  publishAnnouncement(announcement.announcement_id, parents.map((p) => p.user_id));
   created(res, { announcement }, message);
 };
 

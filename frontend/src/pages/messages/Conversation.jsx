@@ -6,6 +6,7 @@ import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { useAuth } from '../../contexts/useAuth';
 import { useUnread } from '../../contexts/useUnread';
+import { useRealtime, useRealtimeEvent } from '../../contexts/useRealtime';
 import http, { errorMessage } from '../../lib/http';
 import { formatDay, formatTime } from '../../lib/format';
 import {
@@ -22,8 +23,11 @@ import FormAlert from '../../components/ui/FormAlert';
 import InfoButton from '../../components/ui/InfoButton';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 
-// While a conversation is open, new replies are fetched this often.
+// While the live connection is down, new replies are fetched this often.
 const REFRESH_MS = 15000;
+// "Typing" is sent at most this often, and shown this long after the last one.
+const TYPING_EVERY_MS = 2500;
+const TYPING_SHOWN_MS = 5000;
 
 /** Messages from both lists, each once, oldest first. */
 const mergeMessages = (a, b) =>
@@ -67,8 +71,27 @@ const Thread = ({ messages, me }) => (
   </ol>
 );
 
-const Composer = ({ conversationId, onSent, plain = false }) => {
+const Composer = ({ conversationId, onSent, onTyping, plain = false }) => {
   const [body, setBody] = useState('');
+  // Tell the others when typing starts (again every few seconds) and when it stops.
+  const lastTyping = useRef(0);
+  const typed = (text) => {
+    setBody(text);
+    const now = Date.now();
+    if (text.trim() && now - lastTyping.current > TYPING_EVERY_MS) {
+      lastTyping.current = now;
+      onTyping?.(true);
+    } else if (!text.trim() && lastTyping.current) {
+      lastTyping.current = 0;
+      onTyping?.(false);
+    }
+  };
+  const stopTyping = () => {
+    if (lastTyping.current) {
+      lastTyping.current = 0;
+      onTyping?.(false);
+    }
+  };
   // Kept until the message is stored, so a retry after a dropped connection isn't sent twice.
   const [deviceId, setDeviceId] = useState(newDeviceId);
   const send = useMutation();
@@ -81,6 +104,7 @@ const Composer = ({ conversationId, onSent, plain = false }) => {
     if (result.ok) {
       setBody('');
       setDeviceId(newDeviceId());
+      stopTyping();
       onSent();
     }
   };
@@ -96,7 +120,8 @@ const Composer = ({ conversationId, onSent, plain = false }) => {
           value={body}
           maxLength={MESSAGE_MAX}
           placeholder="Write a message…"
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => typed(e.target.value)}
+          onBlur={stopTyping}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e);
           }}
@@ -122,6 +147,7 @@ const Conversation = () => {
   const { conversationId } = useParams();
   const { user } = useAuth();
   const { refresh } = useUnread();
+  const { connected, emit } = useRealtime();
   const { data, loading, error, reload } = useApi(`/api/messages/conversations/${conversationId}`);
   const [older, setOlder] = useState({ messages: [], hasMore: null, loading: false, error: null });
   const endRef = useRef(null);
@@ -129,6 +155,45 @@ const Conversation = () => {
   // ones, and nothing should disappear once it has been shown.
   const [seen, setSeen] = useState({ source: null, messages: [] });
   if (data && seen.source !== data) setSeen({ source: data, messages: mergeMessages(seen.messages, data.messages) });
+
+  // Live updates: a new message appears at once (and counts as read while the page is
+  // open), an edit or deletion replaces it, and new ticks fetch the latest statuses.
+  const showLive = (message) => setSeen((s) => ({ ...s, messages: mergeMessages(s.messages, [message]) }));
+  const [typist, setTypist] = useState(null);
+  const typistTimer = useRef(null);
+  useEffect(() => () => clearTimeout(typistTimer.current), []);
+  useRealtimeEvent('message:new', ({ conversation_id: id, message }) => {
+    if (id !== conversationId) return;
+    showLive(message);
+    if (message.sender_id !== user.user_id) {
+      setTypist((t) => (t?.userId === message.sender_id ? null : t));
+      if (document.visibilityState !== 'hidden') {
+        http.post(`/api/messages/conversations/${conversationId}/read`).then(refresh, () => {});
+      }
+    }
+  });
+  useRealtimeEvent('message:updated', ({ conversation_id: id, message }) => {
+    if (id === conversationId) showLive(message);
+  });
+  useRealtimeEvent('receipts', ({ conversation_id: id }) => {
+    if (id === conversationId) reload();
+  });
+  useRealtimeEvent('typing', ({ conversation_id: id, user_id: userId, name, typing }) => {
+    if (id !== conversationId || userId === user.user_id) return;
+    clearTimeout(typistTimer.current);
+    if (!typing) {
+      setTypist(null);
+      return;
+    }
+    setTypist({ userId, name });
+    typistTimer.current = setTimeout(() => setTypist(null), TYPING_SHOWN_MS);
+  });
+  // Coming back online: fetch anything missed while the connection was down.
+  const [wasConnected, setWasConnected] = useState(connected);
+  if (wasConnected !== connected) {
+    setWasConnected(connected);
+    if (connected) reload();
+  }
   const conversation = data?.conversation;
   const isParent = user.role === 'parent';
   useDocumentTitle(
@@ -150,11 +215,12 @@ const Conversation = () => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
   }, [latestId]);
   useEffect(() => {
+    if (connected) return undefined;
     const timer = setInterval(() => {
       if (document.visibilityState !== 'hidden') reload();
     }, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [reload]);
+  }, [reload, connected]);
 
   if (loading && !data) return <FullPageLoader label="Loading conversation…" />;
   if (error && !data) {
@@ -241,8 +307,26 @@ const Conversation = () => {
           <div ref={endRef} />
         </div>
 
+        <p className="el-typing" aria-live="polite">
+          {typist && (
+            <>
+              <span className="el-typing__dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              {typist.name} is typing…
+            </>
+          )}
+        </p>
+
         {data.can_reply ? (
-          <Composer conversationId={conversationId} onSent={reload} plain={isParent} />
+          <Composer
+            conversationId={conversationId}
+            onSent={reload}
+            onTyping={(typing) => emit('typing', { conversation_id: conversationId, typing })}
+            plain={isParent}
+          />
         ) : (
           <Alert variant="secondary" className="m-3 mb-3">
             {data.closed_reason}

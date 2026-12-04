@@ -499,3 +499,53 @@
     max-width: 92%;
   }
 }
+
+/* ---- "… is typing" (live messaging, M2) ------------------------------------ */
+.el-typing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0 1.25rem;
+  color: var(--el-text-muted);
+  font-size: 0.875rem;
+}
+
+.el-typing__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.el-typing__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: el-typing-bounce 1.2s ease-in-out infinite;
+}
+
+.el-typing__dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.el-typing__dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes el-typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-typing__dots span {
+    animation: none;
+  }
+}

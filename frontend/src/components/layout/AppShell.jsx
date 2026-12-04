@@ -4,6 +4,7 @@ import { Offcanvas } from 'react-bootstrap';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LuPanelLeftClose, LuPanelLeftOpen } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
+import { RealtimeProvider } from '../../contexts/RealtimeContext';
 import { UnreadProvider } from '../../contexts/UnreadContext';
 import { pageTransition, slideTransition } from '../../lib/motion';
 import { directionBetween } from '../../lib/parentNav';
@@ -55,6 +56,7 @@ const AppShell = () => {
   const transition = parent ? slideTransition : pageTransition;
 
   return (
+    <RealtimeProvider>
     <UnreadProvider>
       <div className={`el-shell${collapsed ? ' is-collapsed' : ''}${parent ? ' el-shell--tabbar' : ''}`}>
         <a href="#main-content" className="el-skip-link">
@@ -103,6 +105,7 @@ const AppShell = () => {
         {parent && <ParentTabBar />}
       </div>
     </UnreadProvider>
+    </RealtimeProvider>
   );
 };
 

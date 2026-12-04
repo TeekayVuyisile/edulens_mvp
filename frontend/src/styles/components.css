@@ -22,7 +22,9 @@
 .el-brand__suffix {
   margin-left: 0.3rem;
   font-weight: 600;
-  color: var(--el-text-subtle);
+  /* Muted, not subtle: the top bar is see-through, and content scrolling under it
+     (purple message bubbles) would pull the lighter grey below 4.5:1. */
+  color: var(--el-text-muted);
 }
 
 .el-brand--inverted,

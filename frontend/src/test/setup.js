@@ -3,6 +3,13 @@ import { afterEach, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { restoreApi } from './utils';
 
+// No real websocket in tests: the app's live connection is a fake that tests can drive
+// (test/fakeSocket.js).
+vi.mock('../lib/realtime', async () => {
+  const { makeSocket } = await import('./fakeSocket');
+  return { SOCKET_PATH: '/api/socket.io', createSocket: makeSocket };
+});
+
 // jsdom lacks matchMedia, which framer-motion uses for reduced-motion checks.
 if (!window.matchMedia) {
   window.matchMedia = (query) => ({

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LuMegaphone, LuMessageCirclePlus, LuMessagesSquare, LuSquarePen } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
+import { useRealtimeEvent } from '../../contexts/useRealtime';
 import { useAuth } from '../../contexts/useAuth';
 import { useUnread } from '../../contexts/useUnread';
 import { initials, timeAgo } from '../../lib/format';
@@ -116,6 +117,11 @@ const Messages = () => {
   });
   const announcements = useApi(tab === 'announcements' ? '/api/messages/announcements' : null, { page, limit: 20 });
   const query = tab === 'conversations' ? conversations : announcements;
+  // New messages, edits and announcements update the list as they happen.
+  const reloadList = () => query.reload();
+  useRealtimeEvent('message:new', reloadList);
+  useRealtimeEvent('message:updated', reloadList);
+  useRealtimeEvent('announcement:new', reloadList);
   const items = query.data?.[tab];
 
   const actions = (
