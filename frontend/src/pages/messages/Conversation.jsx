@@ -1,82 +1,55 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Form, Spinner } from 'react-bootstrap';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
-import { LuEye, LuMessagesSquare, LuSend, LuUserRound } from 'react-icons/lu';
+import toast from 'react-hot-toast';
+import { LuEye, LuMessagesSquare, LuPencil, LuReply, LuSend, LuUserRound, LuX } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { useAuth } from '../../contexts/useAuth';
 import { useUnread } from '../../contexts/useUnread';
 import { useRealtime, useRealtimeEvent } from '../../contexts/useRealtime';
 import http, { errorMessage } from '../../lib/http';
-import { formatDay, formatTime } from '../../lib/format';
-import {
-  learnerRecordPath,
-  MESSAGE_MAX,
-  messagesPath,
-  newDeviceId,
-  SENDER_ROLES,
-  VISIBILITY_NOTE,
-} from '../../lib/messaging';
+import { formatDate, formatTime } from '../../lib/format';
+import { learnerRecordPath, MESSAGE_MAX, messagesPath, newDeviceId, VISIBILITY_NOTE } from '../../lib/messaging';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FormAlert from '../../components/ui/FormAlert';
 import InfoButton from '../../components/ui/InfoButton';
 import FullPageLoader from '../../components/ui/FullPageLoader';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import MessageThread from '../../components/messages/MessageThread';
 
 // While the live connection is down, new replies are fetched this often.
 const REFRESH_MS = 15000;
 // "Typing" is sent at most this often, and shown this long after the last one.
 const TYPING_EVERY_MS = 2500;
 const TYPING_SHOWN_MS = 5000;
+// How long a message flashes after jumping to it from a reply.
+const HIGHLIGHT_MS = 1600;
 
-/** Messages from both lists, each once, oldest first. */
+/** Messages from both lists, each once, oldest first (the later list wins for the same id). */
 const mergeMessages = (a, b) =>
   [...new Map([...a, ...b].map((m) => [m.message_id, m])).values()].sort(
     (x, y) => new Date(x.created_at) - new Date(y.created_at) || x.message_id.localeCompare(y.message_id)
   );
 
-const Thread = ({ messages, me }) => (
-  <ol className="el-thread list-unstyled m-0">
-    {messages.map((m, i) => {
-      const mine = m.sender_id === me;
-      const day = formatDay(m.created_at);
-      const newDay = i === 0 || formatDay(messages[i - 1].created_at) !== day;
-      const sameSender = !newDay && messages[i - 1].sender_id === m.sender_id;
-      return (
-        <Fragment key={m.message_id}>
-          {newDay && (
-            <li className="el-thread__day" aria-hidden="true">
-              <span>{day}</span>
-            </li>
-          )}
-          <li className={`el-thread__message ${mine ? 'is-mine' : ''} ${sameSender ? 'is-continued' : ''}`}>
-            {!mine && !sameSender && (
-              <span className="el-thread__sender">
-                {m.sender_first_name ? `${m.sender_first_name} ${m.sender_last_name}` : 'Former user'}
-                {m.sender_role && <span className="el-thread__role"> · {SENDER_ROLES[m.sender_role]}</span>}
-              </span>
-            )}
-            <span className="el-thread__bubble">
-              <span className="visually-hidden">{mine ? 'You' : m.sender_first_name} wrote: </span>
-              {m.deleted ? <em>This message was deleted</em> : m.body}
-            </span>
-            <time className="el-thread__time" dateTime={m.created_at}>
-              <span className="visually-hidden">{day}, </span>
-              {formatTime(m.created_at)}
-            </time>
-          </li>
-        </Fragment>
-      );
-    })}
-  </ol>
-);
+const nameOf = (m, me) => (m.sender_id === me ? 'yourself' : m.sender_first_name ? `${m.sender_first_name} ${m.sender_last_name}` : 'a former user');
 
-const Composer = ({ conversationId, onSent, onTyping, plain = false }) => {
-  const [body, setBody] = useState('');
+/**
+ * The reply box. `draft` turns it into a reply to a message ({ mode: 'reply', message })
+ * or an edit of one of yours ({ mode: 'edit', message }); the bar above the box says
+ * which, and Esc or the cross cancels it.
+ */
+const Composer = ({ conversationId, me, draft, onCancelDraft, onSent, onEdited, onTyping, plain = false }) => {
+  const editing = draft?.mode === 'edit' ? draft.message : null;
+  const replyTo = draft?.mode === 'reply' ? draft.message : null;
+  const [body, setBody] = useState(editing?.body ?? '');
+  const box = useRef(null);
   // Tell the others when typing starts (again every few seconds) and when it stops.
   const lastTyping = useRef(0);
   const typed = (text) => {
     setBody(text);
+    if (editing) return; // editing isn't "typing" a new message
     const now = Date.now();
     if (text.trim() && now - lastTyping.current > TYPING_EVERY_MS) {
       lastTyping.current = now;
@@ -97,14 +70,32 @@ const Composer = ({ conversationId, onSent, onTyping, plain = false }) => {
   const send = useMutation();
   const remaining = MESSAGE_MAX - body.length;
 
+  // Starting a reply or an edit puts the cursor in the box.
+  useEffect(() => {
+    if (draft) box.current?.focus();
+  }, [draft]);
+
   const submit = async (e) => {
     e?.preventDefault();
     if (!body.trim() || send.pending) return;
-    const result = await send.run('post', `/api/messages/conversations/${conversationId}/messages`, { id: deviceId, body });
+    if (editing) {
+      const result = await send.run('patch', `/api/messages/conversations/${conversationId}/messages/${editing.message_id}`, { body });
+      if (result.ok) {
+        onEdited(result.data.message);
+        onCancelDraft();
+      }
+      return;
+    }
+    const result = await send.run('post', `/api/messages/conversations/${conversationId}/messages`, {
+      id: deviceId,
+      body,
+      ...(replyTo && { reply_to_id: replyTo.message_id }),
+    });
     if (result.ok) {
       setBody('');
       setDeviceId(newDeviceId());
       stopTyping();
+      onCancelDraft();
       onSent();
     }
   };
@@ -112,18 +103,35 @@ const Composer = ({ conversationId, onSent, onTyping, plain = false }) => {
   return (
     <Form onSubmit={submit} className="el-composer" noValidate>
       <FormAlert variant="danger">{send.fieldErrors.body ? null : send.error}</FormAlert>
+      {draft && (
+        <div className="el-composer__draft">
+          {editing ? <LuPencil aria-hidden="true" /> : <LuReply aria-hidden="true" />}
+          <div className="el-composer__draft-text">
+            <strong>{editing ? 'Editing your message' : `Replying to ${nameOf(replyTo, me)}`}</strong>
+            <span>{draft.message.body}</span>
+          </div>
+          <button type="button" className="el-icon-btn el-icon-btn--sm" onClick={onCancelDraft} aria-label={editing ? 'Cancel editing' : 'Cancel reply'}>
+            <LuX aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <Form.Group controlId="message-body">
-        <Form.Label className="visually-hidden">Write a message</Form.Label>
+        <Form.Label className="visually-hidden">{editing ? 'Edit your message' : 'Write a message'}</Form.Label>
         <Form.Control
+          ref={box}
           as="textarea"
           rows={3}
           value={body}
           maxLength={MESSAGE_MAX}
-          placeholder="Write a message…"
+          placeholder={replyTo ? 'Write your reply…' : 'Write a message…'}
           onChange={(e) => typed(e.target.value)}
           onBlur={stopTyping}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e);
+            if (e.key === 'Escape' && draft) {
+              e.preventDefault();
+              onCancelDraft();
+            }
           }}
           isInvalid={Boolean(send.fieldErrors.body)}
           aria-describedby="message-hint"
@@ -132,15 +140,64 @@ const Composer = ({ conversationId, onSent, onTyping, plain = false }) => {
       </Form.Group>
       <div className="el-composer__actions">
         <span id="message-hint" className="small text-body-secondary">
-          {remaining < 200 ? `${remaining} characters left` : plain ? 'The teacher will see this message.' : 'Ctrl + Enter to send'}
+          {remaining < 200
+            ? `${remaining} characters left`
+            : editing
+              ? 'Everyone in the conversation sees it marked “Edited”.'
+              : plain
+                ? 'The teacher will see this message.'
+                : 'Ctrl + Enter to send'}
         </span>
-        <Button type="submit" disabled={!body.trim() || send.pending} className="d-inline-flex align-items-center gap-2">
-          {send.pending ? <Spinner size="sm" aria-hidden="true" /> : <LuSend aria-hidden="true" />} Send
+        <Button
+          type="submit"
+          disabled={!body.trim() || send.pending || (editing && body === editing.body)}
+          className="d-inline-flex align-items-center gap-2"
+        >
+          {send.pending ? <Spinner size="sm" aria-hidden="true" /> : editing ? <LuPencil aria-hidden="true" /> : <LuSend aria-hidden="true" />}{' '}
+          {editing ? 'Save' : 'Send'}
         </Button>
       </div>
     </Form>
   );
 };
+
+/** A message's earlier wordings, for school admins (the school's safeguarding record). */
+const HistoryModal = ({ history, onClose }) => (
+  <Modal show={Boolean(history)} onHide={onClose} centered scrollable aria-labelledby="history-title">
+    <Modal.Header closeButton>
+      <Modal.Title id="history-title" as="h2" className="h5 mb-0">
+        Earlier versions
+      </Modal.Title>
+    </Modal.Header>
+    <Modal.Body>
+      <p className="small text-body-secondary">Only school admins can see these. Newest last.</p>
+      {history?.loading ? (
+        <p className="mb-0 d-flex align-items-center gap-2">
+          <Spinner size="sm" aria-hidden="true" /> Loading…
+        </p>
+      ) : history?.error ? (
+        <Alert variant="danger" className="mb-0">
+          {history.error}
+        </Alert>
+      ) : (
+        <ol className="el-versions">
+          {history?.versions.map((v, i) => (
+            <li key={i}>
+              <span className="el-versions__when">Until {formatDate(v.replaced_at)}, {formatTime(v.replaced_at)}</span>
+              <span className="el-versions__text">{v.body}</span>
+            </li>
+          ))}
+          {history?.message && (
+            <li className="is-current">
+              <span className="el-versions__when">Now (edited {formatDate(history.message.edited_at)}, {formatTime(history.message.edited_at)})</span>
+              <span className="el-versions__text">{history.message.body}</span>
+            </li>
+          )}
+        </ol>
+      )}
+    </Modal.Body>
+  </Modal>
+);
 
 /** One conversation: the messages (newest at the bottom), who can read it, and a reply box. */
 const Conversation = () => {
@@ -150,6 +207,14 @@ const Conversation = () => {
   const { connected, emit } = useRealtime();
   const { data, loading, error, reload } = useApi(`/api/messages/conversations/${conversationId}`);
   const [older, setOlder] = useState({ messages: [], hasMore: null, loading: false, error: null });
+  // Reply to / edit a message, confirm a delete, show earlier versions, flash a message.
+  const [draft, setDraft] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [highlighted, setHighlighted] = useState(null);
+  const highlightTimer = useRef(null);
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
+  const remove = useMutation();
   const endRef = useRef(null);
   // Every message seen since the page opened: each refresh returns only the latest
   // ones, and nothing should disappear once it has been shown.
@@ -158,7 +223,13 @@ const Conversation = () => {
 
   // Live updates: a new message appears at once (and counts as read while the page is
   // open), an edit or deletion replaces it, and new ticks fetch the latest statuses.
-  const showLive = (message) => setSeen((s) => ({ ...s, messages: mergeMessages(s.messages, [message]) }));
+  const showLive = (message) => {
+    setSeen((s) => ({ ...s, messages: mergeMessages(s.messages, [message]) }));
+    // Older messages loaded with "Load earlier" are updated too.
+    setOlder((o) => (o.messages.some((m) => m.message_id === message.message_id) ? { ...o, messages: mergeMessages(o.messages, [message]) } : o));
+    // A message being replied to or edited that was just deleted can't be any more.
+    if (message.deleted) setDraft((d) => (d?.message.message_id === message.message_id ? null : d));
+  };
   const [typist, setTypist] = useState(null);
   const typistTimer = useRef(null);
   useEffect(() => () => clearTimeout(typistTimer.current), []);
@@ -259,6 +330,48 @@ const Conversation = () => {
     }
   };
 
+  const handlers = {
+    onReply: (m) => setDraft({ mode: 'reply', message: m }),
+    onEdit: (m) => setDraft({ mode: 'edit', message: m }),
+    onDelete: (m) => setDeleting(m),
+    onCopy: (m) => {
+      navigator.clipboard?.writeText(m.body).then(
+        () => toast.success('Copied'),
+        () => toast.error('Couldn’t copy the text')
+      );
+    },
+    onHistory: async (m) => {
+      setHistory({ loading: true, versions: [] });
+      try {
+        const res = await http.get(`/api/messages/conversations/${conversationId}/messages/${m.message_id}/history`);
+        setHistory({ loading: false, versions: res.data.data.versions, message: res.data.data.message });
+      } catch (err) {
+        setHistory({ loading: false, versions: [], error: errorMessage(err) });
+      }
+    },
+    onJump: (id) => {
+      const target = document.getElementById(`message-${id}`);
+      if (!target) {
+        toast('That message is further up. Use “Load earlier messages” to see it.');
+        return;
+      }
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      clearTimeout(highlightTimer.current);
+      setHighlighted(id);
+      highlightTimer.current = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
+    },
+  };
+
+  const deleteMessage = async () => {
+    const result = await remove.run('delete', `/api/messages/conversations/${conversationId}/messages/${deleting.message_id}`);
+    if (result.ok) {
+      showLive(result.data.message);
+      toast.success('Message deleted');
+    }
+    return result;
+  };
+
   const c = conversation;
   const learnerName = `${c.learner_first_name} ${c.learner_last_name}`;
 
@@ -303,7 +416,14 @@ const Conversation = () => {
               {older.error && <div className="small text-danger mt-2">{older.error}</div>}
             </div>
           )}
-          <Thread messages={messages} me={user.user_id} />
+          <MessageThread
+            messages={messages}
+            me={user.user_id}
+            audience={isParent ? 'the school' : 'the parent'}
+            can={{ reply: data.can_reply, history: user.role === 'school_admin' }}
+            handlers={handlers}
+            highlighted={highlighted}
+          />
           <div ref={endRef} />
         </div>
 
@@ -322,8 +442,16 @@ const Conversation = () => {
 
         {data.can_reply ? (
           <Composer
+            key={draft?.mode === 'edit' ? `edit-${draft.message.message_id}` : 'new'}
             conversationId={conversationId}
+            me={user.user_id}
+            draft={draft}
+            onCancelDraft={() => setDraft(null)}
             onSent={reload}
+            onEdited={(message) => {
+              showLive(message);
+              toast.success('Message edited');
+            }}
             onTyping={(typing) => emit('typing', { conversation_id: conversationId, typing })}
             plain={isParent}
           />
@@ -333,6 +461,18 @@ const Conversation = () => {
           </Alert>
         )}
       </section>
+
+      <ConfirmDialog
+        show={Boolean(deleting)}
+        title="Delete this message?"
+        confirmLabel="Delete"
+        onConfirm={deleteMessage}
+        onClose={() => setDeleting(null)}
+      >
+        It’s removed for everyone in the conversation, who will see “This message was deleted”. You can only delete a
+        message until {isParent ? 'the school has' : 'the parent has'} seen it.
+      </ConfirmDialog>
+      <HistoryModal history={history} onClose={() => setHistory(null)} />
     </>
   );
 

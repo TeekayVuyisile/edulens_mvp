@@ -20,10 +20,10 @@ Toggle.displayName = 'RowActionsToggle';
 
 /**
  * Overflow menu for a table row.
- * items: [{ label, icon, onClick, danger?, hidden? }] (null entries become dividers)
+ * items: [{ label, icon, onClick, danger?, hidden?, disabled? }] (null entries become dividers)
  */
-const RowActions = ({ label, items }) => (
-  <Dropdown align="end" onClick={(e) => e.stopPropagation()}>
+const RowActions = ({ label, items, onToggle }) => (
+  <Dropdown align="end" onClick={(e) => e.stopPropagation()} onToggle={onToggle}>
     <Dropdown.Toggle as={Toggle} label={label} />
     <Dropdown.Menu className="el-dropdown">
       {items
@@ -36,7 +36,8 @@ const RowActions = ({ label, items }) => (
               key={item.label}
               as="button"
               onClick={item.onClick}
-              className={`d-flex align-items-center gap-2 ${item.danger ? 'text-danger' : ''}`}
+              disabled={item.disabled}
+              className={`d-flex align-items-center gap-2 ${item.danger && !item.disabled ? 'text-danger' : ''}`}
             >
               {item.icon && <item.icon aria-hidden="true" />}
               {item.label}

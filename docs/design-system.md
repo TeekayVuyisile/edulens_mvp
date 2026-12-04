@@ -83,7 +83,11 @@ app, so people who ask their OS for reduced motion get instant transitions.
   loading indicators only.
 - **Patterns:** route change = 8px fade-up (`pageTransition`). For parents it is a
   direction-aware slide (`slideTransition`): a tab to the right or a page deeper in slides in
-  from the right, going back slides the other way, and the new page starts at the top. Sidebar active item =
+  from the right, going back slides the other way, and the new page starts at the top. Pages
+  change with `AnimatePresence mode="popLayout"`: the new page mounts at once while the old one
+  fades out on top. Don't switch back to `mode="wait"`: when framer-motion loses an exit's
+  "complete" signal, navigation hangs behind an invisible page (seen intermittently in the smoke
+  run). Sidebar active item =
   shared-layout spring (`layoutId`); inline alerts = reveal; lists = `staggerContainer` +
   `fadeUpItem`, kept to the first ~8 items.
 - Hover feedback uses colour, border or shadow, never scale that shifts layout.

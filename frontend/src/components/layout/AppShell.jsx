@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router-dom';
 import { Offcanvas } from 'react-bootstrap';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -55,6 +55,11 @@ const AppShell = () => {
   }
   const transition = parent ? slideTransition : pageTransition;
 
+  // A new page starts at the top (before it is painted, so it never flashes mid-page).
+  useLayoutEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [location.pathname]);
+
   return (
     <RealtimeProvider>
     <UnreadProvider>
@@ -94,8 +99,12 @@ const AppShell = () => {
           <DemoBanner />
           <SyncBar />
           <main id="main-content" className="el-content" tabIndex={-1}>
-            {/* A new page starts at the top, once the old one has gone. */}
-            <AnimatePresence mode="wait" initial={false} custom={route.direction} onExitComplete={() => window.scrollTo?.(0, 0)}>
+            {/*
+              "popLayout": the new page mounts at once while the old one fades out on top of
+              it. ("wait" made the new page wait for the old one's exit to report complete,
+              and when framer-motion lost that report, navigation hung on an invisible page.)
+            */}
+            <AnimatePresence mode="popLayout" initial={false} custom={route.direction}>
               <motion.div key={location.pathname} custom={route.direction} {...transition}>
                 {outlet}
               </motion.div>
