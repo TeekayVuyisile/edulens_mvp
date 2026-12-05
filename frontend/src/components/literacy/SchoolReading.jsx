@@ -9,15 +9,7 @@ import { downloadFile } from '../../lib/download';
 import { SUBTASKS } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
-
-const bandLine = (counts) =>
-  [
-    counts.on_track && `${counts.on_track} on track`,
-    counts.needs_support && `${counts.needs_support} need support`,
-    counts.urgent && `${counts.urgent} need urgent support`,
-  ]
-    .filter(Boolean)
-    .join(' · ') || 'No results';
+import BandBars from '../charts/BandBars';
 
 /** School-wide reading progress, with a CSV of every score. */
 const SchoolReading = () => {
@@ -132,25 +124,35 @@ const SchoolReading = () => {
                   </tbody>
                 </Table>
               </div>
-              <ul className="el-list">
-                {analytics.grades.map((grade) => (
-                  <li key={grade.grade}>
-                    <div>
-                      <div className="el-cell-primary">{gradeLabel(grade.grade)}</div>
-                      <div className="el-cell-secondary">{bandLine(grade)}</div>
-                    </div>
-                    <span className="tabular-nums">{grade.learners}</span>
-                  </li>
-                ))}
-              </ul>
-              <ul className="el-list">
-                {analytics.skills.map((skill) => (
-                  <li key={skill.subtask}>
-                    <span className="el-cell-primary">{SUBTASKS[skill.subtask].label}</span>
-                    <span className="el-cell-secondary text-end">{bandLine(skill.this_term)}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="el-panel__body d-grid gap-4">
+                <div>
+                  <h3 className="el-chart-heading">
+                    Levels per grade <span>· each learner’s weakest skill in term {analytics.term}</span>
+                  </h3>
+                  <BandBars
+                    label={`Reading levels per grade in term ${analytics.term}`}
+                    rows={analytics.grades.map((grade) => ({
+                      id: grade.grade,
+                      name: gradeLabel(grade.grade),
+                      meta: `${grade.learners} learner${grade.learners === 1 ? '' : 's'}`,
+                      counts: grade,
+                    }))}
+                  />
+                </div>
+                <div>
+                  <h3 className="el-chart-heading">
+                    Levels per skill <span>· the whole school</span>
+                  </h3>
+                  <BandBars
+                    label={`Reading levels per skill in term ${analytics.term}`}
+                    rows={analytics.skills.map((skill) => ({
+                      id: skill.subtask,
+                      name: SUBTASKS[skill.subtask].label,
+                      counts: skill.this_term,
+                    }))}
+                  />
+                </div>
+              </div>
             </>
           )}
         </>

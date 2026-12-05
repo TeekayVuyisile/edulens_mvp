@@ -155,6 +155,25 @@ helpers in `lib/progress.js`):
 - `LevelDistribution`: learners per CAPS level 1–7 with the expectation divider, a legend and a
   summary sentence; each column is a button whose name lists its learners.
 
+Phase B adds:
+
+- `RankedMeters`: the generic ranked meter list (`SubjectMeters` wraps it). An optional
+  `compare` value (a learner's class average) is a hollow ring on the track, also given in words
+  in the row and the meter's name, with a legend. A row with no value shows "No marks yet" last.
+  `className="el-meters--compact"` for tight lists such as the teacher's classes.
+- `BandBars`: reading levels as 100% stacked rows (on track `#166534`, needs support `#D97706`,
+  urgent `#B91C1C`, not assessed grey; validated: CVD ΔE 14.7, all ≥ 3:1). 2px gaps between
+  segments, counts inside when there's room (dark text on amber), "12 of 20 on track" at the
+  end, a sentence per row for screen readers and a table. With `onSelect` the segments are
+  toggle buttons (the class Reading tab filters its list with them).
+- `ClassOverview`: the marksheet's class trend, subject meters and learners per CAPS level.
+- Meters and band rows stack (name and value above a full-width bar) on phones and whenever
+  their own container is narrower than 560px (container queries).
+- Hidden data tables sit inside a `.visually-hidden` wrapper: a table ignores the 1px width,
+  so hiding the table itself made pages scroll sideways.
+- Class names: these charts use `.el-rank*`; `.el-meter*` belongs to `ProgressMeter` /
+  `CapacityMeter` and must not be reused.
+
 Colour has one meaning across them: indigo `#4F46E5` = at or above the grade expectation, amber
 `#D97706` = below it (validated pair, CVD ΔE 34). Animations are skipped under reduced motion.
 

@@ -68,5 +68,8 @@ describe('performance report', () => {
     expect(data.classes[0]).toMatchObject({ class_name: 'Grade 3A', average: 60, marks_below_50: 1 });
     expect(data.needsSupport.map((l) => l.first_name)).toEqual(['Struggling']);
     expect(otherTerm.body.data.summary.marks).toBe(0);
+    // The term trend covers the whole year, whichever term is picked.
+    expect(data.terms).toEqual([{ term: 2, average: 60, marks: 2 }]);
+    expect(otherTerm.body.data.terms).toEqual(data.terms);
   });
 });

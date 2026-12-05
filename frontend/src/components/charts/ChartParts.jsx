@@ -16,26 +16,28 @@ export const ChartTip = ({ x, y, width, title, children }) => {
 
 /** The same numbers as a table, for screen readers and anyone who can't use the hover. */
 export const SrTable = ({ caption, head, rows }) => (
-  <table className="visually-hidden">
-    <caption>{caption}</caption>
-    <thead>
-      <tr>
-        {head.map((h) => (
-          <th key={h} scope="col">
-            {h}
-          </th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row) => (
-        <tr key={row[0]}>
-          <th scope="row">{row[0]}</th>
-          {row.slice(1).map((cell, i) => (
-            <td key={`${head[i + 1]}`}>{cell}</td>
+  <div className="visually-hidden">
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          {head.map((h) => (
+            <th key={h} scope="col">
+              {h}
+            </th>
           ))}
         </tr>
-      ))}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row[0]}>
+            <th scope="row">{row[0]}</th>
+            {row.slice(1).map((cell, i) => (
+              <td key={`${head[i + 1]}`}>{cell}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 );

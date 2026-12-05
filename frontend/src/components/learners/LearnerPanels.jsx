@@ -30,33 +30,6 @@ export const LevelPill = ({ percentage }) => {
   );
 };
 
-export const SubjectMarksPanel = ({ learner, performance }) => (
-  <Panel id="marks-heading" title="Marks by subject" subtitle="Average of all marked assessments, with the CAPS achievement level.">
-    {performance.length === 0 ? (
-      <EmptyState compact icon={LuChartColumn} title="No marks yet">
-        Marks appear here once {learner.first_name}’s teacher records an assessment.
-      </EmptyState>
-    ) : (
-      <ul className="el-list">
-        {performance.map((subject) => (
-          <li key={subject.subject_name}>
-            <div className="min-w-0">
-              <div className="el-cell-primary">{subject.subject_name}</div>
-              <div className="el-cell-secondary">
-                {subject.assessments} assessment{subject.assessments === 1 ? '' : 's'}
-              </div>
-            </div>
-            <div className="d-flex align-items-center gap-3">
-              <LevelPill percentage={subject.average} />
-              <span className="el-cell-primary tabular-nums el-percent">{subject.average}%</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    )}
-  </Panel>
-);
-
 export const ClassHistoryPanel = ({ learner, history }) => (
   <Panel id="history-heading" title="Class history" subtitle={`Every class ${learner.first_name} has been in.`}>
     {history.length === 0 ? (

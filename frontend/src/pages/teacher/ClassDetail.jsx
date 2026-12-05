@@ -18,6 +18,7 @@ import ImportLearnersModal from '../../components/learners/ImportLearnersModal';
 import AssessmentFormModal from './components/AssessmentFormModal';
 import ClassReadingTab from '../../components/literacy/ClassReadingTab';
 import ClassProgress from '../../components/literacy/ClassProgress';
+import ClassOverview from '../../components/charts/ClassOverview';
 import ReadingGroups from '../../components/literacy/ReadingGroups';
 
 const TABS = ['learners', 'marks', 'assessments', 'reading', 'groups', 'progress'];
@@ -88,6 +89,8 @@ const LearnersTab = ({ learners, klass, onAdd }) => {
 const MarksheetTab = ({ classId }) => {
   const [term, setTerm] = useState('');
   const { data, loading } = useApi(`/api/teacher/classes/${classId}/marksheet`, { term: term || undefined });
+  // The class trend always covers the whole year, whichever term is picked.
+  const year = useApi(term ? `/api/teacher/classes/${classId}/marksheet` : null);
 
   return (
     <>
@@ -111,6 +114,8 @@ const MarksheetTab = ({ classId }) => {
           The marksheet fills in as you create assessments and enter marks.
         </EmptyState>
       ) : (
+        <>
+        <ClassOverview sheet={data} yearSheet={term ? year.data : data} term={term} />
         <div className="el-marksheet">
           <Table className="el-table mb-0" size="sm">
             <thead>
@@ -146,6 +151,7 @@ const MarksheetTab = ({ classId }) => {
             </tbody>
           </Table>
         </div>
+        </>
       )}
     </>
   );

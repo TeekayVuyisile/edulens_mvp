@@ -68,6 +68,10 @@
 }
 
 .el-trend__rule-label {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--el-text-muted);
   font-size: 11px;
   font-weight: 600;
@@ -187,7 +191,8 @@
 .el-meters {
   margin: 0;
   --el-meter-name: minmax(9rem, 15rem);
-  --el-meter-value: 8.5rem;
+  --el-meter-value: 9.75rem;
+  container-type: inline-size;
 }
 
 .el-meters__scale {
@@ -218,7 +223,7 @@
   list-style: none;
 }
 
-.el-meter {
+.el-rank {
   display: grid;
   grid-template-columns: var(--el-meter-name) minmax(0, 1fr) var(--el-meter-value);
   gap: 1.25rem;
@@ -227,46 +232,46 @@
   border-top: 1px solid var(--el-border);
 }
 
-.el-meter:first-child {
+.el-rank:first-child {
   border-top: 0;
 }
 
-.el-meter__name {
+.el-rank__name {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
 }
 
-.el-meter__meta {
+.el-rank__meta {
   color: var(--el-text-muted);
   font-size: 0.8125rem;
 }
 
-.el-meter__track {
+.el-rank__track {
   position: relative;
   height: 10px;
   border-radius: 999px;
   background: #e0e7ff;
 }
 
-.el-meter__track.is-below {
+.el-rank__track.is-below {
   background: #fef3c7;
 }
 
-.el-meter__fill {
+.el-rank__fill {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 999px;
   background: var(--el-primary);
 }
 
-.is-below .el-meter__fill {
+.is-below .el-rank__fill {
   background: #d97706;
 }
 
 /* The expectation marker sits on every track, so the eye can run down the column. */
-.el-meter__mark {
+.el-rank__mark {
   position: absolute;
   top: -5px;
   bottom: -5px;
@@ -278,14 +283,14 @@
   opacity: 0.55;
 }
 
-.el-meter__value {
+.el-rank__value {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.625rem;
 }
 
-.el-meter__percent {
+.el-rank__percent {
   color: var(--el-text);
   font-size: 1.0625rem;
   font-weight: 700;
@@ -296,12 +301,12 @@
     display: none;
   }
 
-  .el-meter {
+  .el-rank {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem 0.75rem;
   }
 
-  .el-meter__track {
+  .el-rank__track {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -693,4 +698,355 @@
   .el-dist__tip {
     animation: none;
   }
+}
+
+/* ---- Phase B: comparison marker on meters ------------------------------------ */
+.el-meters__legend {
+  margin-bottom: 0.5rem;
+}
+
+.el-legend__ring {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--el-text);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.el-legend__tick {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--el-text);
+  opacity: 0.55;
+}
+
+.el-rank__compare {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid var(--el-text);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;
+  transform: translate(-50%, -50%);
+}
+
+/* A compact list, e.g. the teacher's classes on the dashboard. */
+.el-meters--compact {
+  --el-meter-name: minmax(7rem, 11rem);
+  --el-meter-value: 9.25rem;
+}
+
+.el-meters--compact .el-rank {
+  gap: 1rem;
+  padding: 0.625rem 0;
+}
+
+/* ---- Phase B: 100% stacked reading levels ------------------------------------ */
+.el-band--on_track {
+  --el-band: #166534;
+  --el-band-ink: #fff;
+  background: #166534;
+}
+
+.el-band--needs_support {
+  --el-band: #d97706;
+  --el-band-ink: #0f172a;
+  background: #d97706;
+}
+
+.el-band--urgent {
+  --el-band: #b91c1c;
+  --el-band-ink: #fff;
+  background: #b91c1c;
+}
+
+.el-band--no_level {
+  --el-band: #e2e8f0;
+  --el-band-ink: #334155;
+  background: #e2e8f0;
+}
+
+.el-bands {
+  margin: 0;
+  container-type: inline-size;
+}
+
+.el-bands__legend {
+  margin-bottom: 0.75rem;
+}
+
+.el-bands__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-bands__row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) 7.5rem;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--el-border);
+}
+
+.el-bands__row:first-child {
+  border-top: 0;
+}
+
+/* A single bar with no row name (e.g. the class at a glance). */
+.el-bands__row:not(:has(.el-bands__name)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.el-bands__name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.el-bands__bar {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  min-width: 0;
+}
+
+.el-bands--lg .el-bands__bar {
+  height: 30px;
+}
+
+.el-bands__seg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-band-ink);
+  font: inherit;
+}
+
+.el-bands__seg:first-child,
+.el-bands__seg:first-child .el-bands__fill {
+  border-radius: 4px 0 0 4px;
+}
+
+.el-bands__seg:last-child,
+.el-bands__seg:last-child .el-bands__fill {
+  border-radius: 0 4px 4px 0;
+}
+
+.el-bands__seg:only-child,
+.el-bands__seg:only-child .el-bands__fill {
+  border-radius: 4px;
+}
+
+.el-bands__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--el-band);
+  transform-origin: left;
+}
+
+button.el-bands__seg {
+  cursor: pointer;
+}
+
+button.el-bands__seg:hover .el-bands__fill {
+  filter: brightness(1.1);
+}
+
+button.el-bands__seg:focus-visible {
+  outline: 2px solid var(--el-primary);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+.el-bands__seg.is-dimmed .el-bands__fill {
+  opacity: 0.35;
+}
+
+.el-bands__count {
+  position: relative;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.el-bands--lg .el-bands__count {
+  font-size: 0.875rem;
+}
+
+.el-bands__empty {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--el-surface-muted);
+}
+
+.el-bands__figure {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.el-bands__tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 5;
+  display: block;
+  min-width: 9rem;
+  color: var(--el-text);
+  font-size: 0.8125rem;
+  text-align: left;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: el-tip-in 0.12s ease-out;
+}
+
+.el-bands__tip .el-chart-tooltip__title,
+.el-bands__tip .el-chart-tooltip__row {
+  display: flex;
+}
+
+@media (max-width: 575.98px) {
+  .el-bands__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .el-bands__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .el-bands__row:not(:has(.el-bands__name)) .el-bands__bar {
+    grid-row: 1;
+  }
+
+  .el-meters--compact .el-rank__track {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Phase B: two charts side by side in a panel ------------------------------ */
+.el-chart-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 1200px) {
+  .el-chart-pair {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.el-chart-heading {
+  margin: 0 0 0.75rem;
+  color: var(--el-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.el-chart-heading span {
+  color: var(--el-text-muted);
+  font-weight: 500;
+}
+
+.el-marking {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.el-marking__track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  overflow: hidden;
+}
+
+.el-marking__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--el-primary);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-bands__tip {
+    animation: none;
+  }
+}
+
+
+.el-reading-skills th .el-reach {
+  margin-top: 0.625rem;
+  min-width: 11rem;
+  max-width: 24rem;
+}
+
+.el-rank__track--empty {
+  background: var(--el-surface-muted);
+}
+
+.el-marking {
+  border-bottom: 1px solid var(--el-border);
+}
+
+/* In a narrow column (not only on phones), meters and band rows stack: name and value
+   on one line, the bar full width under them. */
+@container (max-width: 560px) {
+  .el-meters__scale {
+    display: none;
+  }
+
+  .el-rank {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .el-rank__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .el-bands__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .el-bands__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .el-bands__row:not(:has(.el-bands__name)) .el-bands__bar {
+    grid-row: 1;
+  }
+}
+
+/* Tooltips on the first and last segment line up with the bar's edge, not past it. */
+.el-bands__tip.is-start {
+  left: 0;
+  transform: none;
+}
+
+.el-bands__tip.is-end {
+  right: 0;
+  left: auto;
+  transform: none;
 }

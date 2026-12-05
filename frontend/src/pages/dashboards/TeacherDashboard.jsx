@@ -15,8 +15,36 @@ import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { capsLevel, currentTerm, formatDate, gradeLabel, greeting, plural } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
+import RankedMeters from '../../components/charts/RankedMeters';
 import EmptyState from '../../components/ui/EmptyState';
 import ProgressMeter from '../../components/ui/ProgressMeter';
+
+/** Marks entered against marks expected this year, as one bar with the numbers in words. */
+const MarkingProgress = ({ marking }) => {
+  const share = Math.round((marking.marked / marking.expected) * 100);
+  const left = marking.expected - marking.marked;
+  return (
+    <div className="el-panel__body el-marking">
+      <div className="d-flex justify-content-between align-items-baseline gap-3 flex-wrap">
+        <span>
+          <strong className="tabular-nums">{marking.marked}</strong>
+          <span className="el-cell-secondary"> of {marking.expected} marks entered this year</span>
+        </span>
+        <span className="el-cell-secondary tabular-nums">{left === 0 ? 'All done' : `${left} to go`}</span>
+      </div>
+      <div
+        className="el-marking__track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={marking.expected}
+        aria-valuenow={marking.marked}
+        aria-label={`${marking.marked} of ${marking.expected} marks entered (${share}%)`}
+      >
+        <span className="el-marking__fill" style={{ width: `${share}%` }} />
+      </div>
+    </div>
+  );
+};
 
 const TeacherDashboard = () => {
   useDocumentTitle('Dashboard');
@@ -79,6 +107,7 @@ const TeacherDashboard = () => {
                 See all
               </Button>
             </div>
+            {data?.marking?.expected > 0 && <MarkingProgress marking={data.marking} />}
             {!loading && data.toMark.length === 0 ? (
               <EmptyState compact icon={LuCircleCheck} title="All marked">
                 Every learner has a mark for every assessment. Nice work.
@@ -118,25 +147,20 @@ const TeacherDashboard = () => {
                 Your school admin assigns you to classes. They’ll appear here.
               </EmptyState>
             ) : (
-              <ul className="el-list">
-                {(data?.classes ?? []).map((c) => (
-                  <li key={c.class_id}>
-                    <Link to={`/teacher/classes/${c.class_id}`} className="el-list-link">
-                      <span className="min-w-0">
-                        <span className="el-cell-primary d-block">{c.class_name}</span>
-                        <span className="el-cell-secondary">
-                          {gradeLabel(c.grade_level)} · {plural(c.learner_count, 'learner')}
-                          {c.is_primary ? ' · Class teacher' : ''}
-                        </span>
-                      </span>
-                      <span className="d-flex align-items-center gap-3">
-                        <span className="tabular-nums fw-semibold">{c.average === null ? '—' : `${c.average}%`}</span>
-                        <LuChevronRight aria-hidden="true" className="flex-shrink-0" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="el-panel__body">
+                <RankedMeters
+                  className="el-meters--compact"
+                  label="Average mark per class"
+                  sort={false}
+                  rows={(data?.classes ?? []).map((c) => ({
+                    id: c.class_id,
+                    name: c.class_name,
+                    to: `/teacher/classes/${c.class_id}`,
+                    value: c.average,
+                    meta: `${gradeLabel(c.grade_level)} · ${plural(c.learner_count, 'learner')}${c.is_primary ? ' · Class teacher' : ''}`,
+                  }))}
+                />
+              </div>
             )}
           </section>
         </div>

@@ -144,16 +144,28 @@ class Learner {
     return rows;
   }
 
-  /** Average mark per subject across the learner's graded work. */
-  static async performanceBySubject(learnerId) {
+  /**
+   * Average mark per subject across the learner's graded work. For staff,
+   * `classAverage` adds the average of everyone marked on the same assessments
+   * (a like-for-like comparison; never sent to parents).
+   */
+  static async performanceBySubject(learnerId, { classAverage = false } = {}) {
     const { rows } = await pool.query(
-      `SELECT COALESCE(s.subject_name, 'Other') AS subject_name,
+      `WITH mine AS (
+         SELECT a.assessment_id, COALESCE(s.subject_name, 'Other') AS subject_name, g.percentage
+         FROM grades g
+         JOIN assessments a ON a.assessment_id = g.assessment_id
+         LEFT JOIN subjects s ON s.subject_id = a.subject_id
+         WHERE g.learner_id = $1 AND g.is_graded = true
+       )
+       SELECT m.subject_name,
               COUNT(*)::int AS assessments,
-              ROUND(AVG(g.percentage), 1)::float AS average
-       FROM grades g
-       JOIN assessments a ON a.assessment_id = g.assessment_id
-       LEFT JOIN subjects s ON s.subject_id = a.subject_id
-       WHERE g.learner_id = $1 AND g.is_graded = true
+              ROUND(AVG(m.percentage), 1)::float AS average
+              ${classAverage ? `,
+              (SELECT ROUND(AVG(o.percentage), 1)::float
+                 FROM grades o JOIN mine x ON x.assessment_id = o.assessment_id
+                WHERE o.is_graded AND o.percentage IS NOT NULL AND x.subject_name = m.subject_name) AS class_average` : ''}
+       FROM mine m
        GROUP BY 1
        ORDER BY 1`,
       [learnerId]

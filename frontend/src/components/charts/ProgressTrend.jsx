@@ -102,7 +102,7 @@ const ProgressTrend = ({ points, label, height = 220 }) => {
               </text>
             </g>
           ))}
-          <text x={PAD.left + 6} y={y(EXPECTATION) - 7} className="el-trend__rule-label">
+          <text x={PAD.left + 6} y={y(EXPECTATION) + 15} className="el-trend__rule-label">
             Grade expectation
           </text>
 

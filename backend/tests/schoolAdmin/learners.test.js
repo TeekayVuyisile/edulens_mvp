@@ -166,7 +166,7 @@ describe('a learner record', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.learner.class_name).toBe(klass.class_name);
     expect(res.body.data.history).toHaveLength(1);
-    expect(res.body.data.performance).toEqual([{ subject_name: 'Other', assessments: 1, average: 70 }]);
+    expect(res.body.data.performance).toEqual([{ subject_name: 'Other', assessments: 1, average: 70, class_average: 70 }]);
   });
 
   it('updates details through the allow-list only', async () => {

@@ -77,3 +77,38 @@ export const levelDistribution = (rows) => {
   for (const entry of levels) entry.learners.sort((a, b) => b.percentage - a.percentage);
   return levels;
 };
+
+/**
+ * A class marksheet (GET /api/teacher/classes/:id/marksheet) as one mark per row:
+ * [{ academic_year, term_number, subject_name, assessment_id, percentage }].
+ */
+export const marksheetMarks = (sheet) => {
+  if (!sheet) return [];
+  const year = sheet.class?.academic_year;
+  const byId = new Map(sheet.assessments.map((a) => [a.assessment_id, a]));
+  const rows = [];
+  for (const learner of sheet.learners) {
+    for (const [id, percentage] of Object.entries(learner.marks)) {
+      const a = byId.get(id);
+      if (!a || percentage == null) continue;
+      rows.push({ academic_year: year, term_number: a.term_number, subject_name: a.subject_name ?? 'Other', assessment_id: id, percentage });
+    }
+  }
+  return rows;
+};
+
+/** Average per subject from mark rows: [{ subject_name, average, assessments }]. */
+export const subjectAverages = (marks) => {
+  const bySubject = new Map();
+  for (const m of marks) {
+    if (!bySubject.has(m.subject_name)) bySubject.set(m.subject_name, { values: [], assessments: new Set() });
+    const entry = bySubject.get(m.subject_name);
+    entry.values.push(Number(m.percentage));
+    entry.assessments.add(m.assessment_id);
+  }
+  return [...bySubject].map(([subject_name, { values, assessments }]) => ({
+    subject_name,
+    average: round1(mean(values)),
+    assessments: assessments.size,
+  }));
+};

@@ -43,17 +43,19 @@ const ChartTooltip = ({ active, payload, label, formatLabel, unit }) => {
 
 /** The same numbers as a table for screen readers (tooltips must never be the only way in). */
 const DataTable = ({ caption, rows, xKey, yKey, formatX }) => (
-  <table className="visually-hidden">
-    <caption>{caption}</caption>
-    <tbody>
-      {rows.map((row) => (
-        <tr key={row[xKey]}>
-          <th scope="row">{formatX ? formatX(row[xKey]) : row[xKey]}</th>
-          <td>{row[yKey]}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+  <div className="visually-hidden">
+    <table>
+      <caption>{caption}</caption>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row[xKey]}>
+            <th scope="row">{formatX ? formatX(row[xKey]) : row[xKey]}</th>
+            <td>{row[yKey]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 );
 
 /** Change over time for one measure. */

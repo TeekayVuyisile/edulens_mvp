@@ -11,6 +11,7 @@ import FilterTabs from '../ui/FilterTabs';
 import StatusBadge from '../ui/StatusBadge';
 import TableSkeleton from '../ui/TableSkeleton';
 import ScoreChips from './ScoreChips';
+import BandBars from '../charts/BandBars';
 
 /**
  * A class's reading this year: each learner's level and latest score per skill, who
@@ -64,6 +65,21 @@ const ClassReadingTab = ({ klass, learners, role = 'teacher' }) => {
           </Link>
         )}
       </div>
+      {data && data.profiles.some((p) => p.level) && (
+        <div className="el-panel__body el-reading-glance">
+          <h3 className="el-chart-heading">
+            The class at a glance <span>· each learner’s weakest skill this year. Tap a colour to list those learners.</span>
+          </h3>
+          <BandBars
+            size="lg"
+            label={`Reading levels in ${klass.class_name} this year`}
+            noLevelLabel="No level yet"
+            rows={[{ id: 'class', counts: data.counts }]}
+            selected={level === 'all' ? null : level === 'none' ? 'no_level' : level}
+            onSelect={(band) => setLevel(band === 'no_level' ? 'none' : band)}
+          />
+        </div>
+      )}
       {data && (
         <div className="el-toolbar">
           <FilterTabs
