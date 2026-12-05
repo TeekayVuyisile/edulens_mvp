@@ -5,7 +5,7 @@ import { AnimatePresence } from 'framer-motion';
 import { LuGamepad2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { fullName } from '../../lib/format';
-import { gameForSkill, gameRating, nextGame } from '../../lib/phonics';
+import { gameForSkill, gameRating, LEVELS, nextGame, unlockedLevel } from '../../lib/phonics';
 import PlayMap from '../../components/games/PlayMap';
 import StarJar from '../../components/games/StarJar';
 import PracticeSummary from '../../components/phonics/PracticeSummary';
@@ -54,8 +54,23 @@ const Games = ({ role }) => {
   const stars = practiceQuery.data?.stars ?? null;
   // A score saved on this device only (no signal) isn't in the server's count yet.
   const pending = finished?.queued ? finished.correct : 0;
-  const best = { ...(stars?.best ?? {}) };
-  if (finished?.queued) best[finished.game] = Math.max(best[finished.game] ?? 0, gameRating(finished.correct, finished.played));
+  // Best stars per game and level; a score still waiting to sync counts too.
+  // (A list saved on the phone before levels existed has only `best`: that was level 1.)
+  const levelsOf = (key) => stars?.levels?.[key] ?? (stars?.best?.[key] ? { 1: stars.best[key] } : {});
+  const levels = Object.fromEntries(pack.games.map((g) => [g.key, { ...levelsOf(g.key) }]));
+  if (finished?.queued && levels[finished.game]) {
+    const l = finished.level ?? 1;
+    levels[finished.game][l] = Math.max(levels[finished.game][l] ?? 0, gameRating(finished.correct, finished.played));
+  }
+  // Each island plays the level the child is up to. Parents open levels by playing;
+  // teachers may open any level (to try a child on harder words).
+  const progress = Object.fromEntries(
+    pack.games.map((g) => {
+      const level = unlockedLevel(levels[g.key]);
+      return [g.key, { level, stars: levels[g.key][level] ?? 0, levels: levels[g.key], open: isParent ? level : LEVELS.length }];
+    })
+  );
+  const best = Object.fromEntries(Object.entries(progress).map(([key, p]) => [key, p.stars]));
   const total = (stars?.total ?? 0) + pending;
   const back = { to: `${base}/${learnerId}`, label: person ? fullName(person) : 'Back' };
 
@@ -64,12 +79,17 @@ const Games = ({ role }) => {
       <PageHeader
         back={back}
         title="Phonics games"
-        description={isParent ? undefined : 'Five short turns. Listen, then tap. The same games work at home and in class.'}
+        description={
+          isParent
+            ? undefined
+            : 'Five short turns. Listen, then tap. Each game has three levels; you can open any of them. The same games work at home and in class.'
+        }
         info={
           isParent && (
             <InfoButton label="About these games" title="Phonics games">
               <p>Each game is five short turns. Your child listens, then taps.</p>
               <p>Every turn right first time puts a star in the jar, and stickers unlock as it fills. Stars are never taken away.</p>
+              <p>Each game has three levels, with more words and harder sounds. Two stars or more opens the next level.</p>
               <p className="mb-0">The teacher can see that you practised, not each answer.</p>
             </InfoButton>
           )
@@ -85,11 +105,11 @@ const Games = ({ role }) => {
           </h2>
           <PlayMap
             games={pack.games}
-            best={best}
+            progress={progress}
             current={nextGame(pack.games, best, suggested)}
             finished={finished}
             suggested={suggested}
-            hrefFor={(key) => `${base}/${learnerId}/games/${key}`}
+            hrefFor={(key, level) => `${base}/${learnerId}/games/${key}?level=${level}`}
           />
         </section>
         {stars && (

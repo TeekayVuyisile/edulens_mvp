@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { animate, motion, useReducedMotion } from 'framer-motion';
-import { LuCheck, LuCloudOff, LuRotateCcw, LuUsers } from 'react-icons/lu';
+import { LuArrowRight, LuCheck, LuCloudOff, LuRotateCcw, LuUsers } from 'react-icons/lu';
 import { playEffect } from '../../lib/gameSounds';
-import { gameRating } from '../../lib/phonics';
+import { gameRating, UNLOCK_AT } from '../../lib/phonics';
 import { Confetti, StarShape } from './Stars';
 import Zizi from './Zizi';
 
@@ -36,8 +36,10 @@ const STAR_GAP = 0.38;
  * saves on its own (`save`). Then one big button to play again, another game, or the next
  * learner for a teacher passing the tablet round.
  */
-const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, gamesState, nextLearnerTo }) => {
+const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, gamesState, nextLearnerTo, level, nextLevelTo }) => {
   const rating = gameRating(correct, played);
+  // Enough stars open the next level, offered as the big button.
+  const levelUp = nextLevelTo && rating >= UNLOCK_AT ? level + 1 : null;
   const [confetti, setConfetti] = useState(true);
 
   // A ping as each earned star lands, rising in pitch.
@@ -107,6 +109,17 @@ const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, gam
           ))}
         </div>
 
+        {levelUp && (
+          <motion.p
+            className="el-game-end__unlock"
+            initial={{ opacity: 0, scale: 0.4, rotate: -8 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ delay: STAR_DELAY + rating * STAR_GAP + 0.1, type: 'spring', stiffness: 380, damping: 12 }}
+          >
+            Level {levelUp} is open!
+          </motion.p>
+        )}
+
         <p className="el-game-end__score" aria-hidden="true">
           <CountUp to={correct} delay={STAR_DELAY + rating * STAR_GAP} />
           <span className="el-game-end__of"> / {played}</span>
@@ -136,7 +149,17 @@ const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, gam
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: STAR_DELAY + rating * STAR_GAP + 0.3 }}
         >
-          <motion.button type="button" className="el-game-cta" onClick={onPlayAgain} whileTap={{ scale: 0.94, y: 3 }}>
+          {levelUp && (
+            <Link to={nextLevelTo} className="el-game-cta el-game-cta--level">
+              Level {levelUp} <LuArrowRight aria-hidden="true" />
+            </Link>
+          )}
+          <motion.button
+            type="button"
+            className={`el-game-cta${levelUp ? ' el-game-cta--soft' : ''}`}
+            onClick={onPlayAgain}
+            whileTap={{ scale: 0.94, y: 3 }}
+          >
             <LuRotateCcw aria-hidden="true" /> Play again
           </motion.button>
           <Link to={gamesTo} state={gamesState} className="el-game-cta el-game-cta--soft">

@@ -32,6 +32,22 @@ A game opens full screen, for parents and teachers alike, so one classroom table
 - The app shell's page transition (`AnimatePresence initial={false}`) switches off first-render animations for everything inside it, so the map has an `AnimatePresence` of its own.
 - **Where the stars come from**: `GET …/phonics` returns `stars: { total, games, best: { game: 1–3 } }`, worked out from `phonics_sessions` (`Phonics.stars`). Nothing new is stored. Parents count home games only, as for the practice list; teachers and school admins count all. The rating SQL matches `gameRating`.
 
+## More words and three levels (G4)
+
+- **Words**: 48, each with a drawing (`components/phonics/pictures.jsx`; a test checks every server word has one). 33 are `short` (three sounds, one letter each, every short vowel) and 15 are `long` (blends such as frog and flag, digraphs such as fish, ship, duck, bell). `letters` are the sounds a child hears, so "fish" is f-i-sh. Words whose picture has a more obvious name are left out (mug, fin, hen, rat, jet, bug, nut).
+- **Levels** (`LEVEL_RULES` and `makeRounds` in `lib/phonics.js`):
+
+  | Game | Level 1 | Level 2 | Level 3 |
+  |---|---|---|---|
+  | Sound match | starter sounds (s a t p i n m d), 3 choices | all letters, 4 choices | long words, including sh |
+  | First sound | 3 pictures | 4 pictures | the **last** sound ("ends with") |
+  | Blend it | 3 words | 4 look-alike words | long words |
+  | Word builder | 1 spare tile | 3 spare tiles | long words, 2 spares |
+
+- A picture turn always has exactly one right answer (wrong choices start, or end, with a different sound), wrong choices are shuffled every turn, and spare tiles never overlap the word's sounds.
+- **Opening levels**: two stars or more passes a level (`UNLOCK_AT`). The island plays the level after the highest one passed (`unlockedLevel`), so a child a teacher started higher up carries on from there. Small 1·2·3 buttons under each island open any level a parent has reached (later ones show a padlock); teachers may open any level. The end screen says "Level N is open!" and offers it as the big button.
+- **Saved**: `phonics_sessions.level` (migration 021, 1–3, default 1). `stars.levels` gives the best stars per game and level; the level is in the practice list and the data export.
+
 A finished game saves a short score, such as 4 of 5. It does not save which answers were tapped. The parent sees games played at home. The teacher sees those and the games played in class. A learning pathway can suggest the game that matches the skill being practised.
 
 The word list and the games stay on the phone so they can be played with no signal, and a finished score waits to sync. Signing out deletes that copy. The same 14-day limit as other offline classwork applies.

@@ -25,7 +25,7 @@ const SPARKLES = [
  * for the sound effects. Each game has its own
  * colours (`world`). Children are the play area; `footer` is the feedback sheet.
  */
-const GameStage = ({ world, title, player, exitTo, step, total, results, stars, starsRef, flights = [], onLand, children, footer }) => {
+const GameStage = ({ world, title, level, player, exitTo, step, total, results, stars, starsRef, flights = [], onLand, children, footer }) => {
   const [sounds, setSounds] = useState(soundsOn);
   const toggleSounds = () => {
     setSoundsOn(!sounds);
@@ -74,7 +74,15 @@ const GameStage = ({ world, title, player, exitTo, step, total, results, stars, 
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 22 }}
         >
-          <h1 className="el-game__title">{title}</h1>
+          <h1 className="el-game__title">
+            {title}
+            {level && (
+              <>
+                {' '}
+                <span className="el-game__level">Level {level}</span>
+              </>
+            )}
+          </h1>
           {player && <span className="el-game__player">{player}’s turn</span>}
         </motion.div>
         {children}

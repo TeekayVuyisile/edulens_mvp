@@ -52,7 +52,7 @@ const PracticeSummary = ({ url, query, audience = 'teacher' }) => {
               <div>
                 <div className="el-cell-primary">{GAME_LABELS[row.game] ?? row.game}</div>
                 <div className="el-cell-secondary">
-                  {where[row.played_on]} · {formatDate(row.recorded_at)}
+                  {where[row.played_on]} · Level {row.level ?? 1} · {formatDate(row.recorded_at)}
                 </div>
               </div>
               <span className="fw-semibold tabular-nums">

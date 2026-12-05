@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LuAudioLines, LuBlocks, LuCombine, LuEar, LuGamepad2 } from 'react-icons/lu';
-import { GAME_WORLDS } from '../../lib/phonics';
+import { LuAudioLines, LuBlocks, LuCombine, LuEar, LuGamepad2, LuLock } from 'react-icons/lu';
+import { GAME_WORLDS, LEVELS } from '../../lib/phonics';
 import { StarShape } from './Stars';
 import Zizi from './Zizi';
 
@@ -21,11 +21,13 @@ const trail = (count) =>
   }, '');
 
 /**
- * The play map: the games as islands along a winding path, each with the best stars won
- * on it (`best`, 0–3). Zizi waits beside `current`, the game to play next. The game just
- * finished (`finished`) has its stars pop in again.
+ * The play map: the games as islands along a winding path. `progress[game]` is
+ * { level, stars, levels, open }: the level the child is up to (the island plays it), the
+ * best stars at that level (0–3), the best per level, and the highest level that may be
+ * opened. Small level buttons under each island open any open level. Zizi waits beside
+ * `current`, the game to play next. The game just finished (`finished`) has its stars pop in.
  */
-const PlayMap = ({ games, best = {}, current, finished, hrefFor, suggested }) => {
+const PlayMap = ({ games, progress = {}, current, finished, hrefFor, suggested }) => {
   const d = trail(games.length);
   return (
     <div className="el-map" style={{ '--rows': games.length }}>
@@ -53,9 +55,9 @@ const PlayMap = ({ games, best = {}, current, finished, hrefFor, suggested }) =>
       <ol className="el-map__stops">
         {games.map((game, i) => {
           const Icon = GAME_ICONS[game.key] ?? LuGamepad2;
-          const stars = best[game.key] ?? 0;
+          const { level = 1, stars = 0, levels = {}, open = 1 } = progress[game.key] ?? {};
           const here = game.key === current;
-          const justPlayed = finished?.game === game.key;
+          const justPlayed = finished?.game === game.key && (finished.level ?? 1) === level;
           const side = i % 2 === 0 ? 'left' : 'right';
           return (
             <li
@@ -69,13 +71,13 @@ const PlayMap = ({ games, best = {}, current, finished, hrefFor, suggested }) =>
                 animate={{ scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.25 + i * 0.22 }}
               >
-                <Link to={hrefFor(game.key)} className="el-map__island" style={{ animationDelay: `${i * 0.6}s` }}>
+                <Link to={hrefFor(game.key, level)} className="el-map__island" style={{ animationDelay: `${i * 0.6}s` }}>
                   <span className="el-map__island-top" aria-hidden="true">
                     <Icon />
                   </span>
                   <span className="el-map__name">{game.name}</span>
                   <span className="visually-hidden">
-                    , {stars} of 3 stars{game.key === suggested ? ', suggested' : ''}
+                    , level {level}, {stars} of 3 stars{game.key === suggested ? ', suggested' : ''}
                   </span>
                 </Link>
                 <span className="el-map__stars" aria-hidden="true">
@@ -94,6 +96,26 @@ const PlayMap = ({ games, best = {}, current, finished, hrefFor, suggested }) =>
                     )
                   )}
                 </span>
+                <ul className="el-map__levels" aria-label={`${game.name} levels`}>
+                  {LEVELS.map((l) => {
+                    const won = levels[l] ?? 0;
+                    const label = `Level ${l}${l > open ? ', locked' : `, ${won} of 3 stars`}`;
+                    const cls = `el-map__level${l === level ? ' is-current' : ''}${won >= 2 ? ' is-done' : ''}`;
+                    return (
+                      <li key={l}>
+                        {l > open ? (
+                          <span className={`${cls} is-locked`} aria-label={label} role="img">
+                            <LuLock aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <Link to={hrefFor(game.key, l)} className={cls} aria-label={`${game.name} ${label}`} aria-current={l === level ? 'step' : undefined}>
+                            {l}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
                 {game.key === suggested && <span className="el-map__tag">Suggested</span>}
               </motion.div>
               {here && (

@@ -250,6 +250,7 @@ router.get('/learners/:learnerId/phonics', phonics.listForTeacher);
 router.post('/learners/:learnerId/phonics/sessions', validate([
   body('id').isUUID().withMessage('Invalid id'),
   body('game').isIn(GAME_KEYS).withMessage('Choose a game'),
+  body('level').optional().isInt({ min: 1, max: 3 }).withMessage('Choose level 1, 2 or 3').toInt(),
   body('correct').isInt({ min: 0, max: 20 }).withMessage('Invalid score').toInt(),
   body('played').isInt({ min: 1, max: 20 }).withMessage('Invalid number of turns').toInt(),
   body('recorded_at').optional().isISO8601().withMessage('Invalid time'),

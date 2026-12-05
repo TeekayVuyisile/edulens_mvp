@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LuVolume2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { newDeviceId } from '../../lib/messaging';
-import { GAME_WORLDS, gameByKey, INSTRUCTIONS, makeRounds, speak, speakAll } from '../../lib/phonics';
+import { GAME_WORLDS, gameByKey, instructionFor, makeRounds, parseLevel, speak, speakAll } from '../../lib/phonics';
 import { playEffect } from '../../lib/gameSounds';
 import PhonicsPicture from '../../components/phonics/PhonicsPicture';
 import GameStage from '../../components/games/GameStage';
@@ -29,8 +29,9 @@ const HINT_AFTER = 2; // misses before the right answer glows
  * One phonics game, played full screen: five turns, then the score, which saves itself.
  * A wrong tap wobbles and can be tried again; after two misses the right answer glows.
  * The score counts turns won on the first try. Answers themselves are never stored.
+ * `level` (1–3, from ?level=) sets the words and how many choices there are.
  */
-const Play = ({ role }) => {
+const PlayGame = ({ role, level }) => {
   const { learnerId, game: gameKey } = useParams();
   const isParent = role === 'parent';
   const packQuery = useApi(isParent ? '/api/parent/phonics/pack' : '/api/teacher/phonics/pack');
@@ -59,7 +60,7 @@ const Play = ({ role }) => {
   const pack = packQuery.data?.pack;
   const game = gameByKey(pack, gameKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `seed` deals a fresh game
-  const rounds = useMemo(() => (pack && game ? makeRounds(game.key, pack.words) : []), [pack, game, seed]);
+  const rounds = useMemo(() => (pack && game ? makeRounds(game.key, pack.words, { level }) : []), [pack, game, seed, level]);
   const round = rounds[step];
   const finished = rounds.length > 0 && step >= rounds.length;
   const correct = results.filter((r) => r === 'right').length;
@@ -86,7 +87,7 @@ const Play = ({ role }) => {
     if (!round) return undefined;
     const timer = setTimeout(() => {
       setSpeaking(true);
-      speakAll([step === 0 ? INSTRUCTIONS[game.key] : null, promptFor(round)], { onDone: () => setSpeaking(false) });
+      speakAll([step === 0 ? instructionFor(game.key, level) : null, promptFor(round)], { onDone: () => setSpeaking(false) });
     }, 550);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per turn
@@ -101,12 +102,13 @@ const Play = ({ role }) => {
     const result = await mutation.run('post', url, {
       id: session.current.id,
       game: game.key,
+      level,
       correct,
       played: rounds.length,
       recorded_at: session.current.started,
     });
     setSave({ state: result.ok ? (result.data?.queued ? 'queued' : 'saved') : 'error' });
-  }, [isParent, learnerId, mutation, game, correct, rounds.length]);
+  }, [isParent, learnerId, mutation, game, level, correct, rounds.length]);
 
   // The score saves itself once, the moment the last turn is done.
   useEffect(() => {
@@ -238,7 +240,7 @@ const Play = ({ role }) => {
       ? 'Look for the one that glows!'
       : missed
         ? 'Not that one. Try again!'
-        : INSTRUCTIONS[game.key];
+        : instructionFor(game.key, level);
   const ziziMood = won !== null ? 'cheer' : missed ? 'encourage' : speaking ? 'listening' : 'idle';
 
   const turn = round && (
@@ -438,6 +440,7 @@ const Play = ({ role }) => {
     <GameStage
       world={GAME_WORLDS[game.key] ?? 'sky'}
       title={game.name}
+      level={level}
       player={person?.first_name}
       exitTo={gamesTo}
       step={step}
@@ -452,7 +455,13 @@ const Play = ({ role }) => {
           open={won !== null && !finished}
           tone={misses.length ? 'found' : 'right'}
           line={(misses.length ? FOUND : RIGHT)[step % (misses.length ? FOUND : RIGHT).length]}
-          detail={game.key === 'sound_match' ? `${round?.sound} — as in ${winWord}` : winWord}
+          detail={
+            game.key === 'sound_match'
+              ? `${round?.sound} — as in ${winWord}`
+              : game.key === 'first_sound'
+                ? `${winWord} — ${round?.end ? 'ends' : 'starts'} with ${round?.sound}`
+                : winWord
+          }
           nextLabel={lastTurn ? 'Finish' : 'Next'}
           onNext={next}
         />
@@ -467,7 +476,9 @@ const Play = ({ role }) => {
           onPlayAgain={playAgain}
           gamesTo={gamesTo}
           // The play map uses this to send the new stars into the jar.
-          gamesState={{ finished: { game: game.key, correct, played: rounds.length, queued: save.state === 'queued' } }}
+          gamesState={{ finished: { game: game.key, level, correct, played: rounds.length, queued: save.state === 'queued' } }}
+          nextLevelTo={level < 3 ? `${gamesTo}/${game.key}?level=${level + 1}` : null}
+          level={level}
           nextLearnerTo={!isParent && person?.current_class_id ? `/teacher/classes/${person.current_class_id}` : null}
         />
       ) : (
@@ -483,6 +494,14 @@ const Play = ({ role }) => {
       )}
     </GameStage>
   );
+};
+
+/** A new level (or game) starts fresh, so the game is keyed by both. */
+const Play = (props) => {
+  const { game } = useParams();
+  const [params] = useSearchParams();
+  const level = parseLevel(params.get('level'));
+  return <PlayGame key={`${game}-${level}`} {...props} level={level} />;
 };
 
 export default Play;

@@ -10,6 +10,7 @@ import { findLearnerForTeacher } from './teacher/scope.js';
 const publicSession = (session) => ({
   session_id: session.session_id,
   game: session.game,
+  level: session.level,
   played_on: session.played_on,
   correct: session.correct,
   played: session.played,
@@ -21,7 +22,7 @@ export const pack = (_req, res) => {
 };
 
 const saveSession = async (req, res, learner, playedOn) => {
-  const { id, game, correct, played } = req.body;
+  const { id, game, correct, played, level = 1 } = req.body;
   if (correct > played) throw badRequest('The score can’t be higher than the number of turns.');
   const recordedAt = req.body.recorded_at ? new Date(req.body.recorded_at) : new Date();
   if (Number.isNaN(recordedAt.getTime()) || recordedAt.getTime() > Date.now() + 5 * 60 * 1000) {
@@ -33,6 +34,7 @@ const saveSession = async (req, res, learner, playedOn) => {
     learnerId: learner.learner_id,
     schoolId: learner.school_id,
     game,
+    level,
     playedOn,
     correct,
     played,
