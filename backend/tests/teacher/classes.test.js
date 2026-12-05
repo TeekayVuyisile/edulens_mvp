@@ -43,6 +43,8 @@ describe('dashboard and classes', () => {
 
     expect(dashboard.status).toBe(200);
     expect(dashboard.body.data.summary).toEqual({ classes: 1, learners: 2, to_mark: 2, average: 80 });
+    // Two assessments for two learners: one of four marks entered.
+    expect(dashboard.body.data.marking).toEqual({ marked: 1, expected: 4 });
     expect(dashboard.body.data.toMark.map((x) => x.assessment_name).sort()).toEqual([marked.assessment_name, 'Unmarked'].sort());
     expect(list.body.data.classes).toHaveLength(1);
     expect(list.body.data.classes[0]).toMatchObject({ class_name: 'Grade 1A', is_primary: true, learner_count: 2, assessment_count: 2 });
@@ -132,11 +134,14 @@ describe('learners in the class', () => {
     const learner = await createLearner({ klass });
     const assessment = await createAssessment({ teacher, klass, assessment_name: 'Phonics check' });
     await createGrade({ assessment, learner, teacher, percentage: 45 });
+    await createGrade({ assessment, learner: await createLearner({ klass }), teacher, percentage: 75 });
 
     const profile = await api('get', `/learners/${learner.learner_id}`);
     const update = await api('put', `/learners/${learner.learner_id}`).send({ guardian_phone: '0711234567', school_id: null });
 
     expect(profile.body.data.marks).toMatchObject([{ assessment_name: 'Phonics check', percentage: 45 }]);
+    // The class average is on the same assessments the learner sat.
+    expect(profile.body.data.performance).toEqual([{ subject_name: 'Other', assessments: 1, average: 45, class_average: 60 }]);
     expect(update.status).toBe(200);
     expect(update.body.data.learner).toMatchObject({ guardian_phone: '0711234567', school_id: klass.school_id });
   });

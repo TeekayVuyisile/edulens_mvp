@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { Button, Form, Table } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { LuChartColumn, LuCircleCheck, LuClipboardList, LuTrendingUp, LuUsers, LuLifeBuoy } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
-import { CAPS_LEVELS, CLASS_GRADES, capsLevel, gradeLabel } from '../../lib/format';
+import { CLASS_GRADES, capsLevel, gradeLabel } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import { BarsChart } from '../../components/charts/Charts';
 import SchoolReading from '../../components/literacy/SchoolReading';
+import ProgressTrend from '../../components/charts/ProgressTrend';
+import RankedMeters from '../../components/charts/RankedMeters';
 
 const percent = (value) => (value === null || value === undefined ? '—' : `${value}%`);
 
@@ -40,6 +42,8 @@ const Reports = () => {
     marks: levels.find((l) => l.level === level)?.marks ?? 0,
   }));
   const atLeastAdequate = levels.filter((l) => l.level >= 4).reduce((n, l) => n + l.marks, 0);
+  const termPoints = (data.terms ?? []).map((t) => ({ key: `${data.year}-${t.term}`, year: data.year, term: t.term, average: t.average, count: t.marks }));
+  const scope = filters.grade ? gradeLabel(filters.grade) : 'the school';
 
   return (
     <>
@@ -104,48 +108,49 @@ const Reports = () => {
       ) : (
         <div className="el-split">
           <div className="el-stack">
+            {termPoints.length >= 2 && (
+              <section className="el-panel" aria-labelledby="terms-heading">
+                <div className="el-panel__header">
+                  <div>
+                    <h2 id="terms-heading" className="el-panel__title">
+                      Term by term
+                    </h2>
+                    <p className="el-panel__subtitle">
+                      The average mark in {scope} for each term of {data.year}, against the grade expectation (50%).
+                    </p>
+                  </div>
+                </div>
+                <div className="el-panel__body">
+                  <ProgressTrend points={termPoints} label={`Average mark per term in ${scope}, ${data.year}`} />
+                </div>
+              </section>
+            )}
+
             <section className="el-panel" aria-labelledby="classes-heading">
               <div className="el-panel__header">
                 <div>
                   <h2 id="classes-heading" className="el-panel__title">
                     Classes
                   </h2>
-                  <p className="el-panel__subtitle">Average mark per class and how many marks were below 50%.</p>
+                  <p className="el-panel__subtitle">Average mark per class, highest first, with how many marks were below 50%.</p>
                 </div>
               </div>
-              <div className="el-table-wrap">
-                <Table className="el-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Class</th>
-                      <th scope="col" className="d-none d-md-table-cell">Class teacher</th>
-                      <th scope="col" className="text-end d-none d-sm-table-cell">Assessments</th>
-                      <th scope="col" className="text-end">Average</th>
-                      <th scope="col" className="text-end d-none d-sm-table-cell">Below 50%</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {classes.map((c) => (
-                      <tr key={c.class_id}>
-                        <td>
-                          <Link to={`/school-admin/classes/${c.class_id}`} className="el-cell-primary">
-                            {c.class_name}
-                          </Link>
-                          <div className="el-cell-secondary">{gradeLabel(c.grade_level)}</div>
-                        </td>
-                        <td className="d-none d-md-table-cell">
-                          {c.teacher_first_name ? `${c.teacher_first_name} ${c.teacher_last_name}` : '—'}
-                        </td>
-                        <td className="text-end tabular-nums d-none d-sm-table-cell">{c.assessments}</td>
-                        <td className="text-end tabular-nums" title={CAPS_LEVELS[capsLevel(c.average)]}>
-                          <span className="fw-semibold">{percent(c.average)}</span>
-                          <span className="el-cell-secondary"> · L{capsLevel(c.average)}</span>
-                        </td>
-                        <td className="text-end tabular-nums d-none d-sm-table-cell">{c.marks_below_50}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+              <div className="el-panel__body">
+                <RankedMeters
+                  label="Average mark per class"
+                  rows={classes.map((c) => ({
+                    id: c.class_id,
+                    name: c.class_name,
+                    to: `/school-admin/classes/${c.class_id}`,
+                    value: c.average,
+                    meta: [
+                      gradeLabel(c.grade_level),
+                      c.teacher_first_name ? `${c.teacher_first_name} ${c.teacher_last_name}` : 'No class teacher',
+                      `${c.assessments} assessment${c.assessments === 1 ? '' : 's'}`,
+                      `${c.marks_below_50} below 50%`,
+                    ].join(' · '),
+                  }))}
+                />
               </div>
             </section>
 
@@ -171,24 +176,17 @@ const Reports = () => {
                   Subjects
                 </h2>
               </div>
-              <ul className="el-list">
-                {subjects.map((s) => (
-                  <li key={s.subject_name}>
-                    <div>
-                      <div className="el-cell-primary">{s.subject_name}</div>
-                      <div className="el-cell-secondary">
-                        {s.assessments} assessment{s.assessments === 1 ? '' : 's'}
-                      </div>
-                    </div>
-                    <span className="d-flex align-items-center gap-3">
-                      <span className={`el-level el-level--${capsLevel(s.average)}`} title={CAPS_LEVELS[capsLevel(s.average)]}>
-                        Level {capsLevel(s.average)}
-                      </span>
-                      <span className="el-cell-primary tabular-nums el-percent">{percent(s.average)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="el-panel__body">
+                <RankedMeters
+                  label="Average mark per subject"
+                  rows={subjects.map((s) => ({
+                    id: s.subject_name,
+                    name: s.subject_name,
+                    value: s.average,
+                    meta: `${s.assessments} assessment${s.assessments === 1 ? '' : 's'}`,
+                  }))}
+                />
+              </div>
             </section>
           </div>
 

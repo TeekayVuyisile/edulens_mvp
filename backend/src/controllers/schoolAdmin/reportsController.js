@@ -26,6 +26,9 @@ export const getPerformance = async (req, res) => {
     values.push(req.query.grade);
     filters += ` AND c.grade_level = $${values.length}`;
   }
+  // The term trend covers the whole year, so it ignores the term filter.
+  const trendValues = [...values];
+  const trendFilters = filters;
   if (req.query.term) {
     values.push(req.query.term);
     filters += ` AND a.term_number = $${values.length}`;
@@ -37,7 +40,7 @@ export const getPerformance = async (req, res) => {
     ${joins}
     WHERE c.school_id = $1 AND c.academic_year = $2 AND g.is_graded AND g.percentage IS NOT NULL ${filters}`;
 
-  const [summary, levels, byClass, bySubject, support] = await Promise.all([
+  const [summary, levels, byClass, bySubject, support, byTerm] = await Promise.all([
     pool.query(
       `SELECT COUNT(*)::int AS marks,
               COUNT(DISTINCT g.learner_id)::int AS learners_assessed,
@@ -81,6 +84,17 @@ export const getPerformance = async (req, res) => {
        LIMIT 10`,
       values
     ),
+    pool.query(
+      `SELECT a.term_number::text::int AS term, ROUND(AVG(g.percentage), 1)::float AS average, COUNT(*)::int AS marks
+       FROM grades g
+       JOIN assessments a ON a.assessment_id = g.assessment_id
+       JOIN classes c ON c.class_id = a.class_id
+       WHERE c.school_id = $1 AND c.academic_year = $2 AND g.is_graded AND g.percentage IS NOT NULL
+         AND a.term_number IS NOT NULL ${trendFilters}
+       GROUP BY 1
+       ORDER BY 1`,
+      trendValues
+    ),
   ]);
 
   ok(res, {
@@ -91,5 +105,6 @@ export const getPerformance = async (req, res) => {
     classes: byClass.rows,
     subjects: bySubject.rows,
     needsSupport: support.rows,
+    terms: byTerm.rows,
   });
 };

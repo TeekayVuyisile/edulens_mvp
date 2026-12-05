@@ -15,9 +15,9 @@ export const getDashboard = async (req, res) => {
   const teacherId = req.user.userId;
 
   // Active classes are this year's: closing a year deactivates its classes.
-  const [classes, toMark, upcoming] = await Promise.all([
+  const [classes, assessments, upcoming] = await Promise.all([
     ClassModel.forTeacher(teacherId),
-    Assessment.listForTeacher(teacherId, { status: 'to_mark' }),
+    Assessment.listForTeacher(teacherId),
     pool.query(
       `SELECT a.assessment_id, a.assessment_name, a.assessment_type, a.scheduled_date, c.class_name, s.subject_name
        FROM assessments a
@@ -31,6 +31,13 @@ export const getDashboard = async (req, res) => {
     ),
   ]);
 
+  const toMark = assessments.filter((a) => a.marked_count < a.learner_count);
+  // Marks entered against marks expected, for this year's (active) classes.
+  const current = assessments.filter((a) => a.class_is_active);
+  const marking = {
+    marked: current.reduce((n, a) => n + Math.min(a.marked_count, a.learner_count), 0),
+    expected: current.reduce((n, a) => n + a.learner_count, 0),
+  };
   const averages = classes.filter((c) => c.average !== null);
   ok(res, {
     summary: {
@@ -41,6 +48,7 @@ export const getDashboard = async (req, res) => {
         ? Math.round((averages.reduce((n, c) => n + c.average, 0) / averages.length) * 10) / 10
         : null,
     },
+    marking,
     classes,
     toMark: toMark.filter((a) => a.class_is_active).slice(0, 6),
     upcoming: upcoming.rows,
@@ -113,7 +121,7 @@ export const getLearner = async (req, res) => {
   const learner = await findLearnerForTeacher(req.params.learnerId, req.user);
   const [history, performance, marks, consents] = await Promise.all([
     Learner.history(learner.learner_id),
-    Learner.performanceBySubject(learner.learner_id),
+    Learner.performanceBySubject(learner.learner_id, { classAverage: true }),
     Learner.marks(learner.learner_id),
     Consent.summary(learner.learner_id),
   ]);

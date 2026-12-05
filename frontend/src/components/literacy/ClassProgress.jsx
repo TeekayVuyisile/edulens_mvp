@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Form, Table } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { LuChartColumn, LuInfo } from 'react-icons/lu';
 import { useApi } from '../../hooks/useApi';
@@ -8,15 +8,12 @@ import { formatScore, LEVELS, SUBTASKS } from '../../lib/literacy';
 import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import { TrendChart } from '../charts/Charts';
+import BandBars from '../charts/BandBars';
 
-const bandLine = (counts) => {
-  const parts = [
-    counts.on_track && `${counts.on_track} on track`,
-    counts.needs_support && `${counts.needs_support} need support`,
-    counts.urgent && `${counts.urgent} need urgent support`,
-    counts.no_level && `${counts.no_level} not assessed`,
-  ].filter(Boolean);
-  return parts.join(' · ') || 'No results';
+const averageLine = (row) => {
+  if (row.this_term.average == null) return 'No scores yet';
+  const now = `Average ${formatScore(row.subtask, row.this_term.average)}`;
+  return row.previous_term.average == null ? now : `${now} · was ${formatScore(row.subtask, row.previous_term.average)}`;
 };
 
 /** One class's reading progress for a term. Teachers and school admins share it. */
@@ -71,33 +68,19 @@ const ClassProgress = ({ klass, role = 'teacher' }) => {
         </p>
       )}
 
-      <div className="el-table-wrap">
-        <Table className="el-table">
-          <thead>
-            <tr>
-              <th scope="col">Skill</th>
-              <th scope="col" className="d-none d-md-table-cell">This term</th>
-              <th scope="col" className="text-end">Average</th>
-            </tr>
-          </thead>
-          <tbody>
-            {analytics.skills.map((row) => (
-              <tr key={row.subtask}>
-                <td>
-                  <div className="el-cell-primary">{SUBTASKS[row.subtask].label}</div>
-                  <div className="el-cell-secondary d-md-none">{bandLine(row.this_term)}</div>
-                </td>
-                <td className="d-none d-md-table-cell">{bandLine(row.this_term)}</td>
-                <td className="text-end tabular-nums">
-                  {row.this_term.average == null ? '—' : formatScore(row.subtask, row.this_term.average)}
-                  {row.previous_term.average != null && (
-                    <div className="el-cell-secondary">was {formatScore(row.subtask, row.previous_term.average)}</div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+      <div className="el-panel__body">
+        <h3 className="el-chart-heading">
+          Levels per skill <span>· term {shownTerm}</span>
+        </h3>
+        <BandBars
+          label={`Reading levels per skill in term ${shownTerm}`}
+          rows={analytics.skills.map((row) => ({
+            id: row.subtask,
+            name: SUBTASKS[row.subtask].label,
+            meta: averageLine(row),
+            counts: row.this_term,
+          }))}
+        />
       </div>
 
       {skill && trend.length > 0 && (
@@ -169,17 +152,15 @@ const ClassProgress = ({ klass, role = 'teacher' }) => {
         {analytics.groups.length > 0 && (
           <div>
             <h3 className="el-panel__title h6">Reading groups</h3>
-            <ul className="el-list">
-              {analytics.groups.map((group) => (
-                <li key={group.name}>
-                  <div>
-                    <div className="el-cell-primary">{group.name}</div>
-                    <div className="el-cell-secondary">{bandLine(group)}</div>
-                  </div>
-                  <span className="tabular-nums">{group.learners}</span>
-                </li>
-              ))}
-            </ul>
+            <BandBars
+              label={`Reading levels per group in term ${shownTerm}`}
+              rows={analytics.groups.map((group) => ({
+                id: group.name,
+                name: group.name,
+                meta: `${group.learners} learner${group.learners === 1 ? '' : 's'}`,
+                counts: group,
+              }))}
+            />
           </div>
         )}
       </div>

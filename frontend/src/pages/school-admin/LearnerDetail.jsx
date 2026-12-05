@@ -16,9 +16,9 @@ import {
   ClassHistoryPanel,
   DetailsPanel,
   GuardianPanel,
-  SubjectMarksPanel,
   SupportPanel,
 } from '../../components/learners/LearnerPanels';
+import SubjectMarksPanel from '../../components/learners/SubjectMarksPanel';
 import PageHeader from '../../components/ui/PageHeader';
 import StatusBadge from '../../components/ui/StatusBadge';
 import EmptyState from '../../components/ui/EmptyState';

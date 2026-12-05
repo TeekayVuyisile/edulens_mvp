@@ -48,7 +48,7 @@ export const getLearner = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
   const [history, performance, consents] = await Promise.all([
     Learner.history(learner.learner_id),
-    Learner.performanceBySubject(learner.learner_id),
+    Learner.performanceBySubject(learner.learner_id, { classAverage: true }),
     Consent.summary(learner.learner_id),
   ]);
   ok(res, { learner, history, performance, consents });

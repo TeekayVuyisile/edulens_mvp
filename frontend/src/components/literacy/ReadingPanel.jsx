@@ -8,6 +8,7 @@ import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
 import ScoreChips from './ScoreChips';
+import ReachTrack from '../charts/ReachTrack';
 
 /** "Up 12 since term 1", "Down 3 since term 4 2025", "No change…" or "First score". */
 const Change = ({ skill, year }) => {
@@ -69,6 +70,12 @@ const Profile = ({ profile, group }) => (
                 <div className="el-cell-secondary">
                   <Change skill={s} year={profile.year} />
                 </div>
+                <ReachTrack
+                  score={Number(s.score)}
+                  previous={s.previous ? Number(s.previous.score) : null}
+                  aim={s.on_track === null ? null : Number(s.on_track)}
+                  percent={SUBTASKS[s.subtask].unit === 'percent'}
+                />
               </th>
               <td className="text-end">
                 <span className="tabular-nums fw-semibold text-nowrap">{formatScore(s.subtask, s.score)}</span>

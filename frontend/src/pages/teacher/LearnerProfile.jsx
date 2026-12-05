@@ -21,9 +21,9 @@ import {
   DetailsPanel,
   GuardianPanel,
   LevelPill,
-  SubjectMarksPanel,
   SupportPanel,
 } from '../../components/learners/LearnerPanels';
+import SubjectMarksPanel from '../../components/learners/SubjectMarksPanel';
 
 const LearnerProfile = () => {
   const { learnerId } = useParams();
@@ -73,7 +73,7 @@ const LearnerProfile = () => {
 
       <div className="el-split">
         <div className="el-stack">
-          <SubjectMarksPanel learner={learner} performance={performance} />
+          <SubjectMarksPanel learner={learner} performance={performance} marks={marks} />
           <ReadingPanel learner={learner} />
           <TermReportPanel learner={learner} canEdit={learner.class_is_active} />
           <PathwayPanel learner={learner} />

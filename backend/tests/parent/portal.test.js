@@ -138,6 +138,8 @@ describe('the parent portal', () => {
     expect(list.body.data.children[0].trend).toEqual([{ year: klass.academic_year, term: Number(assessment.term_number), average: 75 }]);
     expect(detail.body.data.marks).toMatchObject([{ assessment_name: 'Reading check', percentage: 75, teacher_feedback: 'Reads with expression' }]);
     expect(JSON.stringify(detail.body)).not.toMatch(/Asthma|Private/);
+    // Parents never get comparisons with other learners.
+    expect(JSON.stringify(detail.body)).not.toMatch(/class_average/);
   });
 
   it("hides children who aren't linked to the parent", async () => {
