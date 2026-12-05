@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { tokenStore } from '../lib/http';
-import { makeRounds } from '../lib/phonics';
+import { makeRounds, nextGame, stickerProgress } from '../lib/phonics';
 import { mockApi, renderApp, TEACHER } from './utils';
 
 const ok = (data) => ({ status: 'success', data });
@@ -34,6 +34,21 @@ describe('phonics rounds', () => {
   });
 });
 
+describe('play map helpers', () => {
+  it('unlocks stickers at the star steps and says how far the next one is', () => {
+    expect(stickerProgress(0)).toMatchObject({ earned: 0, next: 5, toGo: 5 });
+    expect(stickerProgress(17)).toMatchObject({ earned: 2, next: 30, toGo: 13 });
+    expect(stickerProgress(500)).toMatchObject({ earned: 8, next: null, toGo: 0 });
+  });
+
+  it('puts Zizi at the suggested game, else the first without 3 stars', () => {
+    expect(nextGame(PACK.games, { sound_match: 3, first_sound: 2 })).toBe('first_sound');
+    expect(nextGame(PACK.games, { sound_match: 3 }, 'blend')).toBe('blend');
+    const allDone = Object.fromEntries(PACK.games.map((g) => [g.key, 3]));
+    expect(nextGame(PACK.games, allDone)).toBe('sound_match');
+  });
+});
+
 describe('phonics games', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -50,17 +65,46 @@ describe('phonics games', () => {
       }),
       'GET /api/parent/children/l-1/phonics': ok({
         practice: [{ session_id: 's-1', game: 'sound_match', played_on: 'home', correct: 4, played: 5, recorded_at: '2026-08-13T10:00:00+02:00' }],
+        stars: { total: 17, games: 4, best: { sound_match: 2, first_sound: 3 } },
       }),
     });
 
     renderApp('/parent/children/l-1/games');
 
-    expect(await screen.findByRole('link', { name: /Sound match/ })).toBeInTheDocument();
+    // The play map: each game shows its best stars; the jar shows the total and stickers.
+    expect(await screen.findByRole('link', { name: /Sound match, 2 of 3 stars/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /First sound, 3 of 3 stars/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Blend it, 0 of 3 stars/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Amahle’s star jar' })).toBeInTheDocument();
+    expect(screen.getByText('17')).toBeInTheDocument();
+    const stickers = within(screen.getByRole('list', { name: 'Stickers' }));
+    expect(stickers.getByText('Sun sticker')).toBeInTheDocument();
+    expect(stickers.getByText('Flower sticker')).toBeInTheDocument();
+    expect(stickers.getByText('Locked: 30 stars')).toBeInTheDocument();
+    expect(screen.getByText(/13 more stars for the/)).toHaveTextContent('13 more stars for the Bird sticker');
     expect(screen.getByRole('link', { name: /Word builder/ })).toBeInTheDocument();
     expect(await screen.findByText('4 of 5')).toBeInTheDocument();
     expect(screen.getByText(/At home/)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: /Sound match/ }));
     expect(await screen.findByRole('heading', { name: 'Sound match' })).toBeInTheDocument();
+  });
+
+  it('drops a game’s stars into the jar on the way back, even when saved only on this device', async () => {
+    asTeacher({
+      'GET /api/teacher/learners/l-1/phonics': ok({ practice: [], stars: { total: 13, games: 3, best: { sound_match: 2 } } }),
+    });
+
+    renderApp({
+      pathname: '/teacher/learners/l-1/games',
+      state: { finished: { game: 'blend', correct: 4, played: 5, queued: true } },
+    });
+
+    // 13 on the server plus 4 still waiting to sync: 17, which unlocks the Flower sticker.
+    expect(await screen.findByText('17')).toBeInTheDocument();
+    expect(screen.getByText(', 4 new')).toBeInTheDocument();
+    expect(screen.getByText('Flower sticker')).toBeInTheDocument();
+    expect(screen.getByText('New!')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Blend it, 2 of 3 stars/ })).toBeInTheDocument();
   });
 
   const asTeacher = (routes = {}) => {

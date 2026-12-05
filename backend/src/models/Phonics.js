@@ -39,6 +39,33 @@ class Phonics {
     return rows;
   }
 
+  /**
+   * The stars a learner has earned, worked out from the saved scores (nothing extra is
+   * stored): one star for every turn won first time (`total`), and the best rating per
+   * game: 3 for every turn first time, 2 for at least 60%, 1 for finishing. Keep the rating
+   * in step with `gameRating` in frontend/src/lib/phonics.js.
+   */
+  static async stars(learnerId, schoolId, { playedOn = null } = {}, client = pool) {
+    const { rows } = await client.query(
+      `SELECT game,
+              SUM(correct)::int AS stars,
+              COUNT(*)::int AS games,
+              MAX(CASE WHEN correct = played THEN 3
+                       WHEN correct >= CEIL(played * 0.6) THEN 2
+                       ELSE 1 END)::int AS best
+       FROM phonics_sessions
+       WHERE learner_id = $1 AND school_id = $2
+         AND ($3::text IS NULL OR played_on = $3)
+       GROUP BY game`,
+      [learnerId, schoolId, playedOn]
+    );
+    return {
+      total: rows.reduce((sum, row) => sum + row.stars, 0),
+      games: rows.reduce((sum, row) => sum + row.games, 0),
+      best: Object.fromEntries(rows.map((row) => [row.game, row.best])),
+    };
+  }
+
   static async forExport(learnerId, client = pool) {
     const { rows } = await client.query(
       `SELECT game, played_on, correct, played, recorded_at

@@ -21,7 +21,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.el-game--sun {
+.el-game--sun,
+.el-world--sun {
   --g-sky-1: #fef3c7;
   --g-sky-2: #ffe4e6;
   --g-accent: #c2410c;
@@ -29,7 +30,8 @@
   --g-soft: rgb(194 65 12 / 0.14);
 }
 
-.el-game--mint {
+.el-game--mint,
+.el-world--mint {
   --g-sky-1: #d1fae5;
   --g-sky-2: #e0f2fe;
   --g-accent: #047857;
@@ -37,12 +39,22 @@
   --g-soft: rgb(4 120 87 / 0.14);
 }
 
-.el-game--berry {
+.el-game--berry,
+.el-world--berry {
   --g-sky-1: #fce7f3;
   --g-sky-2: #ede9fe;
   --g-accent: #be185d;
   --g-edge: #9d174d;
   --g-soft: rgb(190 24 93 / 0.13);
+}
+
+/* The play map's islands use the same worlds. */
+.el-world--sky {
+  --g-sky-1: #e0f2fe;
+  --g-sky-2: #ede9fe;
+  --g-accent: #4f46e5;
+  --g-edge: #3730a3;
+  --g-soft: rgb(79 70 229 / 0.14);
 }
 
 /* ---- The world behind ---------------------------------------------------- */
@@ -412,6 +424,12 @@
 .el-game-tile--picture {
   min-height: 0;
   padding: 0.375rem;
+}
+
+.el-phonics-picture {
+  display: block;
+  width: 7.5rem;
+  height: auto;
 }
 
 .el-game-tile--picture .el-phonics-picture {
@@ -1038,5 +1056,372 @@
 @media (prefers-reduced-motion: reduce) {
   .el-game-end__flash {
     display: none;
+  }
+}
+
+/* ---- The play map and star jar (games page) ------------------------------------- */
+
+.el-playworld {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .el-playworld {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.el-playworld__map,
+.el-playworld__jar {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  box-shadow: 0 6px 0 rgb(30 27 75 / 0.08);
+}
+
+.el-playworld__map {
+  padding: 1rem 0.5rem 1.5rem;
+  background:
+    radial-gradient(circle at 15% 12%, rgb(255 255 255 / 0.7) 0 3.5rem, transparent 3.6rem),
+    radial-gradient(circle at 88% 55%, rgb(255 255 255 / 0.55) 0 4.5rem, transparent 4.6rem),
+    linear-gradient(170deg, #dbeafe 0%, #dcfce7 55%, #fef9c3 100%);
+}
+
+.el-playworld__jar {
+  padding: 1.25rem 1.25rem 1.5rem;
+  background: linear-gradient(165deg, #fff7ed 0%, #fef3c7 100%);
+}
+
+.el-playworld__title {
+  margin: 0 0 0.5rem;
+  color: #78350f;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* The map: four rows, islands zig-zagging down a winding path. */
+.el-map {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  height: calc(var(--rows) * 10.5rem);
+  margin: 0 auto;
+}
+
+.el-map__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.el-map__road {
+  fill: none;
+  stroke: #fde68a;
+  stroke-width: 26px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.el-map__dashes {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-dasharray: 2 14;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.el-map__stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-map__stop {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.el-map__pop {
+  position: absolute;
+  top: -3.75rem;
+  left: -4.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 9rem;
+}
+
+.el-map__island {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: #1e1b4b;
+  text-decoration: none;
+  animation: el-map-bob 3.2s ease-in-out infinite;
+}
+
+.el-map__island:focus-visible {
+  outline: none;
+}
+
+.el-map__island:focus-visible .el-map__island-top {
+  outline: 4px solid #1e1b4b;
+  outline-offset: 4px;
+}
+
+.el-map__island-top {
+  display: grid;
+  place-items: center;
+  width: 5.25rem;
+  height: 5.25rem;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--g-accent) 70%, #fff) 0%, var(--g-accent) 70%);
+  box-shadow: 0 7px 0 var(--g-edge), 0 12px 18px rgb(30 27 75 / 0.18);
+  color: #fff;
+  font-size: 2.25rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.el-map__island:hover .el-map__island-top {
+  transform: translateY(-3px);
+}
+
+.el-map__island:active .el-map__island-top {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--g-edge), 0 4px 8px rgb(30 27 75 / 0.18);
+}
+
+.el-map__stop.is-here .el-map__island-top {
+  animation: el-map-glow 1.8s ease-in-out infinite;
+}
+
+.el-map__name {
+  padding: 0.125rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(30 27 75 / 0.1);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.el-map__stars {
+  display: flex;
+  gap: 0.125rem;
+  margin-top: 0.25rem;
+}
+
+.el-map__stars > span {
+  display: grid;
+}
+
+.el-map__tag {
+  margin-top: 0.25rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: #1e1b4b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Zizi waits beside the game to play next, on the side away from the path's edge. */
+.el-map__zizi {
+  position: absolute;
+  top: -3.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.el-map__stop--left .el-map__zizi {
+  left: 3.5rem;
+}
+
+.el-map__stop--right .el-map__zizi {
+  right: 3.5rem;
+}
+
+.el-map__zizi-say {
+  margin-bottom: 0.125rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(30 27 75 / 0.1);
+  color: #1e1b4b;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes el-map-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes el-map-glow {
+  0%,
+  100% {
+    box-shadow: 0 7px 0 var(--g-edge), 0 0 0 0 rgb(253 224 71 / 0.9);
+  }
+
+  50% {
+    box-shadow: 0 7px 0 var(--g-edge), 0 0 0 12px rgb(253 224 71 / 0);
+  }
+}
+
+/* The star jar */
+.el-jar__main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'glass count' 'glass next';
+  column-gap: 1rem;
+  align-items: center;
+}
+
+.el-jar__glass {
+  grid-area: glass;
+  width: 7.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.el-jar__body {
+  fill: rgb(255 255 255 / 0.55);
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.el-jar__shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.el-jar__lid {
+  fill: #b45309;
+}
+
+.el-jar__lid-band {
+  fill: #92400e;
+}
+
+.el-jar__count {
+  display: flex;
+  grid-area: count;
+  align-items: center;
+  gap: 0.375rem;
+  align-self: end;
+}
+
+.el-jar__number {
+  color: #78350f;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.el-jar__unit {
+  color: #92400e;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.el-jar__next {
+  grid-area: next;
+  align-self: start;
+}
+
+.el-jar__meter {
+  height: 0.875rem;
+  margin: 0.5rem 0 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(146 64 14 / 0.15);
+}
+
+.el-jar__meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  transform-origin: left center;
+}
+
+.el-jar__to-go {
+  margin: 0;
+  color: #78350f;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.el-stickers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-sticker {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.el-sticker__face {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 2px dashed rgb(146 64 14 / 0.35);
+  border-radius: 50%;
+  color: rgb(146 64 14 / 0.55);
+  font-size: 1.25rem;
+}
+
+.el-sticker.is-earned .el-sticker__face {
+  border: 4px solid #fff;
+  background: var(--sticker);
+  box-shadow: 0 4px 0 rgb(30 27 75 / 0.15);
+  color: #fff;
+  font-size: 1.75rem;
+  rotate: var(--tilt);
+}
+
+.el-sticker__new {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.125rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-map__island,
+  .el-map__stop.is-here .el-map__island-top {
+    animation: none;
+  }
+
+  .el-map__stop.is-here .el-map__island-top {
+    box-shadow: 0 7px 0 var(--g-edge), 0 0 0 6px rgb(253 224 71 / 0.9);
   }
 }
