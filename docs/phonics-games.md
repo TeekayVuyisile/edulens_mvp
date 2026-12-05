@@ -24,7 +24,13 @@ A game opens full screen, for parents and teachers alike, so one classroom table
 - **The end** (`GameEnd`): confetti falls once, Zizi pops out of a burrow and dances, and up to three big stars slam in one by one. `gameRating` in `lib/phonics.js` gives 3 stars for all first time, 2 for at least 60%, and always 1 for finishing. Under "reduce motion" there is no confetti and no flash.
 - Nothing new is stored. Stars are worked out from the saved score.
 
-The play map and the star jar come in G3.
+## The play map and the star jar (G3)
+
+- **Play map** (`components/games/PlayMap.jsx`) replaces the games list for parents and teachers. The four games are islands in their world colours along a winding path (revealed top-down with a clip; framer's `pathLength` doesn't work on a non-scaling stroke). Each island shows the best stars won on that game (0–3). Zizi waits beside the game to play next (`nextGame`: the suggested game from `?skill=`, else the first without 3 stars) with a "Play me!" bubble, and that island glows.
+- **Star jar** (`StarJar.jsx`): the total is one star for every turn won first time, the same stars that fly to the counter in a game. Up to 35 are drawn in the jar and the number says the rest. Stickers unlock at 5, 15, 30, 50, 80, 120, 170 and 230 stars (`STICKER_STEPS`, `stickerProgress` in `lib/phonics.js`), with a meter and "N more stars for the … sticker".
+- **Coming back from a game**: *Another game* passes `{ finished: { game, correct, played, queued } }` in the router state. The newest stars drop into the jar with a ping each, the number counts up, a sticker they unlock spins in with "New!", and the game's stars pop in on its island. The state is cleared at once, so a reload doesn't replay it. A score saved only on the device (`queued`) is added to the totals until it syncs.
+- The app shell's page transition (`AnimatePresence initial={false}`) switches off first-render animations for everything inside it, so the map has an `AnimatePresence` of its own.
+- **Where the stars come from**: `GET …/phonics` returns `stars: { total, games, best: { game: 1–3 } }`, worked out from `phonics_sessions` (`Phonics.stars`). Nothing new is stored. Parents count home games only, as for the practice list; teachers and school admins count all. The rating SQL matches `gameRating`.
 
 A finished game saves a short score, such as 4 of 5. It does not save which answers were tapped. The parent sees games played at home. The teacher sees those and the games played in class. A learning pathway can suggest the game that matches the skill being practised.
 

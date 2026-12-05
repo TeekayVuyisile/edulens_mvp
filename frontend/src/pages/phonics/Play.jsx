@@ -5,7 +5,7 @@ import { LuVolume2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { newDeviceId } from '../../lib/messaging';
-import { gameByKey, INSTRUCTIONS, makeRounds, speak, speakAll } from '../../lib/phonics';
+import { GAME_WORLDS, gameByKey, INSTRUCTIONS, makeRounds, speak, speakAll } from '../../lib/phonics';
 import { playEffect } from '../../lib/gameSounds';
 import PhonicsPicture from '../../components/phonics/PhonicsPicture';
 import GameStage from '../../components/games/GameStage';
@@ -18,7 +18,6 @@ import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 
 // Each game is its own little world with its own colours.
-const WORLDS = { sound_match: 'sky', first_sound: 'sun', blend: 'mint', word_builder: 'berry' };
 
 const RIGHT = ['Yes!', 'Well done!', 'Super!', 'You got it!', 'Brilliant!'];
 const FOUND = ['You found it!', 'There it is!', 'Good trying!'];
@@ -437,7 +436,7 @@ const Play = ({ role }) => {
 
   return (
     <GameStage
-      world={WORLDS[game.key] ?? 'sky'}
+      world={GAME_WORLDS[game.key] ?? 'sky'}
       title={game.name}
       player={person?.first_name}
       exitTo={gamesTo}
@@ -467,6 +466,8 @@ const Play = ({ role }) => {
           onRetrySave={saveScore}
           onPlayAgain={playAgain}
           gamesTo={gamesTo}
+          // The play map uses this to send the new stars into the jar.
+          gamesState={{ finished: { game: game.key, correct, played: rounds.length, queued: save.state === 'queued' } }}
           nextLearnerTo={!isParent && person?.current_class_id ? `/teacher/classes/${person.current_class_id}` : null}
         />
       ) : (

@@ -107,3 +107,23 @@ export const GAME_LABELS = {
  * of them, and always at least 1, because finishing a game is worth a star.
  */
 export const gameRating = (correct, played) => (correct === played ? 3 : correct >= Math.ceil(played * 0.6) ? 2 : 1);
+
+/** Each game's colour world, on the play map and in the game itself (styles/games.css). */
+export const GAME_WORLDS = { sound_match: 'sky', first_sound: 'sun', blend: 'mint', word_builder: 'berry' };
+
+/** Star totals at which a new sticker is unlocked in the star jar. */
+export const STICKER_STEPS = [5, 15, 30, 50, 80, 120, 170, 230];
+
+/** How many stickers `total` stars have unlocked, and how far it is to the next one. */
+export const stickerProgress = (total) => {
+  const earned = STICKER_STEPS.filter((step) => total >= step).length;
+  const next = STICKER_STEPS[earned] ?? null;
+  const from = STICKER_STEPS[earned - 1] ?? 0;
+  return { earned, next, toGo: next ? next - total : 0, fill: next ? (total - from) / (next - from) : 1 };
+};
+
+/** Where Zizi waits on the map: the suggested game, else the first without 3 stars. */
+export const nextGame = (games, best = {}, suggested = null) =>
+  (suggested && games.some((g) => g.key === suggested) ? suggested : null) ??
+  games.find((g) => (best[g.key] ?? 0) < 3)?.key ??
+  games[0]?.key;

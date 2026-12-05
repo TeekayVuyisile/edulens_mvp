@@ -65,7 +65,29 @@ describe('phonics games', () => {
       .get(`/api/teacher/learners/${learner.learner_id}/phonics`)
       .set(authHeader(teacher));
     expect(teacherList.body.data.practice.map((row) => row.game).sort()).toEqual(['blend', 'sound_match']);
+
+    // Stars come from the scores: one per first-time win, and the best rating per game.
+    expect(parentList.body.data.stars).toEqual({ total: 4, games: 1, best: { sound_match: 2 } });
+    expect(teacherList.body.data.stars).toEqual({ total: 7, games: 2, best: { sound_match: 2, blend: 2 } });
     expect(inClass.status).toBe(201);
+  });
+
+  it('rates each game by its best score: 3 all first time, 2 for most, 1 for finishing', async () => {
+    const play = (n, game, correct) => request(app)
+      .post(`/api/teacher/learners/${learner.learner_id}/phonics/sessions`)
+      .set(authHeader(teacher))
+      .send({ id: `e0a1f015-0000-4000-8000-00000000002${n}`, game, correct, played: 5 });
+    await play(1, 'sound_match', 1);
+    await play(2, 'sound_match', 5);
+    await play(3, 'blend', 1);
+    await play(4, 'word_builder', 3);
+
+    const res = await request(app).get(`/api/teacher/learners/${learner.learner_id}/phonics`).set(authHeader(teacher));
+    expect(res.body.data.stars).toEqual({
+      total: 10,
+      games: 4,
+      best: { sound_match: 3, blend: 1, word_builder: 2 },
+    });
   });
 
   it('hides another parent’s child and another school’s learner', async () => {

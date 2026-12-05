@@ -47,9 +47,18 @@ const saveSession = async (req, res, learner, playedOn) => {
   return created(res, { session: publicSession(session) }, 'Practice saved');
 };
 
+/** Recent scores plus the stars worked out from them (for the play map and star jar). */
+const practiceFor = async (learner, options = {}) => {
+  const [practice, stars] = await Promise.all([
+    Phonics.list(learner.learner_id, learner.school_id, options),
+    Phonics.stars(learner.learner_id, learner.school_id, options),
+  ]);
+  return { practice, stars };
+};
+
 export const listForTeacher = async (req, res) => {
   const learner = await findLearnerForTeacher(req.params.learnerId, req.user);
-  ok(res, { practice: await Phonics.list(learner.learner_id, learner.school_id) });
+  ok(res, await practiceFor(learner));
 };
 
 export const saveForTeacher = async (req, res) => {
@@ -59,7 +68,7 @@ export const saveForTeacher = async (req, res) => {
 
 export const listForSchool = async (req, res) => {
   const learner = await findLearnerOr404(req.params.learnerId, req.user.schoolId);
-  ok(res, { practice: await Phonics.list(learner.learner_id, learner.school_id) });
+  ok(res, await practiceFor(learner));
 };
 
 const childOr404 = async (userId, learnerId) => {
@@ -71,7 +80,8 @@ const childOr404 = async (userId, learnerId) => {
 
 export const listForParent = async (req, res) => {
   const child = await childOr404(req.user.userId, req.params.learnerId);
-  ok(res, { practice: await Phonics.list(child.learner_id, child.school_id, { playedOn: 'home' }) });
+  // Parents see home practice only, so their stars come from home games too.
+  ok(res, await practiceFor(child, { playedOn: 'home' }));
 };
 
 export const saveForParent = async (req, res) => {

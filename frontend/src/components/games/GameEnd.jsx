@@ -36,7 +36,7 @@ const STAR_GAP = 0.38;
  * saves on its own (`save`). Then one big button to play again, another game, or the next
  * learner for a teacher passing the tablet round.
  */
-const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, nextLearnerTo }) => {
+const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, gamesState, nextLearnerTo }) => {
   const rating = gameRating(correct, played);
   const [confetti, setConfetti] = useState(true);
 
@@ -139,7 +139,7 @@ const GameEnd = ({ correct, played, save, onRetrySave, onPlayAgain, gamesTo, nex
           <motion.button type="button" className="el-game-cta" onClick={onPlayAgain} whileTap={{ scale: 0.94, y: 3 }}>
             <LuRotateCcw aria-hidden="true" /> Play again
           </motion.button>
-          <Link to={gamesTo} className="el-game-cta el-game-cta--soft">
+          <Link to={gamesTo} state={gamesState} className="el-game-cta el-game-cta--soft">
             Another game
           </Link>
           {nextLearnerTo && (

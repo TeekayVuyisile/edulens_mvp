@@ -7,9 +7,13 @@ import InfoButton from '../ui/InfoButton';
 
 const where = { home: 'At home', class: 'In class' };
 
-/** A short list of recent games: how many were right, and whether it was at home or in class. */
-const PracticeSummary = ({ url, audience = 'teacher' }) => {
-  const { data, error, loading } = useApi(url);
+/**
+ * A short list of recent games: how many were right, and whether it was at home or in class.
+ * Pass `query` (a useApi result for the same list) when the page has already fetched it.
+ */
+const PracticeSummary = ({ url, query, audience = 'teacher' }) => {
+  const own = useApi(query ? null : url);
+  const { data, error, loading } = query ?? own;
   const rows = data?.practice ?? [];
 
   return (
