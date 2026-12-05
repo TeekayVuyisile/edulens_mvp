@@ -93,6 +93,12 @@ describe("Year end", () => {
     expect(screen.getByLabelText("Outcome for Cebo Test")).toHaveValue(
       "graduate",
     );
+    expect(
+      screen.getByRole("img", { name: "Grade 1: 2 promoted" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Grade 3: 1 finished grade 3" }),
+    ).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByLabelText("Outcome for Bongi Test"),
@@ -101,6 +107,10 @@ describe("Year end", () => {
     expect(screen.getByLabelText("2027 class for Bongi Test")).toHaveValue(
       "n-1a",
     );
+    // The outcome bars follow the choices before anything is saved.
+    expect(
+      screen.getByRole("img", { name: "Grade 1: 1 promoted, 1 repeating" }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Close 2026/ }));
     const dialog = await screen.findByRole("dialog", {
@@ -186,5 +196,11 @@ describe("Year end", () => {
     expect(
       screen.getByText(/closed on 0?5 Dec 2026 by Lindiwe Mokoena/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", {
+        name: "40 promoted, 20 finished grade 3, 2 repeating, 1 left",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("of 63 stay on")).toBeInTheDocument();
   });
 });

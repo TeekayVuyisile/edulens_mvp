@@ -94,8 +94,8 @@ export const TrendChart = ({ data, xKey, yKey, label, unit, formatX, height = 22
   );
 };
 
-/** Magnitude across a few categories; each bar is labelled directly. */
-export const BarsChart = ({ data, xKey, yKey, label, unit, formatX, height = 220 }) => (
+/** Magnitude across a few categories; each bar is labelled directly (`hideZero` leaves empty bars unlabelled). */
+export const BarsChart = ({ data, xKey, yKey, label, unit, formatX, height = 220, hideZero = false }) => (
   <figure className="el-chart" aria-label={label}>
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 24, right: 8, bottom: 0, left: -16 }} barCategoryGap="28%">
@@ -104,7 +104,14 @@ export const BarsChart = ({ data, xKey, yKey, label, unit, formatX, height = 220
         <YAxis allowDecimals={false} {...axisProps} width={48} />
         <Tooltip content={<ChartTooltip formatLabel={formatX} unit={unit} />} cursor={{ fill: '#EEF2FF' }} />
         <Bar dataKey={yKey} fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
-          <LabelList dataKey={yKey} position="top" fill="#0F172A" fontSize={12} fontWeight={600} />
+          <LabelList
+            dataKey={yKey}
+            position="top"
+            fill="#0F172A"
+            fontSize={12}
+            fontWeight={600}
+            {...(hideZero && { formatter: (value) => (value ? value : '') })}
+          />
         </Bar>
       </BarChart>
     </ResponsiveContainer>

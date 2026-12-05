@@ -104,7 +104,8 @@ describe('school admin', () => {
     renderApp('/school-admin/privacy');
 
     expect(await screen.findByText('Not set')).toBeInTheDocument();
-    const consentTable = screen.getByRole('region', { name: 'Parents’ consent' });
+    expect(screen.getByRole('img', { name: /^AI learning materials: 11 agreed, 2 declined, 12 not answered$/ })).toBeInTheDocument();
+    const consentTable = screen.getByRole('table', { name: 'Parents’ consent per purpose' });
     expect(within(consentTable).getByRole('row', { name: /AI learning materials/ })).toHaveTextContent('11212');
 
     await user.type(screen.getByLabelText('Name'), 'Mr P Botha');

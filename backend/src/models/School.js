@@ -202,9 +202,37 @@ class School {
               AND g.percentage IS NOT NULL) AS average_score`,
       [schoolId]
     );
+    // Current learners per grade of their class ('none' when not in a class).
+    const grades = await pool.query(
+      `SELECT COALESCE(c.grade_level::text, 'none') AS grade, COUNT(*)::int AS learners
+         FROM learners l
+         LEFT JOIN classes c ON c.class_id = l.current_class_id
+        WHERE l.school_id = $1 AND l.academic_status IN ('active', 'repeated')
+        GROUP BY 1`,
+      [schoolId]
+    );
+    // Marks (by assessment date) and reading results recorded per month this year: how much the school uses Edulens.
+    const months = await pool.query(
+      `SELECT m.month::int AS month,
+              (SELECT COUNT(*) FROM grades g JOIN assessments a ON a.assessment_id = g.assessment_id
+                 JOIN classes c ON c.class_id = a.class_id
+                WHERE c.school_id = $1 AND g.percentage IS NOT NULL
+                  AND EXTRACT(YEAR FROM COALESCE(a.scheduled_date, g.created_at)) = EXTRACT(YEAR FROM CURRENT_DATE)
+                  AND EXTRACT(MONTH FROM COALESCE(a.scheduled_date, g.created_at)) = m.month)::int AS marks,
+              (SELECT COUNT(*) FROM literacy_assessments r
+                WHERE r.school_id = $1
+                  AND EXTRACT(YEAR FROM r.recorded_at) = EXTRACT(YEAR FROM CURRENT_DATE)
+                  AND EXTRACT(MONTH FROM r.recorded_at) = m.month)::int AS reading
+         FROM generate_series(1, EXTRACT(MONTH FROM CURRENT_DATE)::int) AS m(month)
+        ORDER BY 1`,
+      [schoolId]
+    );
+    const order = ['R', '1', '2', '3', 'none'];
     return {
       assessmentsThisYear: rows[0].assessments,
       averageScore: rows[0].average_score === null ? null : Number(rows[0].average_score),
+      learnersByGrade: grades.rows.sort((a, b) => order.indexOf(a.grade) - order.indexOf(b.grade)),
+      activityByMonth: months.rows,
     };
   }
 }

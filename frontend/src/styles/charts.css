@@ -1050,3 +1050,19 @@ button.el-bands__seg:focus-visible {
   left: auto;
   transform: none;
 }
+
+/* Year-end outcomes (validated: indigo / teal / amber pass CVD and contrast; grey is the remainder) */
+.el-band--promote { --el-band: #4f46e5; --el-band-ink: #fff; background: #4f46e5; }
+.el-band--graduate { --el-band: #0d9488; --el-band-ink: #0f172a; background: #0d9488; }
+.el-band--repeat { --el-band: #d97706; --el-band-ink: #0f172a; background: #d97706; }
+.el-band--leave { --el-band: #e2e8f0; --el-band-ink: #334155; background: #e2e8f0; }
+
+/* Consent answers */
+.el-band--given { --el-band: #4f46e5; --el-band-ink: #fff; background: #4f46e5; }
+.el-band--declined { --el-band: #d97706; --el-band-ink: #0f172a; background: #d97706; }
+.el-band--not_answered { --el-band: #e2e8f0; --el-band-ink: #334155; background: #e2e8f0; }
+
+/* Segments draw their colour with the animated fill, not their own background. */
+.el-bands__bar .el-bands__seg {
+  background: transparent;
+}

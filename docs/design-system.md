@@ -174,6 +174,17 @@ Phase B adds:
 - Class names: these charts use `.el-rank*`; `.el-meter*` belongs to `ProgressMeter` /
   `CapacityMeter` and must not be reused.
 
+Phase C reuses `BandBars` for other splits: pass `bands` (each key needs an `.el-band--<key>`
+colour in `charts.css`), `unit` and `figure(counts, sum)`.
+
+- Year-end outcomes (`YearEnd.jsx`, live while deciding and after closing): promoted `#4F46E5`,
+  finished Grade 3 `#0D9488` (dark count text), repeating `#D97706`, left grey; validated
+  (CVD ΔE ≥ 12.5). The row ends with "N of M stay on".
+- Consent per purpose (`Privacy.jsx`): agreed indigo, declined amber, not answered grey.
+- Super admin: the school page has "At a glance" (`BarsChart` of current learners per grade and
+  marks + reading results per month; `hideZero` leaves empty months unlabelled), and the
+  platform reading summary is `BandBars` per grade. Counts only, never learner names.
+
 Colour has one meaning across them: indigo `#4F46E5` = at or above the grade expectation, amber
 `#D97706` = below it (validated pair, CVD ΔE 34). Animations are skipped under reduced motion.
 

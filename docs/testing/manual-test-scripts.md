@@ -34,6 +34,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | S-04 | *Users* → deactivate a user. | They can no longer sign in. | API `superAdmin/users.test.js` |
 | S-05 | *Literacy* → *New form*; add oral reading fluency, then reading comprehension with a question tied to a word; publish. | Comprehension can only be added after the story; each question shows the word that answers it; once published the form is locked and can only be copied. | API `literacy/forms.test.js`; UI `literacy.test.jsx` |
 | S-06 | *Literacy* → *Benchmarks* → change a provisional value and untick *provisional*. | The note says how many are still provisional; “at risk” can't be above “on track”. | API `literacy/forms.test.js`; UI `literacy.test.jsx` |
+| S-07 | Open a school; open the dashboard. | *At a glance* shows current learners per grade (with "No class") and results recorded per month, with no names. *Reading assessments* shows stacked levels per grade, Grade R first. | API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx`, `chartsC.test.jsx` |
 
 ## School admin
 
@@ -50,6 +51,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | SA-09 | *Privacy* → *Anonymise* the records listed as due. | After confirming, those learners show as "Former learner" with only marks left. | API `privacy/retention.test.js`; UI `privacy.test.jsx` |
 | SA-10 | *Messages* → read a conversation between a parent and a teacher; send a whole-school announcement. | Admins can read and reply to every conversation; every parent at the school gets the announcement. | API `messages/*.test.js` |
 | SA-11 | *Reports*: change the term, then the grade; scroll to *Reading*; open a learner. | *Term by term* always shows the whole year (for the grade picked); classes and subjects are ranked bars with the details in words; reading levels per grade and per skill are stacked bars; the learner's subjects show the class average. A parent never sees class averages. | API `schoolAdmin/dashboard.test.js`, `schoolAdmin/learners.test.js`, `parent/portal.test.js`; UI `chartsB.test.jsx` |
+| SA-12 | *Year end*: change a learner to *Repeat the grade*; open *Privacy*. | *Outcomes so far* changes at once (that grade's bar gains a repeating part) and nothing is saved; after closing, *How 2026 ended* shows the outcomes. *Parents' consent* shows agreed / declined / not answered bars per purpose. | UI `yearEnd.test.jsx`, `privacy.test.jsx` |
 
 ## Teacher
 

@@ -120,7 +120,19 @@ describe('School detail', () => {
           academic_year: 2026,
         },
       ],
-      stats: { assessmentsThisYear: 14, averageScore: 67.5 },
+      stats: {
+        assessmentsThisYear: 14,
+        averageScore: 67.5,
+        learnersByGrade: [
+          { grade: 'R', learners: 18 },
+          { grade: '1', learners: 22 },
+          { grade: 'none', learners: 2 },
+        ],
+        activityByMonth: [
+          { month: 1, marks: 0, reading: 0 },
+          { month: 2, marks: 40, reading: 6 },
+        ],
+      },
     },
   });
 
@@ -140,6 +152,10 @@ describe('School detail', () => {
     renderApp('/super-admin/schools/school-a');
     expect(await screen.findByText('67.5%')).toBeInTheDocument();
     expect(screen.getByText('All grades (R–3) · 2026')).toBeInTheDocument();
+    const perGrade = screen.getByRole('table', { name: 'Current learners per grade' });
+    expect(within(perGrade).getByRole('row', { name: /No class/ })).toHaveTextContent('2');
+    const perMonth = screen.getByRole('table', { name: 'Marks and reading results recorded per month' });
+    expect(within(perMonth).getByRole('row', { name: /Feb/ })).toHaveTextContent('46');
 
     await user.click(screen.getByRole('button', { name: 'Invite an administrator' }));
     const form = await screen.findByRole('dialog');

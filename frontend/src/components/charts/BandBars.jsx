@@ -12,7 +12,7 @@ const BANDS = [
   { key: 'no_level', label: 'Not assessed' },
 ];
 
-const plural = (n) => `${n} learner${n === 1 ? '' : 's'}`;
+const plural = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 /**
  * Shares of learners per reading level as 100% stacked bars, one per row (a skill, a
@@ -24,11 +24,13 @@ const plural = (n) => `${n} learner${n === 1 ? '' : 's'}`;
  *
  * rows: [{ id, name, to?, meta?, counts: { on_track, needs_support, urgent, no_level } }]
  * onSelect(band): makes segments buttons (e.g. to filter a list); `selected` marks one.
+ * Other splits (year-end outcomes, consent answers) pass their own `bands` (each key needs
+ * an `.el-band--<key>` colour), `unit` and `figure(counts, sum)` for the end of the row.
  */
-const BandBars = ({ rows, label, noLevelLabel = 'Not assessed', onSelect, selected = null, size = 'md' }) => {
+const BandBars = ({ rows, label, noLevelLabel = 'Not assessed', onSelect, selected = null, size = 'md', bands: ownBands, unit = 'learner', figure }) => {
   const reduce = useReducedMotion();
   const [tip, setTip] = useState(null); // { row, band }
-  const bands = BANDS.map((b) => (b.key === 'no_level' ? { ...b, label: noLevelLabel } : b));
+  const bands = ownBands ?? BANDS.map((b) => (b.key === 'no_level' ? { ...b, label: noLevelLabel } : b));
   const total = (counts) => bands.reduce((n, b) => n + (counts[b.key] ?? 0), 0);
 
   return (
@@ -48,7 +50,7 @@ const BandBars = ({ rows, label, noLevelLabel = 'Not assessed', onSelect, select
                 .filter((b) => row.counts[b.key])
                 .map((b) => `${row.counts[b.key]} ${b.label.toLowerCase()}`)
                 .join(', ')
-            : 'no learners';
+            : `no ${unit}s`;
           return (
             <li key={row.id} className="el-bands__row">
               {row.name && (
@@ -85,7 +87,7 @@ const BandBars = ({ rows, label, noLevelLabel = 'Not assessed', onSelect, select
                         type: 'button',
                         onClick: () => onSelect(selected === b.key ? 'all' : b.key),
                         'aria-pressed': selected === b.key,
-                        'aria-label': `${b.label}: ${plural(count)} (${share}%)`,
+                        'aria-label': `${b.label}: ${plural(count, unit)} (${share}%)`,
                         onFocus: () => setTip({ row: r, band: b.key }),
                         onBlur: () => setTip(null),
                       })}
@@ -121,7 +123,9 @@ const BandBars = ({ rows, label, noLevelLabel = 'Not assessed', onSelect, select
               </div>
               <div className="el-bands__figure">
                 {sum === 0 ? (
-                  <span className="el-cell-secondary">No learners</span>
+                  <span className="el-cell-secondary">No {unit}s</span>
+                ) : figure ? (
+                  figure(row.counts, sum)
                 ) : (
                   <>
                     <strong className="tabular-nums">{row.counts.on_track ?? 0}</strong>
