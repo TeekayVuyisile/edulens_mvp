@@ -145,7 +145,20 @@ export const termReportFor = async (learner, { year, term, audience }) => {
   const [subjects, comment, school, pathway] = await Promise.all([
     subjectMarks(learner.learner_id, learner.school_id, academicYear, chosen),
     TermReport.find(learner.learner_id, academicYear, chosen),
-    pool.query('SELECT school_name FROM schools WHERE school_id = $1', [learner.school_id]),
+    // Letterhead details for the printed report: the school's contact details, the
+    // learner's admission number and their current class teacher.
+    pool.query(
+      `SELECT s.school_name, s.contact_phone, s.contact_email, s.city, s.province, l.admission_number,
+              (SELECT u.first_name || ' ' || u.last_name
+                 FROM class_teacher_assignments cta
+                 JOIN users u ON u.user_id = cta.teacher_id
+                WHERE cta.class_id = l.current_class_id AND cta.is_primary
+                LIMIT 1) AS class_teacher
+         FROM schools s
+         LEFT JOIN learners l ON l.learner_id = $2
+        WHERE s.school_id = $1`,
+      [learner.school_id, learner.learner_id]
+    ),
     audience === 'staff' && learner.current_class_id ? LearningPathway.openFor(learner.learner_id, learner.current_class_id) : null,
   ]);
 
@@ -184,6 +197,14 @@ export const termReportFor = async (learner, { year, term, audience }) => {
 
   return {
     school_name: school.rows[0]?.school_name ?? '',
+    school: {
+      contact_phone: school.rows[0]?.contact_phone ?? null,
+      contact_email: school.rows[0]?.contact_email ?? null,
+      city: school.rows[0]?.city ?? null,
+      province: school.rows[0]?.province ?? null,
+    },
+    admission_number: school.rows[0]?.admission_number ?? null,
+    class_teacher: school.rows[0]?.class_teacher ?? null,
     year: academicYear,
     term: chosen,
     learner: { learner_id: learner.learner_id, first_name: learner.first_name, last_name: learner.last_name },
