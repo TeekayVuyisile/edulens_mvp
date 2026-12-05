@@ -101,3 +101,9 @@ export const GAME_LABELS = {
   blend: 'Blend it',
   word_builder: 'Word builder',
 };
+
+/**
+ * How many big stars a finished game earns: 3 for every turn right first time, 2 for most
+ * of them, and always at least 1, because finishing a game is worth a star.
+ */
+export const gameRating = (correct, played) => (correct === played ? 3 : correct >= Math.ceil(played * 0.6) ? 2 : 1);

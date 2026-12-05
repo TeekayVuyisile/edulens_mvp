@@ -115,7 +115,10 @@ describe('phonics games', () => {
     const saved = requests.filter((r) => r.method === 'POST');
     expect(saved).toHaveLength(1);
     expect(saved[0].body).toMatchObject({ game: 'sound_match', correct: rounds.length - 1, played: rounds.length });
-    expect(screen.getByText(`${rounds.length - 1} of ${rounds.length} right first time`)).toBeInTheDocument();
+    // 3 of 4 first time earns 2 of 3 big stars; each first-try win flew a star to the counter.
+    expect(screen.getByText(`2 of 3 stars. ${rounds.length - 1} of ${rounds.length} right first time.`)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(`${rounds.length - 1} stars`)).toBeInTheDocument());
+    expect(screen.getByRole('img', { name: 'Zizi the meerkat' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Next learner/ })).toHaveAttribute('href', '/teacher/classes/c-1');
 
     await user.click(screen.getByRole('button', { name: /Play again/ }));
