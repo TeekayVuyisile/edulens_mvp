@@ -34,6 +34,11 @@ describe('phonics games', () => {
       'sound_match', 'first_sound', 'blend', 'word_builder',
     ]);
     expect(asTeacher.body.data.pack.words).toEqual(asParent.body.data.pack.words);
+    expect(asParent.body.data.pack.levels).toEqual([1, 2, 3]);
+    // Every sound in every word can be said aloud.
+    const { words, spoken } = asParent.body.data.pack;
+    expect(words.flatMap((w) => w.letters).filter((sound) => !spoken[sound])).toEqual([]);
+    expect(words.filter((w) => w.kind === 'long').length).toBeGreaterThanOrEqual(12);
     expect(JSON.stringify(asParent.body)).not.toMatch(/Amahle/);
   });
 
@@ -67,27 +72,37 @@ describe('phonics games', () => {
     expect(teacherList.body.data.practice.map((row) => row.game).sort()).toEqual(['blend', 'sound_match']);
 
     // Stars come from the scores: one per first-time win, and the best rating per game.
-    expect(parentList.body.data.stars).toEqual({ total: 4, games: 1, best: { sound_match: 2 } });
-    expect(teacherList.body.data.stars).toEqual({ total: 7, games: 2, best: { sound_match: 2, blend: 2 } });
+    expect(parentList.body.data.stars).toEqual({ total: 4, games: 1, best: { sound_match: 2 }, levels: { sound_match: { 1: 2 } } });
+    expect(teacherList.body.data.stars).toMatchObject({ total: 7, games: 2, best: { sound_match: 2, blend: 2 } });
     expect(inClass.status).toBe(201);
   });
 
   it('rates each game by its best score: 3 all first time, 2 for most, 1 for finishing', async () => {
-    const play = (n, game, correct) => request(app)
+    const play = (n, game, correct, level) => request(app)
       .post(`/api/teacher/learners/${learner.learner_id}/phonics/sessions`)
       .set(authHeader(teacher))
-      .send({ id: `e0a1f015-0000-4000-8000-00000000002${n}`, game, correct, played: 5 });
+      .send({ id: `e0a1f015-0000-4000-8000-00000000002${n}`, game, correct, played: 5, level });
     await play(1, 'sound_match', 1);
     await play(2, 'sound_match', 5);
     await play(3, 'blend', 1);
-    await play(4, 'word_builder', 3);
+    const levelTwo = await play(4, 'word_builder', 3, 2);
+    await play(5, 'sound_match', 2, 3);
 
+    expect(levelTwo.status).toBe(201);
+    expect(levelTwo.body.data.session.level).toBe(2);
     const res = await request(app).get(`/api/teacher/learners/${learner.learner_id}/phonics`).set(authHeader(teacher));
     expect(res.body.data.stars).toEqual({
-      total: 10,
-      games: 4,
+      total: 12,
+      games: 5,
       best: { sound_match: 3, blend: 1, word_builder: 2 },
+      // Games saved without a level are level 1.
+      levels: { sound_match: { 1: 3, 3: 1 }, blend: { 1: 1 }, word_builder: { 2: 2 } },
     });
+    expect(res.body.data.practice.find((row) => row.game === 'word_builder').level).toBe(2);
+
+    const badLevel = await play(6, 'blend', 1, 4);
+    expect(badLevel.status).toBe(400);
+    expect(badLevel.body.errors[0].path).toBe('level');
   });
 
   it('hides another parent’s child and another school’s learner', async () => {
