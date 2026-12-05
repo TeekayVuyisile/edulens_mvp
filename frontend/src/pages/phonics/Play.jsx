@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LuBlocks, LuEar, LuHand, LuVolume2 } from 'react-icons/lu';
+import { LuVolume2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { newDeviceId } from '../../lib/messaging';
@@ -13,15 +13,17 @@ import GameTile from '../../components/games/GameTile';
 import ListenButton from '../../components/games/ListenButton';
 import FeedbackSheet from '../../components/games/FeedbackSheet';
 import GameEnd from '../../components/games/GameEnd';
+import ZiziSays from '../../components/games/ZiziSays';
 import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 
 // Each game is its own little world with its own colours.
 const WORLDS = { sound_match: 'sky', first_sound: 'sun', blend: 'mint', word_builder: 'berry' };
-const ASK_ICONS = { sound_match: LuEar, first_sound: LuEar, blend: LuHand, word_builder: LuBlocks };
 
 const RIGHT = ['Yes!', 'Well done!', 'Super!', 'You got it!', 'Brilliant!'];
 const FOUND = ['You found it!', 'There it is!', 'Good trying!'];
+// What Zizi shouts in the bubble on a win (the sheet below says "Yes!" / "You found it!").
+const ZIZI_CHEERS = ['Woohoo!', 'Yay!', 'Hooray!', 'Go you!'];
 const HINT_AFTER = 2; // misses before the right answer glows
 
 /**
@@ -46,6 +48,12 @@ const Play = ({ role }) => {
   const [built, setBuilt] = useState([]); // word builder: tile indexes placed
   const [shake, setShake] = useState(0); // word builder: bumps when a word is wrong
   const [speaking, setSpeaking] = useState(false);
+  const [stars, setStars] = useState(0); // stars that have landed in the counter
+  const [flights, setFlights] = useState([]); // stars on their way there
+  const starsRef = useRef(null);
+  const wonFrom = useRef(null); // where the winning tap was, so a star can fly from it
+  const slotsRef = useRef(null);
+  const landed = useRef(new Set()); // flights already counted (the exit animation reports again)
   const [save, setSave] = useState({ state: 'idle' });
   const session = useRef({ id: newDeviceId(), started: new Date().toISOString(), saved: false });
 
@@ -109,10 +117,38 @@ const Play = ({ role }) => {
     saveScore();
   }, [finished, saveScore]);
 
+  // A first-try win sends a star flying from the tile to the counter.
+  const launchStar = () => {
+    const target = starsRef.current?.getBoundingClientRect();
+    const from = wonFrom.current;
+    if (!target || !from) {
+      setStars((n) => n + 1);
+      return;
+    }
+    const size = 40;
+    setFlights((current) => [
+      ...current,
+      {
+        id: `${seed}-${step}`,
+        from: { x: from.left + from.width / 2 - size / 2, y: from.top + from.height / 2 - size / 2 },
+        to: { x: target.left + 14 - size / 2, y: target.top + target.height / 2 - size / 2 },
+      },
+    ]);
+  };
+
+  const landStar = (id) => {
+    if (landed.current.has(id)) return;
+    landed.current.add(id);
+    setFlights((current) => current.filter((f) => f.id !== id));
+    playEffect('star', Math.min(stars, 6) * 2);
+    setStars((n) => n + 1);
+  };
+
   const winTurn = (value) => {
     setWon(value);
     setResults((current) => [...current, misses.length ? 'found' : 'right']);
     playEffect('right');
+    if (!misses.length) setTimeout(launchStar, 380);
     const word = game.key === 'sound_match' ? wordFor(round.id) : round.word ?? wordFor(round.id);
     const lines = misses.length ? FOUND : RIGHT;
     say([lines[step % lines.length], word]);
@@ -141,6 +177,9 @@ const Play = ({ role }) => {
   const playAgain = () => {
     session.current = { id: newDeviceId(), started: new Date().toISOString(), saved: false };
     setSave({ state: 'idle' });
+    setStars(0);
+    setFlights([]);
+    landed.current = new Set();
     setResults([]);
     setStep(0);
     setWon(null);
@@ -156,6 +195,7 @@ const Play = ({ role }) => {
     const word = built.map((i) => round.tiles[i]).join('');
     const timer = setTimeout(() => {
       if (word === round.word) {
+        wonFrom.current = slotsRef.current?.getBoundingClientRect() ?? null;
         winTurn(word);
       } else {
         setMisses((current) => [...current, word]);
@@ -189,9 +229,18 @@ const Play = ({ role }) => {
     if (hinting && value === answer) return 'hint';
     return 'idle';
   };
-  const Ask = ASK_ICONS[game.key];
   const lastTurn = step + 1 === rounds.length;
   const winWord = round && (game.key === 'sound_match' ? wordFor(round.id) : round.word ?? wordFor(round.id));
+
+  const missed = misses.length > 0;
+  const ziziLine = won !== null
+    ? ZIZI_CHEERS[step % ZIZI_CHEERS.length]
+    : hinting
+      ? 'Look for the one that glows!'
+      : missed
+        ? 'Not that one. Try again!'
+        : INSTRUCTIONS[game.key];
+  const ziziMood = won !== null ? 'cheer' : missed ? 'encourage' : speaking ? 'listening' : 'idle';
 
   const turn = round && (
     <motion.div
@@ -201,30 +250,6 @@ const Play = ({ role }) => {
       animate={{ opacity: 1, x: 0, transition: { type: 'spring', stiffness: 260, damping: 26 } }}
       exit={{ opacity: 0, x: -60, transition: { duration: 0.18 } }}
     >
-      <p className="el-game__ask">
-        <span className="el-game__ask-icon" aria-hidden="true">
-          <Ask />
-        </span>
-        {INSTRUCTIONS[game.key]}
-      </p>
-
-      <div className="el-game__try-slot">
-        <AnimatePresence>
-          {misses.length > 0 && won === null && (
-            <motion.p
-              key={misses.length}
-              className="el-game__try"
-              role="status"
-              initial={{ opacity: 0, scale: 0.5, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 500, damping: 16 } }}
-              exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.15 } }}
-            >
-              {hinting ? 'Look for the one that glows!' : 'Not that one. Try again!'}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
-
       {(game.key === 'sound_match' || game.key === 'first_sound') && (
         <ListenButton speaking={speaking} onClick={() => say([pack.spoken[round.sound]])} />
       )}
@@ -237,7 +262,8 @@ const Play = ({ role }) => {
               index={i}
               state={tileState(letter, round.sound)}
               disabled={won !== null || misses.includes(letter)}
-              onClick={() => {
+              onClick={(e) => {
+                wonFrom.current = e.currentTarget.getBoundingClientRect();
                 playEffect('tap');
                 pick(letter, round.sound);
               }}
@@ -258,7 +284,8 @@ const Play = ({ role }) => {
               label={word.word}
               state={tileState(word.id, round.id)}
               disabled={won !== null || misses.includes(word.id)}
-              onClick={() => {
+              onClick={(e) => {
+                wonFrom.current = e.currentTarget.getBoundingClientRect();
                 playEffect('tap');
                 pick(word.id, round.id);
               }}
@@ -311,7 +338,8 @@ const Play = ({ role }) => {
                     kind="word"
                     state={tileState(word.id, round.id)}
                     disabled={won !== null || misses.includes(word.id)}
-                    onClick={() => {
+                    onClick={(e) => {
+                      wonFrom.current = e.currentTarget.getBoundingClientRect();
                       playEffect('tap');
                       pick(word.id, round.id);
                     }}
@@ -339,6 +367,7 @@ const Play = ({ role }) => {
           </motion.div>
           <motion.div
             key={shake}
+            ref={slotsRef}
             className={`el-game__slots${won !== null ? ' is-won' : ''}`}
             aria-label="The word so far"
             role="group"
@@ -415,6 +444,10 @@ const Play = ({ role }) => {
       step={step}
       total={rounds.length}
       results={results}
+      stars={stars}
+      starsRef={starsRef}
+      flights={flights}
+      onLand={landStar}
       footer={
         <FeedbackSheet
           open={won !== null && !finished}
@@ -437,7 +470,15 @@ const Play = ({ role }) => {
           nextLearnerTo={!isParent && person?.current_class_id ? `/teacher/classes/${person.current_class_id}` : null}
         />
       ) : (
-        <AnimatePresence mode="wait">{turn}</AnimatePresence>
+        <>
+          <ZiziSays
+            mood={ziziMood}
+            beat={won !== null ? step : misses.length}
+            text={ziziLine}
+            tone={won !== null ? 'right' : missed ? 'try' : 'plain'}
+          />
+          <AnimatePresence mode="wait">{turn}</AnimatePresence>
+        </>
       )}
     </GameStage>
   );

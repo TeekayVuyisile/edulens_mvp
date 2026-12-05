@@ -16,7 +16,15 @@ A game opens full screen, for parents and teachers alike, so one classroom table
 - The score is the number of turns won on the first try. It saves itself at the end, with no button to press (`GameEnd`).
 - Every animation calms to a fade under "reduce motion". Every frame keeps all of opacity, x, y, scale and rotate (framer-motion otherwise sends left-out values back to `initial`).
 
-Zizi the meerkat, stars and the celebration come in G2. The play map and the star jar come in G3.
+## Zizi, stars and the celebration (G2)
+
+- **Zizi** (`components/games/Zizi.jsx`) is an original meerkat drawn in SVG, with each part (head, ears, eyes, arms, tail) moving on its own. Zizi has five moods: *idle* (breathes, blinks, sways, now and then stands up tall), *listening* (ears perk and the head tilts while a sound plays), *cheer* (jumps with arms up), *encourage* (a gentle head shake and a paw) and *celebrate* (a dance at the end). `beat` replays a one-off mood.
+- **Zizi's speech bubble** (`ZiziSays.jsx`, a live region) replaces the instruction line. It says the instruction, then "Not that one. Try again!", "Look for the one that glows!" or a cheer ("Woohoo!", "Yay!") that doesn't repeat what the sheet says.
+- **Stars**: every turn won on the first try sends a star flying in an arc from the tile (or the word slots) to the star counter in the top bar (`Stars.jsx`: `StarCounter`, `FlyingStars`). Each landing plays a ping that rises in pitch. A star is counted once, even though framer reports the exit animation as well.
+- **The end** (`GameEnd`): confetti falls once, Zizi pops out of a burrow and dances, and up to three big stars slam in one by one. `gameRating` in `lib/phonics.js` gives 3 stars for all first time, 2 for at least 60%, and always 1 for finishing. Under "reduce motion" there is no confetti and no flash.
+- Nothing new is stored. Stars are worked out from the saved score.
+
+The play map and the star jar come in G3.
 
 A finished game saves a short score, such as 4 of 5. It does not save which answers were tapped. The parent sees games played at home. The teacher sees those and the games played in class. A learning pathway can suggest the game that matches the skill being practised.
 

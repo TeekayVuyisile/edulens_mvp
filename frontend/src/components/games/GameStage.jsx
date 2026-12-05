@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { LuVolume2, LuVolumeX, LuX } from 'react-icons/lu';
 import { setSoundsOn, soundsOn } from '../../lib/gameSounds';
 import GameProgress from './GameProgress';
+import { FlyingStars, StarCounter } from './Stars';
 import '@fontsource/andika/latin-700.css';
 import '../../styles/games.css';
 
@@ -20,10 +21,11 @@ const SPARKLES = [
 
 /**
  * The full-screen world a phonics game is played in: no sidebar or menus, just a way out,
- * how far along the child is, and a switch for the sound effects. Each game has its own
+ * how far along the child is, the stars collected so far (stars fly into it), and a switch
+ * for the sound effects. Each game has its own
  * colours (`world`). Children are the play area; `footer` is the feedback sheet.
  */
-const GameStage = ({ world, title, player, exitTo, step, total, results, children, footer }) => {
+const GameStage = ({ world, title, player, exitTo, step, total, results, stars, starsRef, flights = [], onLand, children, footer }) => {
   const [sounds, setSounds] = useState(soundsOn);
   const toggleSounds = () => {
     setSoundsOn(!sounds);
@@ -52,6 +54,7 @@ const GameStage = ({ world, title, player, exitTo, step, total, results, childre
           <LuX aria-hidden="true" />
         </Link>
         <GameProgress step={step} total={total} results={results} />
+        <StarCounter count={stars} ref={starsRef} />
         <button
           type="button"
           className="el-game__round-btn"
@@ -78,6 +81,7 @@ const GameStage = ({ world, title, player, exitTo, step, total, results, childre
       </main>
 
       {footer}
+      <FlyingStars flights={flights} onLand={onLand} />
     </div>
   );
 };
