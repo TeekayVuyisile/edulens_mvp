@@ -1,224 +1,445 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from 'react-bootstrap';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { LuVolume2 } from 'react-icons/lu';
+import { AnimatePresence, motion } from 'framer-motion';
+import { LuBlocks, LuEar, LuHand, LuVolume2 } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { newDeviceId } from '../../lib/messaging';
-import { gameByKey, makeRounds, speak } from '../../lib/phonics';
+import { gameByKey, INSTRUCTIONS, makeRounds, speak, speakAll } from '../../lib/phonics';
+import { playEffect } from '../../lib/gameSounds';
 import PhonicsPicture from '../../components/phonics/PhonicsPicture';
+import GameStage from '../../components/games/GameStage';
+import GameTile from '../../components/games/GameTile';
+import ListenButton from '../../components/games/ListenButton';
+import FeedbackSheet from '../../components/games/FeedbackSheet';
+import GameEnd from '../../components/games/GameEnd';
 import EmptyState from '../../components/ui/EmptyState';
 import FullPageLoader from '../../components/ui/FullPageLoader';
-import FormAlert from '../../components/ui/FormAlert';
-import '../../styles/phonics.css';
 
-const praise = ['Good listening.', 'That’s the one.', 'Nice work.'];
-const nextLine = ['Let’s try the next one.', 'Keep going.'];
+// Each game is its own little world with its own colours.
+const WORLDS = { sound_match: 'sky', first_sound: 'sun', blend: 'mint', word_builder: 'berry' };
+const ASK_ICONS = { sound_match: LuEar, first_sound: LuEar, blend: LuHand, word_builder: LuBlocks };
 
-/** One phonics game, five turns, then a short score. Answers are not stored. */
+const RIGHT = ['Yes!', 'Well done!', 'Super!', 'You got it!', 'Brilliant!'];
+const FOUND = ['You found it!', 'There it is!', 'Good trying!'];
+const HINT_AFTER = 2; // misses before the right answer glows
+
+/**
+ * One phonics game, played full screen: five turns, then the score, which saves itself.
+ * A wrong tap wobbles and can be tried again; after two misses the right answer glows.
+ * The score counts turns won on the first try. Answers themselves are never stored.
+ */
 const Play = ({ role }) => {
   const { learnerId, game: gameKey } = useParams();
-  const packQuery = useApi(role === 'parent' ? '/api/parent/phonics/pack' : '/api/teacher/phonics/pack');
-  const save = useMutation();
+  const isParent = role === 'parent';
+  const packQuery = useApi(isParent ? '/api/parent/phonics/pack' : '/api/teacher/phonics/pack');
+  const personQuery = useApi(isParent ? `/api/parent/children/${learnerId}` : `/api/teacher/learners/${learnerId}`);
+  const person = isParent ? personQuery.data?.child : personQuery.data?.learner;
+  const mutation = useMutation();
+
+  const [seed, setSeed] = useState(0); // a new value deals new rounds (play again)
   const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState(null);
-  const [heard, setHeard] = useState([]);
-  const [built, setBuilt] = useState([]);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [saved, setSaved] = useState(null);
-  const sessionId = useRef(newDeviceId());
-  const started = useRef(new Date().toISOString());
+  const [results, setResults] = useState([]); // 'right' | 'found' per finished turn
+  const [misses, setMisses] = useState([]); // wrong picks this turn
+  const [won, setWon] = useState(null); // the winning value once the turn is won
+  const [heard, setHeard] = useState([]); // blend: sounds tapped
+  const [built, setBuilt] = useState([]); // word builder: tile indexes placed
+  const [shake, setShake] = useState(0); // word builder: bumps when a word is wrong
+  const [speaking, setSpeaking] = useState(false);
+  const [save, setSave] = useState({ state: 'idle' });
+  const session = useRef({ id: newDeviceId(), started: new Date().toISOString(), saved: false });
 
   const pack = packQuery.data?.pack;
   const game = gameByKey(pack, gameKey);
-  const rounds = useMemo(() => (pack && game ? makeRounds(game.key, pack.words) : []), [pack, game]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `seed` deals a fresh game
+  const rounds = useMemo(() => (pack && game ? makeRounds(game.key, pack.words) : []), [pack, game, seed]);
   const round = rounds[step];
   const finished = rounds.length > 0 && step >= rounds.length;
+  const correct = results.filter((r) => r === 'right').length;
   useDocumentTitle(game?.name ?? 'Phonics game');
 
-  useEffect(() => {
-    if (!round || !pack) return undefined;
-    const sound = pack.spoken[round.sound];
-    if (sound) speak(sound);
-    return undefined;
-  }, [round, pack]);
+  const wordFor = (id) => pack?.words.find((w) => w.id === id)?.word;
+  const promptFor = useCallback(
+    (r) => {
+      if (!r || !game) return null;
+      if (game.key === 'sound_match' || game.key === 'first_sound') return pack.spoken[r.sound];
+      if (game.key === 'word_builder') return r.word;
+      return null;
+    },
+    [game, pack]
+  );
 
-  const say = (text) => speak(text);
-
-  const choose = (value, answer) => {
-    if (picked) return;
-    const right = value === answer;
-    setPicked(right ? 'right' : 'again');
-    if (right) setCorrectCount((count) => count + 1);
+  const say = (lines) => {
+    setSpeaking(true);
+    speakAll(lines, { onDone: () => setSpeaking(false) });
   };
 
-  const advance = () => {
-    setPicked(null);
+  // Each turn: let the tiles bounce in, then say the instruction (first turn) and the sound.
+  useEffect(() => {
+    if (!round) return undefined;
+    const timer = setTimeout(() => {
+      setSpeaking(true);
+      speakAll([step === 0 ? INSTRUCTIONS[game.key] : null, promptFor(round)], { onDone: () => setSpeaking(false) });
+    }, 550);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per turn
+  }, [round]);
+
+  // Stop talking when the child leaves the game.
+  useEffect(() => () => window.speechSynthesis?.cancel?.(), []);
+
+  const saveScore = useCallback(async () => {
+    setSave({ state: 'saving' });
+    const url = isParent ? `/api/parent/children/${learnerId}/phonics/sessions` : `/api/teacher/learners/${learnerId}/phonics/sessions`;
+    const result = await mutation.run('post', url, {
+      id: session.current.id,
+      game: game.key,
+      correct,
+      played: rounds.length,
+      recorded_at: session.current.started,
+    });
+    setSave({ state: result.ok ? (result.data?.queued ? 'queued' : 'saved') : 'error' });
+  }, [isParent, learnerId, mutation, game, correct, rounds.length]);
+
+  // The score saves itself once, the moment the last turn is done.
+  useEffect(() => {
+    if (!finished || session.current.saved) return;
+    session.current.saved = true;
+    playEffect('finish');
+    saveScore();
+  }, [finished, saveScore]);
+
+  const winTurn = (value) => {
+    setWon(value);
+    setResults((current) => [...current, misses.length ? 'found' : 'right']);
+    playEffect('right');
+    const word = game.key === 'sound_match' ? wordFor(round.id) : round.word ?? wordFor(round.id);
+    const lines = misses.length ? FOUND : RIGHT;
+    say([lines[step % lines.length], word]);
+  };
+
+  const pick = (value, answer) => {
+    if (won !== null || misses.includes(value)) return;
+    if (value === answer) {
+      winTurn(value);
+    } else {
+      setMisses((current) => [...current, value]);
+      playEffect('wrong');
+      say(['Try again.']);
+    }
+  };
+
+  const next = () => {
+    playEffect('whoosh');
+    setWon(null);
+    setMisses([]);
     setHeard([]);
     setBuilt([]);
     setStep((current) => current + 1);
   };
 
-  const finish = async () => {
-    const url = role === 'parent'
-      ? `/api/parent/children/${learnerId}/phonics/sessions`
-      : `/api/teacher/learners/${learnerId}/phonics/sessions`;
-    const result = await save.run('post', url, {
-      id: sessionId.current,
-      game: game.key,
-      correct: correctCount,
-      played: rounds.length,
-      recorded_at: started.current,
-    });
-    if (result.ok) setSaved(result);
+  const playAgain = () => {
+    session.current = { id: newDeviceId(), started: new Date().toISOString(), saved: false };
+    setSave({ state: 'idle' });
+    setResults([]);
+    setStep(0);
+    setWon(null);
+    setMisses([]);
+    setHeard([]);
+    setBuilt([]);
+    setSeed((s) => s + 1);
   };
 
+  // Word builder: once every slot is filled, check the word.
+  useEffect(() => {
+    if (game?.key !== 'word_builder' || !round || won !== null || built.length !== round.letters.length) return undefined;
+    const word = built.map((i) => round.tiles[i]).join('');
+    const timer = setTimeout(() => {
+      if (word === round.word) {
+        winTurn(word);
+      } else {
+        setMisses((current) => [...current, word]);
+        setShake((s) => s + 1);
+        playEffect('wrong');
+        say(['Try again.']);
+        setTimeout(() => setBuilt([]), 650);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the word fills up
+  }, [built]);
+
   if (packQuery.loading && !pack) return <FullPageLoader label="Loading the game…" />;
+
+  const base = isParent ? '/parent/children' : '/teacher/learners';
+  const gamesTo = `${base}/${learnerId}/games`;
+
   if (!game) {
     return (
-      <EmptyState icon={LuVolume2} title="That game isn’t here" action={<Link to=".." className="btn btn-primary">Back to the games</Link>}>
+      <EmptyState icon={LuVolume2} title="That game isn’t here" action={<Link to={gamesTo} className="btn btn-primary">Back to the games</Link>}>
         {packQuery.error}
       </EmptyState>
     );
   }
 
-  const listUrl = `/${role === 'parent' ? 'parent/children' : 'teacher/learners'}/${learnerId}/games`;
-  const note = picked === 'right' ? praise[step % praise.length] : picked === 'again' ? nextLine[step % nextLine.length] : null;
+  const hinting = misses.length >= HINT_AFTER && won === null;
+  const tileState = (value, answer) => {
+    if (won !== null) return value === answer ? 'right' : 'faded';
+    if (misses.includes(value)) return 'wrong';
+    if (hinting && value === answer) return 'hint';
+    return 'idle';
+  };
+  const Ask = ASK_ICONS[game.key];
+  const lastTurn = step + 1 === rounds.length;
+  const winWord = round && (game.key === 'sound_match' ? wordFor(round.id) : round.word ?? wordFor(round.id));
 
-  return (
-    <section className={`el-phonics${role === 'parent' ? ' el-parent' : ''}`} aria-labelledby="phonics-play-title">
-      <p className="el-phonics__meta">
-        <Link to={listUrl}>All games</Link>
-        <span>{finished ? 'Done' : `${step + 1} of ${rounds.length}`}</span>
+  const turn = round && (
+    <motion.div
+      key={`${seed}-${step}`}
+      className="el-game__turn"
+      initial={{ opacity: 0, x: 60 }}
+      animate={{ opacity: 1, x: 0, transition: { type: 'spring', stiffness: 260, damping: 26 } }}
+      exit={{ opacity: 0, x: -60, transition: { duration: 0.18 } }}
+    >
+      <p className="el-game__ask">
+        <span className="el-game__ask-icon" aria-hidden="true">
+          <Ask />
+        </span>
+        {INSTRUCTIONS[game.key]}
       </p>
-      <h1 id="phonics-play-title" className="el-phonics__title">{game.name}</h1>
 
-      {finished ? (
-        <div className="el-phonics__done">
-          <p className="el-phonics__score">
-            {correctCount} of {rounds.length}
-          </p>
-          <p>{saved?.data?.queued ? 'Saved on this device. It will sync when you’re back online.' : 'That’s the game.'}</p>
-          <FormAlert variant="danger">{saved ? null : save.error}</FormAlert>
-          {!saved && (
-            <Button onClick={finish} disabled={save.pending}>
-              {save.pending ? 'Saving…' : 'Save this practice'}
-            </Button>
+      <div className="el-game__try-slot">
+        <AnimatePresence>
+          {misses.length > 0 && won === null && (
+            <motion.p
+              key={misses.length}
+              className="el-game__try"
+              role="status"
+              initial={{ opacity: 0, scale: 0.5, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 500, damping: 16 } }}
+              exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.15 } }}
+            >
+              {hinting ? 'Look for the one that glows!' : 'Not that one. Try again!'}
+            </motion.p>
           )}
-          <Link to={listUrl} className="btn btn-light">Back to the games</Link>
+        </AnimatePresence>
+      </div>
+
+      {(game.key === 'sound_match' || game.key === 'first_sound') && (
+        <ListenButton speaking={speaking} onClick={() => say([pack.spoken[round.sound]])} />
+      )}
+
+      {game.key === 'sound_match' && (
+        <div className="el-game__tiles" role="group" aria-label="Letters">
+          {round.choices.map((letter, i) => (
+            <GameTile
+              key={letter}
+              index={i}
+              state={tileState(letter, round.sound)}
+              disabled={won !== null || misses.includes(letter)}
+              onClick={() => {
+                playEffect('tap');
+                pick(letter, round.sound);
+              }}
+            >
+              {letter}
+            </GameTile>
+          ))}
         </div>
-      ) : (
+      )}
+
+      {game.key === 'first_sound' && (
+        <div className="el-game__tiles el-game__tiles--pictures" role="group" aria-label="Pictures">
+          {round.choices.map((word, i) => (
+            <GameTile
+              key={word.id}
+              index={i}
+              kind="picture"
+              label={word.word}
+              state={tileState(word.id, round.id)}
+              disabled={won !== null || misses.includes(word.id)}
+              onClick={() => {
+                playEffect('tap');
+                pick(word.id, round.id);
+              }}
+            >
+              <PhonicsPicture name={word.picture} title={word.word} />
+            </GameTile>
+          ))}
+        </div>
+      )}
+
+      {game.key === 'blend' && (
         <>
-          {game.key === 'sound_match' && (
-            <>
-              <p>Tap the letter you hear.</p>
-              <Button variant="light" className="el-phonics__listen" onClick={() => say(pack.spoken[round.sound])}>
-                <LuVolume2 aria-hidden="true" /> Hear it again
-              </Button>
-              <div className="el-phonics__choices" role="group" aria-label="Letters">
-                {round.choices.map((letter) => (
-                  <button key={letter} type="button" className="el-phonics__choice" disabled={Boolean(picked)} onClick={() => choose(letter, round.sound)}>
-                    {letter}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {game.key === 'first_sound' && (
-            <>
-              <p>Tap the picture that starts with the sound.</p>
-              <Button variant="light" className="el-phonics__listen" onClick={() => say(pack.spoken[round.sound])}>
-                <LuVolume2 aria-hidden="true" /> Hear it again
-              </Button>
-              <div className="el-phonics__choices el-phonics__choices--pictures" role="group" aria-label="Pictures">
-                {round.choices.map((word) => (
-                  <button key={word.id} type="button" className="el-phonics__choice" disabled={Boolean(picked)} onClick={() => choose(word.id, round.id)} aria-label={word.word}>
-                    <PhonicsPicture name={word.picture} title={word.word} />
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {game.key === 'blend' && (
-            <>
-              <p>Tap each sound, then tap the word.</p>
-              <div className="el-phonics__choices" role="group" aria-label="Sounds">
-                {round.sounds.map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    className={`el-phonics__choice${heard.includes(letter) ? ' is-heard' : ''}`}
+          <motion.div layout className={`el-game__sounds${heard.length === round.sounds.length ? ' is-blended' : ''}`} role="group" aria-label="Sounds">
+            {round.sounds.map((letter, i) => (
+              <motion.div layout key={letter + i} transition={{ type: 'spring', stiffness: 300, damping: 22 }}>
+                <GameTile
+                  index={i}
+                  kind="sound"
+                  className={heard.includes(i) ? 'is-heard' : ''}
+                  pressed={heard.includes(i)}
+                  label={`Sound ${letter}`}
+                  onClick={() => {
+                    playEffect('tap');
+                    speak(pack.spoken[letter]);
+                    if (!heard.includes(i)) {
+                      const now = [...heard, i];
+                      setHeard(now);
+                      if (now.length === round.sounds.length) setTimeout(() => playEffect('whoosh'), 250);
+                    }
+                  }}
+                >
+                  {letter}
+                </GameTile>
+              </motion.div>
+            ))}
+          </motion.div>
+          <AnimatePresence>
+            {heard.length === round.sounds.length && (
+              <motion.div
+                className="el-game__tiles el-game__tiles--words"
+                role="group"
+                aria-label="Words"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                {round.choices.map((word, i) => (
+                  <GameTile
+                    key={word.id}
+                    index={i + 1}
+                    kind="word"
+                    state={tileState(word.id, round.id)}
+                    disabled={won !== null || misses.includes(word.id)}
                     onClick={() => {
-                      say(pack.spoken[letter]);
-                      setHeard((current) => (current.includes(letter) ? current : [...current, letter]));
+                      playEffect('tap');
+                      pick(word.id, round.id);
                     }}
                   >
-                    {letter}
-                  </button>
+                    {word.word}
+                  </GameTile>
                 ))}
-              </div>
-              {heard.length === round.sounds.length && (
-                <div className="el-phonics__choices" role="group" aria-label="Words">
-                  {round.choices.map((word) => (
-                    <button key={word.id} type="button" className="el-phonics__choice el-phonics__choice--word" disabled={Boolean(picked)} onClick={() => choose(word.id, round.id)}>
-                      {word.word}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {game.key === 'word_builder' && (
-            <>
-              <PhonicsPicture name={round.picture} title={round.word} />
-              <p>Tap the letters to make the word.</p>
-              <div className="el-phonics__slots" aria-label="The word so far">
-                {round.letters.map((_, index) => (
-                  <button
-                    key={round.letters[index] + index}
-                    type="button"
-                    className="el-phonics__slot"
-                    onClick={() => setBuilt((current) => current.slice(0, index))}
-                    aria-label={built[index] ? `Remove ${built[index]}` : 'Empty space'}
-                  >
-                    {built[index] ?? ''}
-                  </button>
-                ))}
-              </div>
-              <div className="el-phonics__choices" role="group" aria-label="Letters">
-                {round.tiles.map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    className="el-phonics__choice"
-                    disabled={built.includes(letter) || built.length >= round.letters.length}
-                    onClick={() => {
-                      say(pack.spoken[letter]);
-                      setBuilt((current) => [...current, letter]);
-                    }}
-                  >
-                    {letter}
-                  </button>
-                ))}
-              </div>
-              {built.length === round.letters.length && !picked && (
-                <Button onClick={() => choose(built.join(''), round.word)}>Check the word</Button>
-              )}
-            </>
-          )}
-
-          {note && (
-            <p className="el-phonics__note" role="status">{note}</p>
-          )}
-          {picked && (
-            <Button onClick={advance}>{step + 1 === rounds.length ? 'See the score' : 'Next'}</Button>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </>
       )}
-    </section>
+
+      {game.key === 'word_builder' && (
+        <>
+          <motion.div
+            className="el-game__picture"
+            initial={{ scale: 0, rotate: -12 }}
+            animate={won !== null ? { scale: [1, 1.15, 1], rotate: [0, -6, 6, 0] } : { scale: 1, rotate: 0 }}
+            transition={won !== null ? { duration: 0.6 } : { type: 'spring', stiffness: 260, damping: 15 }}
+          >
+            <button type="button" className="el-game__picture-btn" onClick={() => say([round.word])} aria-label={`Hear the word ${round.word}`}>
+              <PhonicsPicture name={round.picture} title={round.word} />
+            </button>
+          </motion.div>
+          <motion.div
+            key={shake}
+            className={`el-game__slots${won !== null ? ' is-won' : ''}`}
+            aria-label="The word so far"
+            role="group"
+            animate={shake ? { x: [0, -12, 12, -8, 8, 0] } : undefined}
+            transition={{ duration: 0.45 }}
+          >
+            {round.letters.map((_, i) => {
+              const tile = built[i];
+              const letter = tile === undefined ? null : round.tiles[tile];
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`el-game-slot${letter ? ' is-filled' : ''}`}
+                  disabled={won !== null || !letter}
+                  onClick={() => {
+                    playEffect('tap');
+                    setBuilt((current) => current.slice(0, i));
+                  }}
+                  aria-label={letter ? `Take out ${letter}` : 'Empty space'}
+                >
+                  <AnimatePresence>
+                    {letter && (
+                      <motion.span
+                        key={tile}
+                        className="el-game-slot__letter"
+                        initial={{ y: 110, scale: 0.4, opacity: 0, rotate: 20 }}
+                        animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
+                        exit={{ y: 80, scale: 0.4, opacity: 0, transition: { duration: 0.2 } }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+                      >
+                        {letter}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </button>
+              );
+            })}
+          </motion.div>
+          <div className="el-game__tiles el-game__tiles--tray" role="group" aria-label="Letters">
+            {round.tiles.map((letter, i) => {
+              const used = built.includes(i);
+              const wanted = round.letters[built.length];
+              const onTrack = built.every((t, k) => round.tiles[t] === round.letters[k]);
+              const hint = hinting && onTrack && !used && letter === wanted && round.tiles.findIndex((l, k) => l === wanted && !built.includes(k)) === i;
+              return (
+                <GameTile
+                  key={i}
+                  index={i}
+                  state={won !== null ? 'faded' : used ? 'used' : hint ? 'hint' : 'idle'}
+                  disabled={won !== null || used || built.length >= round.letters.length}
+                  onClick={() => {
+                    playEffect('tap');
+                    speak(pack.spoken[letter]);
+                    setBuilt((current) => [...current, i]);
+                  }}
+                >
+                  {letter}
+                </GameTile>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </motion.div>
+  );
+
+  return (
+    <GameStage
+      world={WORLDS[game.key] ?? 'sky'}
+      title={game.name}
+      player={person?.first_name}
+      exitTo={gamesTo}
+      step={step}
+      total={rounds.length}
+      results={results}
+      footer={
+        <FeedbackSheet
+          open={won !== null && !finished}
+          tone={misses.length ? 'found' : 'right'}
+          line={(misses.length ? FOUND : RIGHT)[step % (misses.length ? FOUND : RIGHT).length]}
+          detail={game.key === 'sound_match' ? `${round?.sound} — as in ${winWord}` : winWord}
+          nextLabel={lastTurn ? 'Finish' : 'Next'}
+          onNext={next}
+        />
+      }
+    >
+      {finished ? (
+        <GameEnd
+          correct={correct}
+          played={rounds.length}
+          save={save}
+          onRetrySave={saveScore}
+          onPlayAgain={playAgain}
+          gamesTo={gamesTo}
+          nextLearnerTo={!isParent && person?.current_class_id ? `/teacher/classes/${person.current_class_id}` : null}
+        />
+      ) : (
+        <AnimatePresence mode="wait">{turn}</AnimatePresence>
+      )}
+    </GameStage>
   );
 };
 

@@ -85,6 +85,14 @@ export const AppRoutes = () => (
     <Route path="/privacy" element={page(PrivacyNotice)} />
 
     <Route element={<ProtectedRoute />}>
+      {/* Games are played full screen, without the app's menus. */}
+      <Route element={<ProtectedRoute allowedRoles={['parent']} />}>
+        <Route path="parent/children/:learnerId/games/:game" element={page(ParentPlay)} />
+      </Route>
+      <Route element={<ProtectedRoute allowedRoles={['teacher']} />}>
+        <Route path="teacher/learners/:learnerId/games/:game" element={page(TeacherPlay)} />
+      </Route>
+
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={page(Dashboard)} />
@@ -116,7 +124,6 @@ export const AppRoutes = () => (
         <Route path="parent" element={<ProtectedRoute allowedRoles={['parent']} />}>
           <Route path="children/:learnerId" element={page(ChildProgress)} />
           <Route path="children/:learnerId/games" element={page(ParentGames)} />
-          <Route path="children/:learnerId/games/:game" element={page(ParentPlay)} />
           <Route path="privacy" element={page(ParentPrivacy)} />
           {messageRoutes}
         </Route>
@@ -126,7 +133,6 @@ export const AppRoutes = () => (
           <Route path="classes/:classId" element={page(TeacherClassDetail)} />
           <Route path="learners/:learnerId" element={page(LearnerProfile)} />
           <Route path="learners/:learnerId/games" element={page(TeacherGames)} />
-          <Route path="learners/:learnerId/games/:game" element={page(TeacherPlay)} />
           <Route path="assessments" element={page(Assessments)} />
           <Route path="assessments/:assessmentId" element={page(AssessmentDetail)} />
           {/* Old bookmark: grading is now the "To mark" filter. */}

@@ -57,15 +57,42 @@ export const gameForSkill = (pack, skill) => pack?.suggest?.[skill] ?? SUGGEST[s
 
 export const gameByKey = (pack, key) => pack?.games?.find((game) => game.key === key) ?? null;
 
-/** Says a sound or a word with the browser voice. Isolated sounds are approximate. */
-export const speak = (text) => {
-  const synth = window.speechSynthesis;
-  if (!synth || !text || typeof window.SpeechSynthesisUtterance !== 'function') return;
+/**
+ * Says one or more lines in turn with the browser voice (an instruction, then the sound).
+ * Anything already being said stops first. `onDone` runs when the last line ends (or at
+ * once when the browser can't speak), so a speaker button can pulse while it talks.
+ * Isolated sounds are approximate.
+ */
+export const speakAll = (lines, { onDone } = {}) => {
+  const texts = lines.filter(Boolean);
+  const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+  if (!synth || !texts.length || typeof window.SpeechSynthesisUtterance !== 'function') {
+    onDone?.();
+    return;
+  }
   synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-ZA';
-  utterance.rate = 0.8;
-  synth.speak(utterance);
+  texts.forEach((text, index) => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-ZA';
+    utterance.rate = 0.8;
+    utterance.pitch = 1.1;
+    if (index === texts.length - 1 && onDone) {
+      utterance.onend = onDone;
+      utterance.onerror = onDone;
+    }
+    synth.speak(utterance);
+  });
+};
+
+/** Says a sound or a word with the browser voice. */
+export const speak = (text, options) => speakAll([text], options);
+
+/** What each game asks, said aloud at the start so a child who can't read yet can play. */
+export const INSTRUCTIONS = {
+  sound_match: 'Listen. Tap the letter you hear.',
+  first_sound: 'Listen. Tap the picture that starts with this sound.',
+  blend: 'Tap each sound. Then tap the word.',
+  word_builder: 'Tap the letters to make the word.',
 };
 
 export const GAME_LABELS = {

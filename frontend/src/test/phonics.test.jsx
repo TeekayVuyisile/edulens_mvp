@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { tokenStore } from '../lib/http';
 import { makeRounds } from '../lib/phonics';
@@ -35,6 +35,8 @@ describe('phonics rounds', () => {
 });
 
 describe('phonics games', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('lists the four games and a home score for a parent', async () => {
     const user = userEvent.setup();
     tokenStore.set('token');
@@ -61,21 +63,83 @@ describe('phonics games', () => {
     expect(await screen.findByRole('heading', { name: 'Sound match' })).toBeInTheDocument();
   });
 
-  it('asks for a letter and moves on after a tap', async () => {
+  const asTeacher = (routes = {}) => {
     window.speechSynthesis = { cancel: vi.fn(), speak: vi.fn() };
-    const user = userEvent.setup();
+    window.SpeechSynthesisUtterance = function Utterance(text) {
+      this.text = text;
+    };
     tokenStore.set('token');
-    mockApi({
+    return mockApi({
       'GET /api/auth/profile': ok({ user: TEACHER }),
       'GET /api/teacher/phonics/pack': ok({ pack: PACK }),
+      'GET /api/teacher/learners/l-1': ok({ learner: { learner_id: 'l-1', first_name: 'Amahle', last_name: 'Dlamini', current_class_id: 'c-1' } }),
+      'POST /api/teacher/learners/l-1/phonics/sessions': ({ body }) => ok({ session: body }),
+      ...routes,
     });
+  };
+
+  it('plays full screen: a wrong tap can be tried again, then the right one glows, and the score saves itself', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const rounds = makeRounds('sound_match', WORDS, { random: () => 0 });
+    const user = userEvent.setup();
+    const requests = asTeacher();
 
     renderApp('/teacher/learners/l-1/games/sound_match');
 
     expect(await screen.findByRole('heading', { name: 'Sound match' })).toBeInTheDocument();
-    const letters = screen.getAllByRole('button').filter((button) => button.textContent.trim().length === 1);
-    await user.click(letters[0]);
-    expect(await screen.findByRole('status')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
+    expect(await screen.findByText('Amahle’s turn')).toBeInTheDocument();
+    // Full screen: none of the app's menus.
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Leave the game' })).toHaveAttribute('href', '/teacher/learners/l-1/games');
+    expect(screen.getByRole('progressbar', { name: `Turn 1 of ${rounds.length}` })).toBeInTheDocument();
+
+    const letters = () => within(screen.getByRole('group', { name: 'Letters' })).getAllByRole('button');
+    const [first] = rounds;
+    const wrong = first.choices.filter((l) => l !== first.sound);
+    await user.click(letters().find((b) => b.textContent === wrong[0]));
+    expect(await screen.findByText('Not that one. Try again!')).toBeInTheDocument();
+    await user.click(letters().find((b) => b.textContent === wrong[1]));
+    expect(await screen.findByText('Look for the one that glows!')).toBeInTheDocument();
+    expect(letters().find((b) => b.textContent === first.sound)).toHaveClass('is-hint');
+    await user.click(letters().find((b) => b.textContent === first.sound));
+    expect(await screen.findByText('You found it!')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    for (const round of rounds.slice(1)) {
+      await waitFor(() => expect(letters().map((b) => b.textContent)).toEqual(round.choices));
+      await user.click(letters().find((b) => b.textContent === round.sound));
+      await user.click(await screen.findByRole('button', { name: round === rounds.at(-1) ? 'Finish' : 'Next' }));
+    }
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    const saved = requests.filter((r) => r.method === 'POST');
+    expect(saved).toHaveLength(1);
+    expect(saved[0].body).toMatchObject({ game: 'sound_match', correct: rounds.length - 1, played: rounds.length });
+    expect(screen.getByText(`${rounds.length - 1} of ${rounds.length} right first time`)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Next learner/ })).toHaveAttribute('href', '/teacher/classes/c-1');
+
+    await user.click(screen.getByRole('button', { name: /Play again/ }));
+    expect(await screen.findByRole('progressbar', { name: `Turn 1 of ${rounds.length}` })).toBeInTheDocument();
+  });
+
+  it('builds a word from letter tiles, and empties the word when it is wrong', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const [round] = makeRounds('word_builder', WORDS, { random: () => 0 });
+    const user = userEvent.setup();
+    asTeacher();
+
+    renderApp('/teacher/learners/l-1/games/word_builder');
+
+    const tray = await screen.findByRole('group', { name: 'Letters' });
+    const tile = (letter, used = []) =>
+      within(tray).getAllByRole('button').find((b, i) => b.textContent === letter && !used.includes(i) && !b.disabled);
+    // Wrong order first: the word shakes and the letters go back.
+    for (const letter of [...round.letters].reverse()) await user.click(tile(letter));
+    expect(await screen.findByText('Not that one. Try again!')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Empty space' })).toHaveLength(round.letters.length));
+
+    for (const letter of round.letters) await user.click(tile(letter));
+    expect(await screen.findByText('You found it!')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'The word so far' })).toHaveTextContent(round.word);
   });
 });
