@@ -4,7 +4,7 @@ import app from '../../src/app.js';
 import pool from '../../src/config/database.js';
 import { generateSchoolCode } from '../../src/models/School.js';
 import { resetDb } from '../helpers/db.js';
-import { authHeader, createClass, createSchool, createUser } from '../helpers/factories.js';
+import { authHeader, createAssessment, createClass, createGrade, createLearner, createSchool, createUser } from '../helpers/factories.js';
 
 let headers;
 
@@ -116,7 +116,34 @@ describe('school details', () => {
     expect(res.body.data.admins).toHaveLength(1);
     expect(res.body.data.admins[0].first_name).toBe('Ayanda');
     expect(res.body.data.curricula).toEqual([]);
-    expect(res.body.data.stats).toEqual({ assessmentsThisYear: 0, averageScore: null });
+    expect(res.body.data.stats).toMatchObject({ assessmentsThisYear: 0, averageScore: null, learnersByGrade: [] });
+    expect(res.body.data.stats.activityByMonth).toHaveLength(new Date().getMonth() + 1);
+    expect(res.body.data.stats.activityByMonth.every((m) => m.marks === 0 && m.reading === 0)).toBe(true);
+  });
+
+  it('counts current learners per grade and marks per month, without names', async () => {
+    const school = await createSchool();
+    const teacher = await createUser({ role: 'teacher', school_id: school.school_id });
+    const grade1 = await createClass({ school_id: school.school_id, grade_level: '1' });
+    const gradeR = await createClass({ school_id: school.school_id, grade_level: 'R', class_name: 'Grade RA' });
+    const amahle = await createLearner({ klass: grade1 });
+    await createLearner({ klass: grade1 });
+    await createLearner({ klass: gradeR });
+    await createLearner({ school_id: school.school_id });
+    await createLearner({ klass: grade1, academic_status: 'inactive' });
+    const month = new Date().getMonth() + 1;
+    const assessment = await createAssessment({ teacher, klass: grade1 });
+    await createGrade({ assessment, learner: amahle, teacher });
+
+    const res = await api.get(school.school_id);
+
+    expect(res.body.data.stats.learnersByGrade).toEqual([
+      { grade: 'R', learners: 1 },
+      { grade: '1', learners: 2 },
+      { grade: 'none', learners: 1 },
+    ]);
+    expect(res.body.data.stats.activityByMonth[month - 1]).toEqual({ month, marks: 1, reading: 0 });
+    expect(JSON.stringify(res.body.data.stats)).not.toMatch(/first_name|last_name/);
   });
 
   it('404s for an unknown school', async () => {

@@ -20,6 +20,55 @@ import { useMutation } from '../../hooks/useMutation';
 import { accountStatus, formatDate, gradeLabel, initials, timeAgo } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
+import { BarsChart } from '../../components/charts/Charts';
+import '../../styles/charts.css';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Learners per grade and results recorded per month: counts only, no names. */
+const SchoolGlance = ({ stats }) => {
+  const grades = (stats.learnersByGrade ?? []).map((g) => ({
+    grade: g.grade === 'none' ? 'No class' : gradeLabel(g.grade),
+    learners: g.learners,
+  }));
+  const months = (stats.activityByMonth ?? []).map((m) => ({ month: MONTHS[m.month - 1], results: m.marks + m.reading }));
+  const used = months.some((m) => m.results > 0);
+  if (grades.length === 0 && !used) return null;
+  return (
+    <section className="el-panel mb-4" aria-labelledby="glance-heading">
+      <div className="el-panel__header">
+        <div>
+          <h2 id="glance-heading" className="el-panel__title">
+            At a glance
+          </h2>
+          <p className="el-panel__subtitle">Counts only. Learner names stay at the school.</p>
+        </div>
+      </div>
+      <div className="el-panel__body el-chart-pair">
+        <div>
+          <h3 className="el-chart-heading">
+            Learners per grade <span>· at the school now</span>
+          </h3>
+          {grades.length ? (
+            <BarsChart data={grades} xKey="grade" yKey="learners" label="Current learners per grade" unit="learners" />
+          ) : (
+            <p className="el-progress-hero__single">No learners yet.</p>
+          )}
+        </div>
+        <div>
+          <h3 className="el-chart-heading">
+            Results recorded <span>· marks and reading results per month this year</span>
+          </h3>
+          {used ? (
+            <BarsChart data={months} xKey="month" yKey="results" label="Marks and reading results recorded per month" unit="results" hideZero />
+          ) : (
+            <p className="el-progress-hero__single">No marks or reading results recorded this year.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
 import StatusBadge from '../../components/ui/StatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -119,6 +168,8 @@ const SchoolDetail = () => {
           tone="warning"
         />
       </div>
+
+      <SchoolGlance stats={stats} />
 
       <div className="el-split">
         <div className="el-stack">

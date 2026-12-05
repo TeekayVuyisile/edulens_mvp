@@ -11,6 +11,7 @@ import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FullPageLoader from '../../components/ui/FullPageLoader';
+import BandBars from '../../components/charts/BandBars';
 
 const NEXT_GRADE = { R: '1', 1: '2', 2: '3', 3: null };
 
@@ -27,6 +28,26 @@ const outcomesFor = (grade) => (NEXT_GRADE[grade] ? ['promote', 'repeat', 'leave
 const targetGrade = (grade, outcome) => (outcome === 'repeat' ? grade : outcome === 'promote' ? NEXT_GRADE[grade] : null);
 
 const SUMMARY_LABELS = { promote: 'promoted', repeat: 'repeating', graduate: 'finished Grade 3', leave: 'left' };
+
+/** Outcomes in the order they're stacked, for the outcome bars. */
+const OUTCOME_BANDS = [
+  { key: 'promote', label: 'Promoted' },
+  { key: 'graduate', label: 'Finished Grade 3' },
+  { key: 'repeat', label: 'Repeating' },
+  { key: 'leave', label: 'Left' },
+];
+
+const staying = (counts, sum) => (
+  <>
+    <strong className="tabular-nums">{(counts.promote ?? 0) + (counts.repeat ?? 0)}</strong>
+    <span className="el-cell-secondary"> of {sum} stay on</span>
+  </>
+);
+
+/** Outcomes per grade (and for the school) as stacked bars. */
+const OutcomeBars = ({ rows, label, size }) => (
+  <BandBars rows={rows} label={label} bands={OUTCOME_BANDS} figure={staying} size={size} />
+);
 
 const YearEnd = () => {
   useDocumentTitle('Year end');
@@ -82,6 +103,19 @@ const YearEnd = () => {
           <StatCard label="Finished Grade 3" value={s.graduate} icon={LuGraduationCap} />
           <StatCard label="Left" value={s.leave} tone="neutral" />
         </div>
+        <section className="el-panel mb-4" aria-labelledby="ye-outcomes">
+          <div className="el-panel__header">
+            <div>
+              <h2 id="ye-outcomes" className="el-panel__title">
+                How {fromYear} ended
+              </h2>
+              <p className="el-panel__subtitle">What happened to each learner when the year closed.</p>
+            </div>
+          </div>
+          <div className="el-panel__body">
+            <OutcomeBars size="lg" label={`Year-end outcomes for ${fromYear}`} rows={[{ id: 'school', counts: s }]} />
+          </div>
+        </section>
         <section className="el-panel">
           <EmptyState icon={LuCalendarCheck} title={`${toYear} is under way`} action={<Button as={Link} to="/school-admin/classes">Go to {toYear} classes</Button>}>
             {s.unplaced > 0
@@ -216,6 +250,33 @@ const YearEnd = () => {
             Same names, grades and sizes. Classes that already exist are skipped; you can rename or add classes on the{' '}
             <Link to="/school-admin/classes">Classes</Link> page.
           </p>
+        </div>
+      </section>
+
+      <section className="el-panel mb-4" aria-labelledby="ye-preview">
+        <div className="el-panel__header">
+          <div>
+            <h2 id="ye-preview" className="el-panel__title">
+              Outcomes so far
+            </h2>
+            <p className="el-panel__subtitle">Updates as you choose below. Nothing is saved until you close the year.</p>
+          </div>
+        </div>
+        <div className="el-panel__body">
+          <OutcomeBars
+            label={`Planned outcomes per grade for ${fromYear}`}
+            rows={[...new Set(classes.map((c) => c.grade_level))].map((grade) => ({
+              id: grade,
+              name: gradeLabel(grade),
+              counts: classes
+                .filter((c) => c.grade_level === grade)
+                .flatMap((c) => c.learners)
+                .reduce((acc, l) => {
+                  const o = decisions[l.learner_id]?.outcome;
+                  return o ? { ...acc, [o]: (acc[o] ?? 0) + 1 } : acc;
+                }, {}),
+            }))}
+          />
         </div>
       </section>
 

@@ -1,9 +1,10 @@
-import { Table } from 'react-bootstrap';
 import { LuBookOpenCheck } from 'react-icons/lu';
 import { useApi } from '../../hooks/useApi';
 import { gradeLabel } from '../../lib/format';
-import { LEVELS } from '../../lib/literacy';
 import EmptyState from '../ui/EmptyState';
+import BandBars from '../charts/BandBars';
+
+const GRADE_ORDER = ['R', '1', '2', '3'];
 
 /** Counts of reading assessments across schools. No learner names. */
 const PlatformReading = () => {
@@ -34,30 +35,14 @@ const PlatformReading = () => {
         <EmptyState compact icon={LuBookOpenCheck} title="No reading assessments this year" />
       ) : (
         <>
-          <div className="el-table-wrap">
-            <Table className="el-table">
-              <thead>
-                <tr>
-                  <th scope="col">Grade</th>
-                  <th scope="col" className="text-end">On track</th>
-                  <th scope="col" className="text-end d-none d-sm-table-cell">Needs support</th>
-                  <th scope="col" className="text-end d-none d-md-table-cell">{LEVELS.urgent.label}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.grades.map((grade) => (
-                  <tr key={grade.grade}>
-                    <th scope="row">
-                      {gradeLabel(grade.grade)}
-                      <div className="el-cell-secondary d-sm-none fw-normal">{grade.needs_support} need support</div>
-                    </th>
-                    <td className="text-end tabular-nums">{grade.on_track}</td>
-                    <td className="text-end tabular-nums d-none d-sm-table-cell">{grade.needs_support}</td>
-                    <td className="text-end tabular-nums d-none d-md-table-cell">{grade.urgent}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+          <div className="el-panel__body">
+            <BandBars
+              label={`Reading levels per grade across schools, term ${summary.term}`}
+              noLevelLabel="No level yet"
+              rows={[...summary.grades]
+                .sort((x, y) => GRADE_ORDER.indexOf(x.grade) - GRADE_ORDER.indexOf(y.grade))
+                .map((grade) => ({ id: grade.grade, name: gradeLabel(grade.grade), counts: grade }))}
+            />
           </div>
           <ul className="el-list">
             {summary.schools.map((school) => (

@@ -12,6 +12,13 @@ import EmptyState from '../../components/ui/EmptyState';
 import FormAlert from '../../components/ui/FormAlert';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import BandBars from '../../components/charts/BandBars';
+
+const CONSENT_BANDS = [
+  { key: 'given', label: 'Agreed' },
+  { key: 'declined', label: 'Declined' },
+  { key: 'not_answered', label: 'Not answered' },
+];
 
 const OfficerForm = ({ officer, onSaved }) => {
   const [form, setForm] = useState({ name: officer?.name ?? '', email: officer?.email ?? '', phone: officer?.phone ?? '' });
@@ -127,33 +134,24 @@ const Privacy = () => {
               </p>
             </div>
           </header>
-          <div className="el-table-wrap" tabIndex={0} role="region" aria-label="Consent counts">
-            <Table className="el-table mb-0">
-              <thead>
-                <tr>
-                  <th scope="col">Purpose</th>
-                  <th scope="col" className="text-end">Given</th>
-                  <th scope="col" className="text-end">Declined</th>
-                  <th scope="col" className="text-end">Not answered</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CONSENT_PURPOSES.map(({ key, label }) => {
-                  const counts = data.consents[key];
-                  return (
-                    <tr key={key}>
-                      <th scope="row" className="fw-semibold">
-                        {label}
-                        {key === 'messaging' && <span className="d-block el-cell-secondary fw-normal">Declined if any parent turned messages off</span>}
-                      </th>
-                      <td className="text-end tabular-nums">{counts.given}</td>
-                      <td className="text-end tabular-nums">{counts.declined}</td>
-                      <td className="text-end tabular-nums">{counts.not_answered}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
+          <div className="el-panel__body">
+            <BandBars
+              label="Parents’ consent per purpose"
+              bands={CONSENT_BANDS}
+              unit="learner"
+              figure={(counts, sum) => (
+                <>
+                  <strong className="tabular-nums">{counts.given}</strong>
+                  <span className="el-cell-secondary"> of {sum} agreed</span>
+                </>
+              )}
+              rows={CONSENT_PURPOSES.map(({ key, label }) => ({
+                id: key,
+                name: label,
+                meta: key === 'messaging' ? 'Declined if any parent turned messages off' : undefined,
+                counts: data.consents[key],
+              }))}
+            />
           </div>
         </section>
 
