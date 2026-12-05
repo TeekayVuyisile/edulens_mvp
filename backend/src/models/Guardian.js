@@ -65,7 +65,7 @@ class Guardian {
     return rows.length > 0;
   }
 
-  /** The parent's children with their school, class, class teacher and overall average. */
+  /** The parent's children with their school, class, class teacher, overall average and average per term (`trend`). */
   static async children(guardianId) {
     const { rows } = await pool.query(
       `SELECT l.learner_id, l.first_name, l.last_name, l.academic_status, gl.relationship,
@@ -73,7 +73,17 @@ class Guardian {
               c.class_id, c.class_name, c.grade_level, c.academic_year,
               t.first_name AS teacher_first_name, t.last_name AS teacher_last_name,
               (SELECT ROUND(AVG(g.percentage), 1)::float FROM grades g WHERE g.learner_id = l.learner_id AND g.is_graded) AS average,
-              (SELECT MAX(g.graded_at) FROM grades g WHERE g.learner_id = l.learner_id AND g.is_graded) AS last_marked_at
+              (SELECT MAX(g.graded_at) FROM grades g WHERE g.learner_id = l.learner_id AND g.is_graded) AS last_marked_at,
+              -- Average per school term, oldest first, for the trend on the parent's home screen.
+              (SELECT COALESCE(json_agg(t ORDER BY t.year, t.term), '[]'::json)
+                 FROM (SELECT ac.academic_year AS year, a.term_number::text::int AS term,
+                              ROUND(AVG(g.percentage), 1)::float AS average
+                         FROM grades g
+                         JOIN assessments a ON a.assessment_id = g.assessment_id
+                         JOIN classes ac ON ac.class_id = a.class_id
+                        WHERE g.learner_id = l.learner_id AND g.is_graded AND g.percentage IS NOT NULL
+                          AND a.term_number IS NOT NULL
+                        GROUP BY ac.academic_year, a.term_number) t) AS trend
        FROM guardian_links gl
        JOIN learners l ON l.learner_id = gl.learner_id
        JOIN schools s ON s.school_id = l.school_id AND s.is_active

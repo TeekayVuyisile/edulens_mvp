@@ -16,9 +16,13 @@ import ParentReading from '../../components/literacy/ParentReading';
 import PracticeSummary from '../../components/phonics/PracticeSummary';
 import TermReportPanel from '../../components/literacy/TermReportPanel';
 import SectionJump from '../../components/parent/SectionJump';
+import ProgressHero from '../../components/charts/ProgressHero';
+import SubjectMeters from '../../components/charts/SubjectMeters';
+import { subjectChanges } from '../../lib/progress';
 
 // The page's sections, by heading id, for the jump bar.
 const SECTIONS = [
+  { id: 'progress-heading', label: 'Progress' },
   { id: 'subjects-heading', label: 'Subjects' },
   { id: 'reading-heading', label: 'Reading' },
   { id: 'phonics-practice-title', label: 'Phonics' },
@@ -86,6 +90,28 @@ const ChildProgress = () => {
       <SectionJump items={SECTIONS} label={`Jump to a part of ${child.first_name}’s progress`} />
 
       <div className="el-stack">
+          {marks.length > 0 && (
+            <section className="el-panel" aria-labelledby="progress-heading">
+              <div className="el-panel__header">
+                <div className="el-title-row">
+                  <h2 id="progress-heading" className="el-panel__title">
+                    {child.first_name}’s progress
+                  </h2>
+                  <InfoButton label="About this chart" title="About this chart">
+                    <p>The big number is the average of all {child.first_name}’s marks. The chart shows the average for each school term, so you can see the direction it’s going.</p>
+                    <p className="mb-0">
+                      The line across the chart is the grade expectation: level 4 (50%) on the CAPS scale. Points below it are
+                      shown in amber.
+                    </p>
+                  </InfoButton>
+                </div>
+              </div>
+              <div className="el-panel__body">
+                <ProgressHero child={child} marks={marks} />
+              </div>
+            </section>
+          )}
+
           <section className="el-panel" aria-labelledby="subjects-heading">
             <div className="el-panel__header">
               <div className="el-title-row">
@@ -93,7 +119,10 @@ const ChildProgress = () => {
                   How {child.first_name} is doing
                 </h2>
                 <InfoButton label="What the levels mean" title="What the levels mean">
-                  <p>Each number is the average mark in that subject this year.</p>
+                  <p>
+                    Each bar is the average mark in that subject, strongest first. The small line on every bar is the grade
+                    expectation (50%), and the arrow says how the subject changed since the term before.
+                  </p>
                   <p>
                     South African schools report Foundation Phase results on a 7-level scale (CAPS). Level 4 and above
                     means your child has achieved what the grade expects.
@@ -113,22 +142,13 @@ const ChildProgress = () => {
                 Marks appear here once {child.first_name}’s teacher records a test or task.
               </EmptyState>
             ) : (
-              <ul className="el-list">
-                {subjects.map((s) => (
-                  <li key={s.subject_name}>
-                    <div>
-                      <div className="el-cell-primary">{s.subject_name}</div>
-                      <div className="el-cell-secondary">
-                        {s.assessments} mark{s.assessments === 1 ? '' : 's'}
-                      </div>
-                    </div>
-                    <span className="d-flex align-items-center gap-3">
-                      <LevelPill percentage={s.average} />
-                      <span className="el-cell-primary tabular-nums el-percent">{s.average}%</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="el-panel__body">
+                <SubjectMeters
+                  subjects={subjects}
+                  changes={subjectChanges(marks)}
+                  label={`${child.first_name}’s average mark per subject`}
+                />
+              </div>
             )}
           </section>
 

@@ -134,6 +134,8 @@ describe('the parent portal', () => {
     expect(list.body.data.children).toMatchObject([
       { first_name: 'Amahle', class_name: 'Grade 2A', teacher_first_name: 'Naledi', average: 75, relationship: 'Mother' },
     ]);
+    // The average per term, for the trend on the parent's home screen.
+    expect(list.body.data.children[0].trend).toEqual([{ year: klass.academic_year, term: Number(assessment.term_number), average: 75 }]);
     expect(detail.body.data.marks).toMatchObject([{ assessment_name: 'Reading check', percentage: 75, teacher_feedback: 'Reads with expression' }]);
     expect(JSON.stringify(detail.body)).not.toMatch(/Asthma|Private/);
   });

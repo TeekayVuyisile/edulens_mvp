@@ -138,6 +138,26 @@ directly labelled). Single series in brand indigo, validated with the dataviz pa
 2px lines, 4px rounded bar ends, a recessive grid, a tooltip that leads with the value, and a
 visually hidden table so the numbers never depend on hover. Never two y-axes.
 
+Hand-drawn progress charts (Phase A, `components/charts/`, styles in `styles/charts.css`, data
+helpers in `lib/progress.js`):
+
+- `ProgressTrend`: average per term (0–100%), a monotone curve that never overshoots a point, a
+  labelled *Grade expectation* rule at 50% (CAPS level 4), only the latest value printed. Hover or
+  the arrow keys move a crosshair; the tooltip gives the average, the level and how many marks.
+- `ProgressHero`: the year's number with its level pill, a sentence in plain words, the change
+  since last term and the trend (a note instead until there is a second term).
+- `SubjectMeters`: one meter per subject, strongest first, on a lighter track of the same hue,
+  with a marker at the expectation on every track. `Change` says "Up 6% since Term 2" with an
+  arrow, never colour alone.
+- `ReachTrack`: a reading skill's earlier score (hollow dot), latest (solid) and the aim marker.
+- `Sparkline`: grey history with the latest term as the coloured dot; decorative, the card says
+  the numbers in words.
+- `LevelDistribution`: learners per CAPS level 1–7 with the expectation divider, a legend and a
+  summary sentence; each column is a button whose name lists its learners.
+
+Colour has one meaning across them: indigo `#4F46E5` = at or above the grade expectation, amber
+`#D97706` = below it (validated pair, CVD ΔE 34). Animations are skipped under reduced motion.
+
 ### Marks and CAPS levels
 
 Averages are shown as a percentage plus the CAPS achievement level (`capsLevel()` in

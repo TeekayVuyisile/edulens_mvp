@@ -6,6 +6,7 @@ import '../../styles/literacy.css';
 import EmptyState from '../ui/EmptyState';
 import InfoButton from '../ui/InfoButton';
 import StatusBadge from '../ui/StatusBadge';
+import ReachTrack from '../charts/ReachTrack';
 
 // What each skill means, in a parent's words.
 const MEANS = {
@@ -66,7 +67,7 @@ const ParentReading = ({ child, reading }) => (
       </EmptyState>
     ) : (
       <>
-        <ul className="el-list">
+        <ul className="el-list el-parent-reading">
           {reading.skills.map((s) => (
             <li key={s.subtask} className="align-items-start">
               <div className="min-w-0">
@@ -87,6 +88,7 @@ const ParentReading = ({ child, reading }) => (
                 <span className="fw-semibold tabular-nums">{formatScore(s.subtask, s.score)}</span>
                 {s.level && <StatusBadge status={s.level === 'on_track' ? 'on_track' : 'extra_help'} />}
               </span>
+              <ReachTrack score={s.score} previous={s.previous_score} aim={s.aim} percent={SUBTASKS[s.subtask].unit === 'percent'} />
             </li>
           ))}
         </ul>

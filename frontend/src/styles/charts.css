@@ -1,0 +1,696 @@
+/* ---- Hand-drawn charts (Phase A): progress trend, subject meters, reading reach,
+   sparkline, level distribution. Colours: indigo = reached the grade expectation,
+   amber = below it (validated pair), slate hairlines, text in text tokens. ---------- */
+
+.el-chart-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(14px, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: el-tip-in 0.12s ease-out;
+}
+
+.el-chart-tip.is-flipped {
+  transform: translate(calc(-100% - 14px), -50%);
+}
+
+.el-chart-tip__note {
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+}
+
+@keyframes el-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Progress trend -------------------------------------------------------- */
+.el-trend {
+  margin: 0;
+  min-width: 0;
+}
+
+.el-trend__plot {
+  position: relative;
+  border-radius: var(--el-radius);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.el-trend__plot:focus-visible {
+  outline: 2px solid var(--el-primary);
+  outline-offset: 4px;
+}
+
+.el-trend svg {
+  display: block;
+  overflow: visible;
+}
+
+.el-trend__tick,
+.el-trend__year {
+  fill: var(--el-text-subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.el-trend__x {
+  fill: var(--el-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.el-trend__x.is-strong {
+  fill: var(--el-text);
+  font-weight: 700;
+}
+
+.el-trend__rule-label {
+  fill: var(--el-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.el-trend__value {
+  fill: var(--el-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---- The hero above the trend ---------------------------------------------- */
+.el-progress-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.el-progress-hero__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1.125rem;
+  border-radius: var(--el-radius-lg);
+  background: linear-gradient(160deg, var(--el-primary-soft) 0%, #fff 85%);
+  border: 1px solid var(--el-primary-soft-strong);
+}
+
+.el-progress-hero__label {
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.el-progress-hero__number {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  color: var(--el-text);
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.el-progress-hero__number .el-level {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  transform: translateY(-0.35rem);
+}
+
+.el-progress-hero__words {
+  margin: 0;
+  color: var(--el-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.el-progress-hero__single {
+  margin: 0;
+  padding: 1.5rem;
+  border-radius: var(--el-radius);
+  background: var(--el-surface-muted);
+  color: var(--el-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 767.98px) {
+  .el-progress-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+/* ---- Change since last term ------------------------------------------------- */
+.el-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.el-change svg {
+  flex-shrink: 0;
+}
+
+.el-change--up {
+  color: #15803d;
+}
+
+.el-change--down {
+  color: #b45309;
+}
+
+.el-change--flat {
+  color: var(--el-text-muted);
+}
+
+.el-change-chip {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--el-border);
+  font-size: 0.875rem;
+}
+
+/* ---- Subject meters --------------------------------------------------------- */
+.el-meters {
+  margin: 0;
+  --el-meter-name: minmax(9rem, 15rem);
+  --el-meter-value: 8.5rem;
+}
+
+.el-meters__scale {
+  display: grid;
+  grid-template-columns: var(--el-meter-name) minmax(0, 1fr) var(--el-meter-value);
+  gap: 1.25rem;
+  height: 1.25rem;
+}
+
+.el-meters__scale::before {
+  content: '';
+}
+
+.el-meters__scale-mark {
+  position: relative;
+  grid-column: 2;
+  color: var(--el-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  width: max-content;
+}
+
+.el-meters__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-meter {
+  display: grid;
+  grid-template-columns: var(--el-meter-name) minmax(0, 1fr) var(--el-meter-value);
+  gap: 1.25rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--el-border);
+}
+
+.el-meter:first-child {
+  border-top: 0;
+}
+
+.el-meter__name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.el-meter__meta {
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+}
+
+.el-meter__track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #e0e7ff;
+}
+
+.el-meter__track.is-below {
+  background: #fef3c7;
+}
+
+.el-meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--el-primary);
+}
+
+.is-below .el-meter__fill {
+  background: #d97706;
+}
+
+/* The expectation marker sits on every track, so the eye can run down the column. */
+.el-meter__mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--el-text);
+  box-shadow: 0 0 0 2px #fff;
+  opacity: 0.55;
+}
+
+.el-meter__value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+
+.el-meter__percent {
+  color: var(--el-text);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+  .el-meters__scale {
+    display: none;
+  }
+
+  .el-meter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .el-meter__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ---- Reading: before → now → aim -------------------------------------------- */
+.el-reach {
+  margin-top: 0.25rem;
+  width: 100%;
+}
+
+.el-reach__track {
+  position: relative;
+  height: 8px;
+  margin: 1rem 0.5rem 0;
+  border-radius: 999px;
+  background: var(--el-surface-muted);
+}
+
+.el-reach__step {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--el-primary);
+  opacity: 0.85;
+}
+
+.el-reach__step.is-first {
+  opacity: 0.35;
+}
+
+.el-reach__step.is-down {
+  background: #d97706;
+}
+
+.el-reach__dot {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+}
+
+.el-reach__dot--before {
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid var(--el-text-subtle);
+  transform: translate(-50%, -50%);
+}
+
+.el-reach__dot--now {
+  width: 16px;
+  height: 16px;
+  background: var(--el-primary);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 1px 4px rgb(15 23 42 / 0.25);
+}
+
+.el-reach__dot--now.is-down {
+  background: #d97706;
+}
+
+.el-reach__aim {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--el-text);
+}
+
+.el-reach__aim.is-reached {
+  background: #15803d;
+}
+
+.el-reach__aim-label {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  color: var(--el-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+.el-reach__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.375rem;
+  padding: 0 0.25rem;
+  color: var(--el-text-subtle);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.el-list.el-parent-reading > li {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+/* ---- Sparkline on the parent's child card ----------------------------------- */
+.el-sparkline {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.el-kid-card__trend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem 0.875rem 1rem;
+  border-top: 1px solid var(--el-border);
+}
+
+.el-kid-card__trend-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+/* ---- Level distribution (teacher, one assessment) ---------------------------- */
+.el-dist {
+  margin: 0;
+}
+
+.el-dist__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.el-dist__headline {
+  margin: 0;
+  color: var(--el-text-muted);
+}
+
+.el-dist__headline strong {
+  color: var(--el-text);
+  font-size: 1.125rem;
+}
+
+.el-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+}
+
+.el-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.el-legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--el-primary);
+}
+
+.el-legend__swatch--below {
+  background: #d97706;
+}
+
+.el-dist__plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-top: 1.75rem;
+}
+
+/* Three quiet hairlines behind the columns. */
+.el-dist__grid {
+  position: absolute;
+  inset: 1.75rem 0 3.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.el-dist__grid span {
+  border-top: 1px solid var(--el-border);
+}
+
+.el-dist__grid span:last-child {
+  border-top-color: var(--el-border-strong, #cbd5e1);
+}
+
+.el-dist__col {
+  position: relative;
+  min-width: 0;
+}
+
+.el-dist__rule {
+  position: absolute;
+  top: -1.75rem;
+  bottom: 3.25rem;
+  left: 0;
+  width: 0;
+  border-left: 1.5px solid var(--el-text);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.el-dist__rule span {
+  position: absolute;
+  top: -0.125rem;
+  left: 0.375rem;
+  color: var(--el-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.el-dist__hit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--el-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.el-dist__hit:focus-visible {
+  outline: 2px solid var(--el-primary);
+  outline-offset: 2px;
+}
+
+.el-dist__hit:hover .el-dist__bar-area,
+.el-dist__hit.is-active .el-dist__bar-area {
+  background: linear-gradient(to top, rgb(79 70 229 / 0.06), transparent);
+}
+
+.el-dist__bar-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  height: 10rem;
+  border-radius: var(--el-radius) var(--el-radius) 0 0;
+}
+
+.el-dist__count {
+  margin-bottom: 0.375rem;
+  color: var(--el-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.el-dist__bar {
+  width: 24px;
+  max-width: 70%;
+  border-radius: 4px 4px 0 0;
+  background: var(--el-primary);
+  transition:
+    height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+  animation: el-grow-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom;
+}
+
+.el-dist__bar.is-below {
+  background: #d97706;
+}
+
+.el-dist__bar.is-empty {
+  background: var(--el-border-strong, #cbd5e1);
+  border-radius: 1px;
+}
+
+.el-dist__hit.is-active .el-dist__bar,
+.el-dist__hit:hover .el-dist__bar {
+  filter: brightness(1.08);
+}
+
+.el-dist__level {
+  margin-top: 0.5rem;
+  color: var(--el-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.el-dist__name {
+  min-height: 1.75rem;
+  padding: 0 0.125rem;
+  color: var(--el-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.el-dist__tip .el-chart-tooltip__title {
+  white-space: nowrap;
+}
+
+.el-dist__tip {
+  position: absolute;
+  bottom: calc(3.25rem + 0.5rem);
+  left: 50%;
+  z-index: 5;
+  min-width: 12rem;
+  transform: translateX(-20%);
+  pointer-events: none;
+  animation: el-tip-in 0.12s ease-out;
+}
+
+.el-dist__tip.is-flipped {
+  transform: translateX(-80%);
+}
+
+.el-dist__names {
+  margin: 0.375rem 0 0;
+  padding: 0.375rem 0 0;
+  border-top: 1px solid var(--el-border);
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.el-dist__names li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--el-text);
+}
+
+.el-dist__names .el-dist__more {
+  color: var(--el-text-muted);
+}
+
+@keyframes el-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .el-dist__name {
+    display: none;
+  }
+
+  .el-dist__bar-area {
+    height: 8rem;
+  }
+
+  .el-dist__grid {
+    bottom: 1.75rem;
+  }
+
+  .el-dist__rule {
+    bottom: 1.75rem;
+  }
+
+  .el-dist__tip {
+    bottom: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-dist__bar {
+    animation: none;
+    transition: none;
+  }
+
+  .el-chart-tip,
+  .el-dist__tip {
+    animation: none;
+  }
+}
