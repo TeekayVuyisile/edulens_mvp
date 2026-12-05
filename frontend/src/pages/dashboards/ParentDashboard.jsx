@@ -9,8 +9,29 @@ import { fadeUpItem, staggerContainer } from '../../lib/motion';
 import EmptyState from '../../components/ui/EmptyState';
 import InfoButton from '../../components/ui/InfoButton';
 import { LevelPill } from '../../components/learners/LearnerPanels';
+import Sparkline from '../../components/charts/Sparkline';
+import { Change } from '../../components/charts/SubjectMeters';
+import { latestChange, termAverages } from '../../lib/progress';
 
 const MotionLink = motion.create(Link);
+
+/** The last few terms as a sparkline with the change in words, once there are two terms. */
+const KidTrend = ({ child }) => {
+  const points = termAverages(child.trend ?? [], { limit: 6 });
+  const change = latestChange(points);
+  if (!change) return null;
+  return (
+    <span className="el-kid-card__trend">
+      <span className="el-kid-card__trend-text">
+        <span className="el-kid-card__label">
+          Term {change.to.term}: {change.to.average}%
+        </span>
+        <Change change={change} />
+      </span>
+      <Sparkline points={points} />
+    </span>
+  );
+};
 
 /** A parent's home: one large card per child, built for a phone first. */
 const ParentDashboard = () => {
@@ -124,6 +145,7 @@ const ParentDashboard = () => {
                       </span>
                     </span>
                   </span>
+                  <KidTrend child={child} />
                 </MotionLink>
               </motion.li>
             );

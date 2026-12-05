@@ -17,6 +17,7 @@ import MarkConflictDialog from '../../components/offline/MarkConflictDialog';
 import FullPageLoader from '../../components/ui/FullPageLoader';
 import AssessmentFormModal from './components/AssessmentFormModal';
 import ResourcesPanel from './components/ResourcesPanel';
+import LevelDistribution from '../../components/charts/LevelDistribution';
 
 /** Draft value for a saved mark: marks as typed text, feedback as text. */
 const toDraft = (row) => ({ marks: formatMarks(row.marks_obtained), feedback: row.teacher_feedback ?? '' });
@@ -123,6 +124,8 @@ const AssessmentDetail = () => {
   const percentages = marked.map((r) => r.percentage);
   const best = percentages.length ? Math.max(...percentages) : null;
   const worst = percentages.length ? Math.min(...percentages) : null;
+  // The spread chart follows the marks as they're typed (saved marks for everyone else).
+  const spread = rows.map((row) => ({ id: row.learner_id, name: `${row.first_name} ${row.last_name}`, percentage: livePercentage(row) }));
 
   const saveMarks = async ({ keepMine = false } = {}) => {
     if (invalid.length > 0) {
@@ -218,6 +221,25 @@ const AssessmentDetail = () => {
         <StatCard label="Highest" value={best === null ? '—' : `${Math.round(best * 10) / 10}%`} tone="success" />
         <StatCard label="Lowest" value={worst === null ? '—' : `${Math.round(worst * 10) / 10}%`} tone="warning" />
       </div>
+
+      {spread.some((row) => row.percentage !== null) && (
+        <section className="el-panel" aria-labelledby="spread-heading">
+          <div className="el-panel__header">
+            <div>
+              <h2 id="spread-heading" className="el-panel__title">
+                How the class did
+              </h2>
+              <p className="el-panel__subtitle">
+                Learners per CAPS level{dirty ? ', including the marks you haven’t saved yet' : ''}. Hover or tap a level to see
+                who’s in it.
+              </p>
+            </div>
+          </div>
+          <div className="el-panel__body">
+            <LevelDistribution rows={spread} label={`Learners per CAPS level for ${assessment.assessment_name}`} />
+          </div>
+        </section>
+      )}
 
       <div className="el-split">
         <section className="el-panel" aria-labelledby="marks-heading">
