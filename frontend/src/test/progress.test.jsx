@@ -68,7 +68,7 @@ describe('class progress', () => {
       }),
     });
 
-    renderApp('/teacher/classes/c-1?tab=progress');
+    renderApp('/teacher/classes/c-1/progress');
 
     expect(await screen.findByText(/2 of 3/)).toBeInTheDocument();
     expect(screen.getByText(/compared with term 2/)).toBeInTheDocument();

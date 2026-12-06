@@ -252,11 +252,11 @@
   position: relative;
   height: 10px;
   border-radius: 999px;
-  background: #e0e7ff;
+  background: #d6dff5;
 }
 
 .el-rank__track.is-below {
-  background: #fef3c7;
+  background: #fdf0d2;
 }
 
 .el-rank__fill {
@@ -438,6 +438,7 @@
 /* ---- Level distribution (teacher, one assessment) ---------------------------- */
 .el-dist {
   margin: 0;
+  container: el-dist / inline-size;
 }
 
 .el-dist__summary {
@@ -509,7 +510,7 @@
 }
 
 .el-dist__grid span:last-child {
-  border-top-color: var(--el-border-strong, #cbd5e1);
+  border-top-color: var(--el-border-strong, #d6d0c4);
 }
 
 .el-dist__col {
@@ -523,8 +524,8 @@
   bottom: 3.25rem;
   left: 0;
   width: 0;
-  border-left: 1.5px solid var(--el-text);
-  opacity: 0.6;
+  /* Faded line, full-strength label (the label needs 4.5:1). */
+  border-left: 1.5px solid rgb(27 30 39 / 0.6);
   pointer-events: none;
 }
 
@@ -597,7 +598,7 @@
 }
 
 .el-dist__bar.is-empty {
-  background: var(--el-border-strong, #cbd5e1);
+  background: var(--el-border-strong, #d6d0c4);
   border-radius: 1px;
 }
 
@@ -666,7 +667,8 @@
   }
 }
 
-@media (max-width: 575.98px) {
+/* Compact when the chart's own box is narrow (a phone, or a side column on a desktop). */
+@container el-dist (max-width: 34rem) {
   .el-dist__name {
     display: none;
   }
@@ -753,7 +755,7 @@
 
 .el-band--needs_support {
   --el-band: #d97706;
-  --el-band-ink: #0f172a;
+  --el-band-ink: #1b1e27;
   background: #d97706;
 }
 
@@ -764,9 +766,9 @@
 }
 
 .el-band--no_level {
-  --el-band: #e2e8f0;
-  --el-band-ink: #334155;
-  background: #e2e8f0;
+  --el-band: #e7e2d8;
+  --el-band-ink: #3A3F4B;
+  background: #e7e2d8;
 }
 
 .el-bands {
@@ -974,7 +976,7 @@ button.el-bands__seg:focus-visible {
 .el-marking__track {
   height: 10px;
   border-radius: 999px;
-  background: #e0e7ff;
+  background: #d6dff5;
   overflow: hidden;
 }
 
@@ -1052,15 +1054,15 @@ button.el-bands__seg:focus-visible {
 }
 
 /* Year-end outcomes (validated: indigo / teal / amber pass CVD and contrast; grey is the remainder) */
-.el-band--promote { --el-band: #4f46e5; --el-band-ink: #fff; background: #4f46e5; }
-.el-band--graduate { --el-band: #0d9488; --el-band-ink: #0f172a; background: #0d9488; }
-.el-band--repeat { --el-band: #d97706; --el-band-ink: #0f172a; background: #d97706; }
-.el-band--leave { --el-band: #e2e8f0; --el-band-ink: #334155; background: #e2e8f0; }
+.el-band--promote { --el-band: #2b4cb3; --el-band-ink: #fff; background: #2b4cb3; }
+.el-band--graduate { --el-band: #0d9488; --el-band-ink: #1b1e27; background: #0d9488; }
+.el-band--repeat { --el-band: #d97706; --el-band-ink: #1b1e27; background: #d97706; }
+.el-band--leave { --el-band: #e7e2d8; --el-band-ink: #3A3F4B; background: #e7e2d8; }
 
 /* Consent answers */
-.el-band--given { --el-band: #4f46e5; --el-band-ink: #fff; background: #4f46e5; }
-.el-band--declined { --el-band: #d97706; --el-band-ink: #0f172a; background: #d97706; }
-.el-band--not_answered { --el-band: #e2e8f0; --el-band-ink: #334155; background: #e2e8f0; }
+.el-band--given { --el-band: #2b4cb3; --el-band-ink: #fff; background: #2b4cb3; }
+.el-band--declined { --el-band: #d97706; --el-band-ink: #1b1e27; background: #d97706; }
+.el-band--not_answered { --el-band: #e7e2d8; --el-band-ink: #3A3F4B; background: #e7e2d8; }
 
 /* Segments draw their colour with the animated fill, not their own background. */
 .el-bands__bar .el-bands__seg {

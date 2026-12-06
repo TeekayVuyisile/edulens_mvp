@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Edulens LMS',
         short_name: 'Edulens',
         description: 'Learner management for Grade R to Grade 3',
-        theme_color: '#4F46E5',
-        background_color: '#F8FAFC',
+        theme_color: '#141C3B',
+        background_color: '#F7F4EE',
         display: 'standalone',
         start_url: '/',
         icons: [

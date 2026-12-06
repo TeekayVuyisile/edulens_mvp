@@ -19,6 +19,7 @@ import curriculumRoutes from './routes/curriculumRoutes.js';
 import parentRoutes from './routes/parentRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import searchRoutes from './routes/searchRoutes.js';
 import privacyRoutes from './routes/privacyRoutes.js';
 import { VIDEO_FRAME_HOSTS } from './services/videoLinks.js';
 
@@ -111,6 +112,7 @@ app.use('/api/curriculum', curriculumRoutes);
 app.use('/api/parent', parentRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api/privacy', privacyRoutes);
 
 if (serveFrontend) {

@@ -1,17 +1,17 @@
 import { Button } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LuChevronRight, LuHeart, LuShieldCheck } from 'react-icons/lu';
+import { LuChevronRight, LuGamepad2, LuHeart, LuMegaphone, LuMessageSquareQuote, LuShieldCheck } from 'react-icons/lu';
 import { useAuth } from '../../contexts/useAuth';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
-import { gradeLabel, greeting, initials, timeAgo } from '../../lib/format';
+import { gradeLabel, greeting, initials, isCurrentLearner, timeAgo } from '../../lib/format';
 import { fadeUpItem, staggerContainer } from '../../lib/motion';
 import EmptyState from '../../components/ui/EmptyState';
 import InfoButton from '../../components/ui/InfoButton';
 import { LevelPill } from '../../components/learners/LearnerPanels';
 import Sparkline from '../../components/charts/Sparkline';
 import { Change } from '../../components/charts/SubjectMeters';
-import { latestChange, termAverages } from '../../lib/progress';
+import { childSummary, latestChange, termAverages } from '../../lib/progress';
 
 const MotionLink = motion.create(Link);
 
@@ -30,6 +30,46 @@ const KidTrend = ({ child }) => {
       </span>
       <Sparkline points={points} />
     </span>
+  );
+};
+
+/** The two newest school announcements; hidden when there are none (or they can't load). */
+const FromSchool = () => {
+  const { data } = useApi('/api/messages/announcements', { limit: 2 });
+  const items = data?.announcements ?? [];
+  if (!items.length) return null;
+  return (
+    <section className="el-from-school" aria-labelledby="from-school-title">
+      <div className="el-from-school__head">
+        <h2 id="from-school-title" className="el-from-school__title">
+          From school
+        </h2>
+        <Link to="/parent/messages?tab=announcements" className="el-from-school__all">
+          All announcements
+        </Link>
+      </div>
+      <ul className="el-from-school__list">
+        {items.map((a) => (
+          <li key={a.announcement_id}>
+            <Link to={`/parent/announcements/${a.announcement_id}`} className={`el-from-school__item${a.is_read ? '' : ' is-unread'}`}>
+              <span className="el-from-school__icon" aria-hidden="true">
+                <LuMegaphone />
+              </span>
+              <span className="el-from-school__text">
+                <span className="el-from-school__item-title">
+                  {a.title}
+                  {!a.is_read && <span className="visually-hidden">{' (new)'}</span>}
+                </span>
+                <span className="el-from-school__meta">
+                  {[a.class_name ?? a.school_name, timeAgo(a.created_at)].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <LuChevronRight className="el-from-school__go" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 };
 
@@ -106,7 +146,7 @@ const ParentDashboard = () => {
             const place = child.class_name ? `${child.class_name} · ${gradeLabel(child.grade_level)}` : 'Not in a class yet';
             const teacher = child.teacher_first_name ? `${child.teacher_first_name} ${child.teacher_last_name}` : null;
             return (
-              <motion.li key={child.learner_id} variants={fadeUpItem}>
+              <motion.li key={child.learner_id} variants={fadeUpItem} className="el-kid">
                 <MotionLink
                   to={`/parent/children/${child.learner_id}`}
                   className="el-kid-card"
@@ -146,12 +186,33 @@ const ParentDashboard = () => {
                     </span>
                   </span>
                   <KidTrend child={child} />
+                  <span className="el-kid-card__summary">{childSummary(child)}</span>
                 </MotionLink>
+                <div className="el-kid__actions">
+                  {isCurrentLearner(child) && (
+                    <Link
+                      to={`/parent/children/${child.learner_id}/games`}
+                      className="el-kid__action"
+                      aria-label={`Phonics games for ${child.first_name}`}
+                    >
+                      <LuGamepad2 aria-hidden="true" /> Phonics games
+                    </Link>
+                  )}
+                  <Link
+                    to={`/parent/children/${child.learner_id}/comments`}
+                    className="el-kid__action"
+                    aria-label={`Teacher’s comments for ${child.first_name}`}
+                  >
+                    <LuMessageSquareQuote aria-hidden="true" /> Comments
+                  </Link>
+                </div>
               </motion.li>
             );
           })}
         </motion.ul>
       )}
+
+      <FromSchool />
     </div>
   );
 };

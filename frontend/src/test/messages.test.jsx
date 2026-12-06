@@ -74,9 +74,15 @@ describe('inbox and notifications', () => {
     expect(await screen.findAllByRole('link', { name: 'Messages, 2 unread' })).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Notifications, 2 unread' }));
+    // Unread notifications are under "New", with the count in the heading.
+    expect(await screen.findByText('New')).toBeInTheDocument();
+    expect(screen.getByText('2 new')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /Thandi Nkosi sent you a message about Amahle/ }));
 
     expect(await screen.findByText('How can I help her read?')).toBeInTheDocument();
+    // Two panes: the list stays beside the open conversation, which is marked in it.
+    expect(screen.getByRole('link', { name: /About Amahle/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 2, name: 'About Amahle' })).toBeInTheDocument();
     expect(requests.some((r) => r.method === 'POST' && r.url === '/api/notifications/n-1/read')).toBe(true);
   });
 

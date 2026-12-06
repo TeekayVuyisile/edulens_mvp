@@ -2,6 +2,19 @@
    solid bottom edge that collapses when pressed, one colour world per game, and soft
    drifting shapes behind. Every colour pair with text keeps at least 4.5:1. */
 
+.el-game,
+.el-playworld {
+  /* The games keep the original Edulens type; the rest of the app moved to Figtree. */
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+}
+
+/* global.css gives h1 the display face; the game title keeps the game type. */
+.el-game h1,
+.el-playworld h1 {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
 .el-game {
   /* Each world sets these four. */
   --g-sky-1: #e0f2fe;

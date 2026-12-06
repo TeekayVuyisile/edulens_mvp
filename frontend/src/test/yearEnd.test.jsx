@@ -81,25 +81,16 @@ describe("Year end", () => {
       },
     });
 
-    renderApp("/school-admin/year-end");
+    renderApp("/school-admin/year-end/decisions");
 
     expect(
       await screen.findByRole("heading", { name: "Close 2026" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Discuss repeating")).toBeInTheDocument();
+    // Step 2 shows one class at a time, starting with the first.
+    expect(await screen.findByText("Discuss repeating")).toBeInTheDocument();
     expect(screen.getByLabelText("2027 class for Anele Test")).toHaveValue(
       "n-2a",
     );
-    expect(screen.getByLabelText("Outcome for Cebo Test")).toHaveValue(
-      "graduate",
-    );
-    expect(
-      screen.getByRole("img", { name: "Grade 1: 2 promoted" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "Grade 3: 1 finished grade 3" }),
-    ).toBeInTheDocument();
-
     await user.selectOptions(
       screen.getByLabelText("Outcome for Bongi Test"),
       "repeat",
@@ -107,9 +98,22 @@ describe("Year end", () => {
     expect(screen.getByLabelText("2027 class for Bongi Test")).toHaveValue(
       "n-1a",
     );
-    // The outcome bars follow the choices before anything is saved.
+
+    await user.click(screen.getByRole("button", { name: /Next class: Grade 3A/ }));
+    expect(await screen.findByLabelText("Outcome for Cebo Test")).toHaveValue(
+      "graduate",
+    );
+    expect(screen.queryByLabelText("Outcome for Anele Test")).not.toBeInTheDocument();
+
+    // Step 3: the choices are kept, and the bars follow them before anything is saved.
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Year-end steps" })).getByRole("link", { name: "3. Review and close" }),
+    );
     expect(
-      screen.getByRole("img", { name: "Grade 1: 1 promoted, 1 repeating" }),
+      await screen.findByRole("img", { name: "Grade 1: 1 promoted, 1 repeating" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Grade 3: 1 finished grade 3" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Close 2026/ }));

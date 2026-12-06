@@ -152,7 +152,8 @@ describe('Worksheet library', () => {
     renderApp('/teacher/worksheets');
 
     const card = await screen.findByRole('link', { name: /Counting fun/ });
-    expect(within(card).getByText(/8 questions · Thandi Nkosi/)).toBeInTheDocument();
+    expect(within(card).getByText('8 questions')).toBeInTheDocument();
+    expect(within(card).getByText(/Thandi Nkosi ·/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Mine' }));
     await waitFor(() => expect(requests.at(-1).params).toMatchObject({ mine: 'true' }));
   });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import request from 'supertest';
 import app from '../../src/app.js';
+import { yearEndDue } from '../../src/controllers/schoolAdmin/dashboardController.js';
 import { resetDb } from '../helpers/db.js';
 import {
   assignTeacher,
@@ -41,6 +42,16 @@ describe('school dashboard', () => {
     expect(attention.classesWithoutTeacher.map((c) => c.class_name)).toEqual(['Grade RA']);
     expect(attention.pendingTeachers.map((t) => t.first_name)).toEqual(['Pending']);
     expect(attention.unplacedLearners).toBe(1);
+  });
+});
+
+describe('the year-end reminder', () => {
+  it('is due from November while the year is open, and any time for an earlier year', () => {
+    expect(yearEndDue(2026, 4, new Date(2026, 9, 31))).toBe(false);
+    expect(yearEndDue(2026, 4, new Date(2026, 10, 1))).toBe(true);
+    expect(yearEndDue(2026, 0, new Date(2026, 11, 1))).toBe(false); // nothing open
+    expect(yearEndDue(2025, 4, new Date(2026, 1, 10))).toBe(true); // last year never closed
+    expect(yearEndDue(2027, 4, new Date(2026, 11, 10))).toBe(false); // next year already set up
   });
 });
 

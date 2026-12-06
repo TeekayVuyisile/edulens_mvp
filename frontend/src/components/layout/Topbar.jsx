@@ -6,6 +6,7 @@ import { useSignOut } from '../offline/useSignOut';
 import { ROLE_LABELS } from '../../config/navigation';
 import BrandMark from '../ui/BrandMark';
 import NotificationBell from './NotificationBell';
+import SearchTrigger from '../search/SearchTrigger';
 
 const initials = (user) => `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase();
 
@@ -29,9 +30,13 @@ const Topbar = ({ onOpenMenu, showMenu = true }) => {
         <BrandMark size={30} withWordmark />
       </Link>
 
-      <div className="ms-auto d-flex align-items-center gap-2">
+      <div className="ms-auto ms-md-0 d-flex align-items-center flex-md-grow-1 justify-content-md-start">
+        <SearchTrigger role={user.role} />
+      </div>
+
+      <div className="d-flex align-items-center gap-2">
         <NotificationBell />
-        <Dropdown align="end">
+        <Dropdown align="end" className="d-lg-none">
           <Dropdown.Toggle as="button" type="button" className="el-user-menu" aria-label="Account menu">
             <span className="el-avatar" aria-hidden="true">
               {initials(user)}

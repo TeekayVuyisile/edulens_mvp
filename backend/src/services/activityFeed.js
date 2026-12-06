@@ -1,12 +1,17 @@
 import pool from '../config/database.js';
 import { describeActivity } from './activityDescriptions.js';
 
+// Repeats of the same thing by the same person this close together are one entry.
+const GROUP_WINDOW_MS = 2 * 60 * 60 * 1000;
+
 /**
  * Recent changes as readable sentences for a dashboard feed: platform-wide,
- * or for one school when `schoolId` is given.
+ * or for one school when `schoolId` is given. A run of the same change by the
+ * same person ("Recorded marks" five times in an afternoon) is one entry with a
+ * `count`, so the feed shows more than one person's busy hour.
  */
 export const recentActivity = async ({ schoolId, limit = 12 } = {}) => {
-  const values = [limit];
+  const values = [limit * 5];
   let schoolFilter = '';
   if (schoolId) {
     values.push(schoolId);
@@ -23,6 +28,8 @@ export const recentActivity = async ({ schoolId, limit = 12 } = {}) => {
      -- logger (router-relative paths) and ad-hoc event names can't be described well.
      WHERE al.action_type SIMILAR TO '(POST|PUT|PATCH|DELETE) /api/%'
        AND al.action_type NOT LIKE '% /api/auth/%'
+       -- Opening a message or notification isn't a change anyone needs to see.
+       AND al.action_type NOT SIMILAR TO 'POST /api/(messages|notifications)/%read(-all)?'
        AND al.user_id IS NOT NULL
        AND COALESCE((al.action_details ->> 'statusCode')::int, 200) < 400
        ${schoolFilter}
@@ -31,12 +38,33 @@ export const recentActivity = async ({ schoolId, limit = 12 } = {}) => {
     values
   );
 
-  return rows.map((row) => ({
-    id: row.log_id,
-    description: describeActivity(row.action_type),
-    actor: row.first_name ? `${row.first_name} ${row.last_name}` : null,
-    role: row.role,
-    school_name: row.school_name,
-    created_at: row.created_at,
-  }));
+  const entries = [];
+  for (const row of rows) {
+    const description = describeActivity(row.action_type);
+    const actor = row.first_name ? `${row.first_name} ${row.last_name}` : null;
+    const last = entries.at(-1);
+    if (
+      last &&
+      last.actor === actor &&
+      last.description === description &&
+      last.school_name === row.school_name &&
+      new Date(last.first_at) - new Date(row.created_at) <= GROUP_WINDOW_MS
+    ) {
+      last.count += 1;
+      last.first_at = row.created_at;
+      continue;
+    }
+    if (entries.length === limit) break;
+    entries.push({
+      id: row.log_id,
+      description,
+      actor,
+      role: row.role,
+      school_name: row.school_name,
+      created_at: row.created_at,
+      first_at: row.created_at,
+      count: 1,
+    });
+  }
+  return entries;
 };

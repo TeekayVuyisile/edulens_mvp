@@ -88,7 +88,7 @@ describe('a learner’s pathway (teachers)', () => {
       () => (started ? ok({ pathway: { ...PATHWAY, steps: [step('s-1', SKY), step('s-2', FLASH)] }, stale: false, plan: null }) : ok({ pathway: null, stale: false, plan: PLAN })),
       { 'POST /api/teacher/learners/l-1/pathway': () => { started = true; return ok({}, 'Pathway started'); } }
     ));
-    renderApp('/teacher/learners/l-1');
+    renderApp('/teacher/learners/l-1/pathway');
 
     const panel = await pathwayPanel();
     expect(await within(panel).findByText('letter sounds')).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe('a learner’s pathway (teachers)', () => {
       'PUT /api/teacher/pathways/p-1/steps/s-1': ok({ pathway: PATHWAY }, 'Saved'),
       'PUT /api/teacher/pathways/p-1/steps/s-2': ok({ pathway: PATHWAY }, 'Saved'),
     }));
-    renderApp('/teacher/learners/l-1');
+    renderApp('/teacher/learners/l-1/pathway');
 
     const panel = await pathwayPanel();
     expect(await within(panel).findByText('Knew s, a, t')).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('a learner’s pathway (teachers)', () => {
       'GET /api/teacher/activities': ok({ activities: [SKY, FLASH, ECHO].map((a) => ({ ...a, grades: ['1'] })) }),
       'POST /api/teacher/pathways/p-1/steps': ok({ pathway: PATHWAY }, 'Activity added'),
     }));
-    renderApp('/teacher/learners/l-1');
+    renderApp('/teacher/learners/l-1/pathway');
 
     const panel = await pathwayPanel();
     await user.click(await within(panel).findByRole('button', { name: 'Update the pathway' }));
@@ -223,7 +223,7 @@ describe('pathways with reading groups', () => {
       'POST /api/teacher/reading-groups/g-1/activities/a-2/done': ok({ updated: 2, pathways: [] }, 'Marked done for 2 learners'),
       'POST /api/teacher/classes/c-1/pathways': ok({ started: 1, skipped: [], pathways: [] }, '1 pathway started'),
     });
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
 
     const card = (await screen.findByRole('heading', { name: 'Sunbirds' })).closest('section');
     expect(await within(card).findByRole('link', { name: FLASH.title })).toHaveAttribute('href', '/teacher/activities/a-2');
@@ -243,7 +243,7 @@ describe('pathways elsewhere', () => {
       'GET /api/school-admin/classes': ok({ classes: [], years: [2026], year: 2026 }),
       'GET /api/school-admin/learners/l-1/pathway': ok({ pathway: PATHWAY, stale: false, plan: null }),
     });
-    renderApp('/school-admin/learners/l-1');
+    renderApp('/school-admin/learners/l-1/pathway');
     const panel = await pathwayPanel();
     expect(await within(panel).findByText('Sky writing with sounds')).toBeInTheDocument();
     expect(within(panel).queryByRole('link', { name: 'Sky writing with sounds' })).not.toBeInTheDocument();
@@ -264,7 +264,7 @@ describe('pathways elsewhere', () => {
         },
       }),
     });
-    renderApp('/parent/children/l-1');
+    renderApp('/parent/children/l-1/reading');
     const panel = (await screen.findByRole('heading', { name: 'Reading' })).closest('section');
     expect(within(panel).getByRole('heading', { name: 'Try at home' })).toBeInTheDocument();
     expect(within(panel).getByText('Write a letter in sand and say its sound.')).toBeInTheDocument();

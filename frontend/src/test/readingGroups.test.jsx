@@ -71,7 +71,7 @@ describe('reading groups (teachers)', () => {
         },
       }
     );
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
 
     await user.click(await screen.findByRole('button', { name: /Suggest groups/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Set up these reading groups?' });
@@ -94,7 +94,7 @@ describe('reading groups (teachers)', () => {
     const requests = asTeacher(ok({ groups: [SUNBIRDS], ungrouped: [CEBO, DINEO], suggestion: SUGGESTION }), {
       'POST /api/teacher/classes/c-1/reading-groups': ({ body }) => ok({ group: { ...body, group_id: body.id, members: [] } }, 'Group added'),
     });
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
 
     await user.click(await screen.findByRole('button', { name: /New group/ }));
     const dialog = await screen.findByRole('dialog', { name: 'New reading group' });
@@ -117,7 +117,7 @@ describe('reading groups (teachers)', () => {
       'PUT /api/teacher/reading-groups/g-1': ({ body }) => ok({ group: { ...SUNBIRDS, ...body } }, 'Group saved'),
       'PUT /api/teacher/reading-groups/g-1/members': ok({ group: SUNBIRDS }, 'Group saved'),
     });
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
 
     await user.click(await screen.findByRole('button', { name: 'Edit Sunbirds' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Sunbirds' });
@@ -137,7 +137,7 @@ describe('reading groups (teachers)', () => {
     const requests = asTeacher(ok({ groups: [SUNBIRDS], ungrouped: [], suggestion: SUGGESTION }), {
       'DELETE /api/teacher/reading-groups/g-1': ok(undefined, 'Group deleted'),
     });
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
 
     await user.click(await screen.findByRole('button', { name: 'Delete Sunbirds' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete Sunbirds?' });
@@ -147,7 +147,7 @@ describe('reading groups (teachers)', () => {
 
   it('a past class’s groups are read only', async () => {
     asTeacher(ok({ groups: [SUNBIRDS], ungrouped: [] }), {}, { ...CLASS, is_active: false });
-    renderApp('/teacher/classes/c-1?tab=groups');
+    renderApp('/teacher/classes/c-1/groups');
     expect(await screen.findByRole('heading', { name: 'Sunbirds' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /New group|Edit Sunbirds|Delete Sunbirds/ })).not.toBeInTheDocument();
   });
@@ -162,7 +162,7 @@ describe('reading groups (school admins)', () => {
       'GET /api/school-admin/literacy/profiles': ok({ year: 2026, profiles: [], counts: { on_track: 0, needs_support: 0, urgent: 0, no_level: 3 } }),
       'GET /api/school-admin/classes/c-1/reading-groups': ok({ groups: [SUNBIRDS, SPRINGBOKS], ungrouped: [] }),
     });
-    renderApp('/school-admin/classes/c-1');
+    renderApp('/school-admin/classes/c-1/groups');
 
     const panel = (await screen.findByRole('heading', { name: 'Reading groups' })).closest('section');
     const sunbirds = (await within(panel).findByRole('heading', { name: 'Sunbirds' })).closest('section');

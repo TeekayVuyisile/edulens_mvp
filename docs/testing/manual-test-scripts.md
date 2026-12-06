@@ -21,7 +21,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | A-03 | Click each *Explore the demo* button. | You're signed in as that role, with a "Demo account" banner. | Smoke; API `auth/demoLogin.test.js`; UI `demoLogin.test.jsx` |
 | A-04 | Sign out, then open `/teacher/classes`. | You're sent to the sign-in page. | Smoke; UI `auth.test.jsx` |
 | A-05 | *Forgot password?* with a real and a made-up email. | The same message both times, so nobody can tell which emails have accounts. | Smoke; API `auth/passwordReset.test.js` |
-| A-06 | *My profile* → change your password (not on a demo account). | Wrong current password is explained; after a change you stay signed in, other devices are signed out, and an email says the password changed. Demo accounts explain they can't change it. | Smoke (demo); API `auth/changePassword.test.js`; UI `profile.test.jsx` |
+| A-06 | *My profile* → *Password* tab → change your password (not on a demo account). | Wrong current password is explained; after a change you stay signed in, other devices are signed out, and an email says the password changed. Demo accounts explain they can't change it. | Smoke (demo); API `auth/changePassword.test.js`; UI `profile.test.jsx` |
 | A-07 | Leave the app open, deactivate the account from another admin session, then click anything. | You're signed out with a message. | API `auth/authMiddleware.test.js`; UI `auth.test.jsx` |
 
 ## Super admin
@@ -29,7 +29,7 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | ID | What to do | What should happen | Also checked by |
 |---|---|---|---|
 | S-01 | *Schools* → add a school. | It appears in the list. | Smoke; API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
-| S-02 | Open the school → invite its administrator. | A link to share appears (and is emailed when email is set up). | API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
+| S-02 | Open a new school: the *Overview* says what is left to set up; invite its administrator, then open the *Administrators* and *Curricula* tabs. | A link to share appears (and is emailed when email is set up); each tab has its own address and the back button returns to the previous tab. | API `superAdmin/schools.test.js`; UI `superAdmin.test.jsx` |
 | S-03 | *Curricula* → add a subject and topic; assign the curriculum to a school. | The school's teachers can pick that subject and topic for assessments. | API `superAdmin/curricula.test.js` |
 | S-04 | *Users* → deactivate a user. | They can no longer sign in. | API `superAdmin/users.test.js` |
 | S-05 | *Literacy* → *New form*; add oral reading fluency, then reading comprehension with a question tied to a word; publish. | Comprehension can only be added after the story; each question shows the word that answers it; once published the form is locked and can only be copied. | API `literacy/forms.test.js`; UI `literacy.test.jsx` |
@@ -45,13 +45,13 @@ Results from the latest run are in the [prototype test report](prototype-test-re
 | SA-03 | *Learners* → *Import* a spreadsheet with one bad row. | The check lists each row's problems before anything is saved; importing adds only the good rows. | API `schoolAdmin/import.test.js`; UI `schoolAdmin.test.jsx` |
 | SA-04 | Open a learner → *Move class*. | Their class history shows both classes. | API `schoolAdmin/learners.test.js` |
 | SA-05 | Open a learner → *Parent portal* → *Invite*. | An invitation link to share appears. | Smoke; API `parent/portal.test.js` |
-| SA-06 | *Reports* → filter by class and subject. | Averages and CAPS levels per class and subject. | API `schoolAdmin/dashboard.test.js` |
-| SA-07 | *Year end* → set up next year's classes, then close the year. | Every learner is promoted, repeated or graduated as chosen; last year's classes become read-only. | API `schoolAdmin/yearEnd.test.js`; UI `yearEnd.test.jsx` |
-| SA-08 | *Privacy* → set the Information Officer. Open a learner → *Record a paper form*; *Download data*. | The consent panel shows the paper form; a JSON file with the learner's data downloads. | Smoke; API `privacy/consents.test.js`, `privacy/retention.test.js`; UI `privacy.test.jsx` |
+| SA-06 | *Reports* → pick a grade and term, then open the *Classes*, *Subjects* and *Needs support* tabs. | Averages and CAPS levels per class and subject; the filters stay the same on every marks tab (they are in the address). | API `schoolAdmin/dashboard.test.js` |
+| SA-07 | *Year end* → step 1: copy this year's classes into next year; step 2: go through each class (*Next class*); step 3: *Review and close*. | Every learner is promoted, repeated or graduated as chosen; last year's classes become read-only. | API `schoolAdmin/yearEnd.test.js`; UI `yearEnd.test.jsx` |
+| SA-08 | *Privacy* → *Information Officer* tab: set the officer. Open a learner → *Record a paper form*; *Download data*. | The consent panel shows the paper form; a JSON file with the learner's data downloads. | Smoke; API `privacy/consents.test.js`, `privacy/retention.test.js`; UI `privacy.test.jsx` |
 | SA-09 | *Privacy* → *Anonymise* the records listed as due. | After confirming, those learners show as "Former learner" with only marks left. | API `privacy/retention.test.js`; UI `privacy.test.jsx` |
 | SA-10 | *Messages* → read a conversation between a parent and a teacher; send a whole-school announcement. | Admins can read and reply to every conversation; every parent at the school gets the announcement. | API `messages/*.test.js` |
-| SA-11 | *Reports*: change the term, then the grade; scroll to *Reading*; open a learner. | *Term by term* always shows the whole year (for the grade picked); classes and subjects are ranked bars with the details in words; reading levels per grade and per skill are stacked bars; the learner's subjects show the class average. A parent never sees class averages. | API `schoolAdmin/dashboard.test.js`, `schoolAdmin/learners.test.js`, `parent/portal.test.js`; UI `chartsB.test.jsx` |
-| SA-12 | *Year end*: change a learner to *Repeat the grade*; open *Privacy*. | *Outcomes so far* changes at once (that grade's bar gains a repeating part) and nothing is saved; after closing, *How 2026 ended* shows the outcomes. *Parents' consent* shows agreed / declined / not answered bars per purpose. | UI `yearEnd.test.jsx`, `privacy.test.jsx` |
+| SA-11 | *Reports*: change the term, then the grade; open the *Reading* tab; open a learner. | *Term by term* always shows the whole year (for the grade picked); classes and subjects are ranked bars with the details in words; reading levels per grade and per skill are stacked bars; the learner's subjects show the class average. A parent never sees class averages. | API `schoolAdmin/dashboard.test.js`, `schoolAdmin/learners.test.js`, `parent/portal.test.js`; UI `chartsB.test.jsx` |
+| SA-12 | *Year end* step 2: change a learner to *Repeat the grade*, move to another class and back, then open step 3; open *Privacy*. | The choice is kept between classes and steps; *Outcomes per grade* in step 3 shows it (that grade's bar gains a repeating part) and nothing is saved; after closing, *How 2026 ended* shows the outcomes. *Parents' consent* shows agreed / declined / not answered bars per purpose. | UI `yearEnd.test.jsx`, `privacy.test.jsx` |
 
 ## Teacher
 

@@ -167,6 +167,8 @@ describe('a learner record', () => {
     expect(res.body.data.learner.class_name).toBe(klass.class_name);
     expect(res.body.data.history).toHaveLength(1);
     expect(res.body.data.performance).toEqual([{ subject_name: 'Other', assessments: 1, average: 70, class_average: 70 }]);
+    // Every mark too, for the record's Marks tab.
+    expect(res.body.data.marks).toEqual([expect.objectContaining({ assessment_id: assessment.assessment_id, percentage: 70 })]);
   });
 
   it('updates details through the allow-list only', async () => {

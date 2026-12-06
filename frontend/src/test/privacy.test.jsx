@@ -103,17 +103,21 @@ describe('school admin', () => {
 
     renderApp('/school-admin/privacy');
 
+    // The summary strip says the officer is missing; each tool has its own tab.
     expect(await screen.findByText('Not set')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /^AI learning materials: 11 agreed, 2 declined, 12 not answered$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: /^AI learning materials: 11 agreed, 2 declined, 12 not answered$/ })).toBeInTheDocument();
     const consentTable = screen.getByRole('table', { name: 'Parents’ consent per purpose' });
     expect(within(consentTable).getByRole('row', { name: /AI learning materials/ })).toHaveTextContent('11212');
 
-    await user.type(screen.getByLabelText('Name'), 'Mr P Botha');
+    const tabs = screen.getByRole('navigation', { name: 'Privacy' });
+    await user.click(within(tabs).getByRole('link', { name: 'Information Officer' }));
+    await user.type(await screen.findByLabelText('Name'), 'Mr P Botha');
     await user.type(screen.getByLabelText('Email address'), 'privacy@school.co.za');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true));
 
-    await user.click(screen.getByRole('button', { name: /Anonymise 1 record/ }));
+    await user.click(within(tabs).getByRole('link', { name: /Keeping records/ }));
+    await user.click(await screen.findByRole('button', { name: /Anonymise 1 record/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Anonymise 1 record?' });
     expect(dialog).toHaveTextContent('can’t be undone');
     await user.click(within(dialog).getByRole('button', { name: 'Anonymise' }));
@@ -147,7 +151,7 @@ describe('school admin', () => {
       'POST /api/school-admin/learners/l-1/consents': ok({}, 'Consent recorded'),
     });
 
-    renderApp('/school-admin/learners/l-1');
+    renderApp('/school-admin/learners/l-1/details');
 
     const panel = await screen.findByRole('region', { name: 'Consent' });
     expect(panel).toHaveTextContent('Paper form, recorded by Lindiwe Mokoena');

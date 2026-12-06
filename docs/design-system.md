@@ -9,42 +9,62 @@ are styled in `frontend/src/styles/components.css`.
 - **Calm, readable, trustworthy.** The users are teachers and school leaders working
   through a busy day. Clarity beats decoration.
 - **Warm, not childish.** It is a Foundation Phase product, but adults use it. The
-  sunflower accent and rounded shapes bring warmth; the type and layout stay professional.
+  pencil-yellow accent, warm paper background and rounded shapes bring warmth; the type and layout stay professional.
 - **Plain language.** "Sign in", "Learners", "Mark as repeating". No jargon or raw codes.
 - **Accessible by default.** WCAG 2.1 AA contrast, visible focus, 44px touch targets,
-  labelled inputs, and motion that respects the OS setting.
+  labelled inputs, and motion that## Brand
+
+- **Logo:** an open book with a sun rising above it (`components/ui/BrandMark.jsx`,
+  `public/favicon.svg`, `public/icon-192.png` / `icon-512.png`). Navy square, pencil-yellow
+  sun, white pages. The wordmark "Edulens" is set in Fraunces.
+- Chosen in the 2026 redesign (Navy palette, open-book logo); the Figma file
+  "Edulens — UI/UX redesign proposal" has the reference screens.
 
 ## Colour
 
 | Role | Token | Value | Use |
 |---|---|---|---|
-| Primary | `$primary` / `--el-primary` | `#4F46E5` indigo 600 | Main actions, active nav, links |
-| Primary hover | `--el-primary-hover` | `#4338CA` | Hover/pressed |
-| Primary soft | `--el-primary-soft` | `#EEF2FF` | Selected rows, active nav background, info alerts |
-| Accent | `--el-accent` | `#FBBF24` sunflower | Highlights, avatars, brand spark. **Decorative only: never text on white.** |
+| Primary | `$primary` / `--el-primary` | `#2B4CB3` navy 600 | Main actions, active nav, links (7.5:1 on white) |
+| Primary hover | `--el-primary-hover` | `#233F99` | Hover/pressed |
+| Primary soft | `--el-primary-soft` | `#ECF0FB` | Selected rows, active nav background, info alerts |
+| Primary soft strong | `--el-primary-soft-strong` | `#D6DFF5` | Chart tracks, stronger tints |
+| Sidebar / dark surface | `--el-sidebar-bg` / `--el-primary-deep` | `#141C3B` navy 900 | Sidebar, sign-in brand panel, insight cards |
+| Accent | `--el-accent` | `#F5B83D` pencil yellow | Logo sun, badges, highlights. **Decorative or with dark text only: never text on white.** |
+| Accent soft / strong | `--el-accent-soft` / `--el-accent-strong` | `#FDF0D2` / `#B45309` | Tints; the strong step is safe as text |
 | Success | `$success` | `#15803D` | Passed, saved, active. White text passes AA (5.0:1) |
-| Danger | `$danger` | `#DC2626` | Destructive actions, errors |
+| Danger | `$danger` | `#B42318` | Destructive actions, errors (6.6:1 on white) |
 | Warning | `$warning` | `#F59E0B` | Needs attention. Always with dark text |
 | Info | `$info` | `#0369A1` | Neutral notices |
-| Text | `--el-text` | `#0F172A` slate 900 | Body and headings |
-| Muted text | `--el-text-muted` | `#475569` slate 600 | Secondary text (minimum for text on white) |
-| Subtle text | `--el-text-subtle` | `#64748B` slate 500 | Section labels and captions only, ≥ 12px bold |
-| Canvas | `--el-canvas` | `#F8FAFC` | Page background |
-| Surface | `--el-surface` | `#FFFFFF` | Cards, sidebar, modals |
-| Border | `--el-border` | `#E2E8F0` | Dividers, card borders |
+| Text | `--el-text` | `#1B1E27` ink 900 | Body and headings (15:1 on paper) |
+| Muted text | `--el-text-muted` | `#4A4F5C` ink 600 | Secondary text |
+| Subtle text | `--el-text-subtle` | `#5E6472` ink 500 | Captions and labels (5.4:1 on paper) |
+| Canvas | `--el-canvas` | `#F7F4EE` paper | Page background |
+| Surface | `--el-surface` | `#FFFFFF` | Cards, modals |
+| Surface muted | `--el-surface-muted` | `#F1EDE5` | Wells, table headers |
+| Border | `--el-border` / `--el-border-strong` | `#E7E2D8` / `#D6D0C4` | Dividers and card borders / input borders |
 
 Status is never shown by colour alone: pair it with an icon or a word ("Active", "Repeating").
 
+**Data colours** (`--el-data-*`, `components/charts/chartKit.js` `INK`): navy `#2B4CB3` = at or
+above the grade expectation, amber `#D97706` = below it (checked with the dataviz palette
+validator: colour-blind ΔE 31, both ≥ 3:1 on white). Reading levels keep the status palette
+(#166534 / #D97706 / #B91C1C + grey).
+
 ## Typography
 
-- **Plus Jakarta Sans Variable**, self-hosted via `@fontsource-variable/plus-jakarta-sans`.
-- Base 16px, line height 1.6. Headings 700–800 with slight negative tracking.
+- **Figtree Variable** for body text, labels, buttons and form fields; **Fraunces Variable**
+  (`--el-font-display`) for page titles (`h1`, `.el-display`), big numbers and the wordmark.
+  Both self-hosted via `@fontsource-variable/*`.
+- The phonics games keep Plus Jakarta Sans and Andika (`styles/games.css`).
+- Base 16px, line height 1.6. Panel headings stay in Figtree 700 so they read as labels.
 - Scale: 12 / 14 / 16 / 18 / 20 / 24 / 30px (`$h1`–`$h6`).
 - Numbers in tables and stat cards use tabular figures (`.tabular-nums`, automatic in `.table`).
 
+, automatic in `.table`).
+
 ## Shape, depth and spacing
 
-- Radius: 6px small controls, 8px inputs/buttons, 12px cards, 16px modals, pill badges.
+- Radius: 6px small controls, 8px inputs/buttons, 16px cards and modals, pill badges.
 - Shadows are subtle (`--el-shadow-sm`, `--el-shadow`, `--el-shadow-lg`). Cards use a border, not a heavy shadow.
 - Spacing follows Bootstrap's 4px-based scale. Page padding: 16px mobile, 32px from 768px.
 - Content max width 1440px. Breakpoints checked: 375, 768, 1024, 1440.
@@ -52,14 +72,25 @@ Status is never shown by colour alone: pair it with an icon or a word ("Active",
 
 ## Layout
 
-- **App shell** (`components/layout/AppShell.jsx`): 264px sidebar (76px collapsed; the
-  preference is remembered per browser), sticky translucent top bar, animated page area.
-  Below 992px the sidebar becomes an off-canvas drawer opened from the top bar.
+- **App shell** (`components/layout/AppShell.jsx`): a navy sidebar, 264px (76px collapsed;
+  the preference is remembered per browser), a sticky paper top bar and an animated page area.
+  - The sidebar has the logo and collapse button, then `SidebarContext` (the school and
+    term; the platform for the super admin; nothing for parents), then the navigation and
+    `SidebarAccount` (the person, with My profile and Sign out).
+  - On navy, links are #C3C8D9, section labels #8E95AB, the active link is a primary fill,
+    and unread counts are pencil yellow with dark text.
+  - Below 992px the sidebar becomes a navy off-canvas drawer opened from the top bar, and the
+    account menu moves to the top bar.
+  - The demo strip (`DemoBanner`) is one slim pencil-yellow line under the top bar.
+- **Body background:** Bootstrap's `$body-bg` stays white, so cards, menus, dialogs and
+  tables are white; the paper canvas is painted on `<body>` in `global.css`.
 - **Navigation** is defined per role in `config/navigation.js`.
 - **Sign-in pages** use `components/auth/AuthLayout.jsx`: a brand panel (desktop) and a form column.
 - **Parents on a phone** (below 992px) get an app-style layout instead of the drawer:
-  - `components/layout/ParentTabBar.jsx`: a floating bottom tab bar (My children, Messages,
-    Privacy), with the unread count and a sliding highlight. It slides away while the parent
+  - `components/layout/ParentTabBar.jsx`: a floating navy bottom tab bar (My children,
+    Messages, Games, Privacy), with a yellow unread count and a sliding primary highlight.
+    Games (`/parent/games`, `pages/parent/GamesHome.jsx`) opens the only child's play map, or
+    asks who is playing. It slides away while the parent
     scrolls down or types (so the keyboard never pushes it over a text box) and returns on any
     scroll up. Once the first page settles, it preloads the other parent screens
     (`routes/parentPages.js`, `lib/lazyPage.js`), so they open with no loader.
@@ -69,6 +100,76 @@ Status is never shown by colour alone: pair it with an icon or a word ("Active",
     to a section and highlight the one being read.
   - Parent pages use larger type, 44px+ touch targets and one main action per screen.
     Explanations sit behind the round info buttons (`components/ui/InfoButton.jsx`).
+
+## Building blocks
+
+- **Summary strip:** `StatCard`s inside `.el-stat-grid` form one card divided by hairlines
+  (label in small caps, value in Fraunces, a hint), not separate boxes. Two columns on phones.
+- **Tabs:**
+  - `PageTabs` (`components/ui/PageTabs.jsx`): underline tabs that are links, so every
+    section of a split page has its own address (`[{ to, label, count?, end? }]`).
+  - `FilterTabs variant="underline"` switches sections inside a panel.
+  - Plain `FilterTabs` stays a segmented control for filters (status, grade).
+- **Split pages:** a long page with several parts becomes a layout route (header, actions,
+  `PageTabs`, `<Outlet context>`) with one child route per part, so each part is its own
+  screen and address and nobody scrolls past one part to reach the next. The layout loads the
+  data once and the tabs read it with `useOutletContext()`. Add the page's pattern to
+  `lib/pageKey.js` so switching tabs doesn't replay the page transition or jump to the top.
+  First example: a parent's child (`pages/parent/child/`: Progress, Subjects, Reading, Phonics,
+  Term report, Comments under `/parent/children/:id[/subjects|reading|phonics|report|comments]`).
+  Also a teacher's class (`pages/teacher/class/`: Learners, Marksheet, Assessments, Reading,
+  Groups, Progress), with a summary strip above the tabs. Old `?tab=` links redirect.
+  And a learner's record, the same for teachers and school admins (`pages/learner/`: Overview,
+  Marks, Reading, Pathway, Term report, Details & family) under a facts strip; only the header
+  and its actions differ per role.
+  The school admin's class (Learners & teachers, Reading, Progress, Reading groups), Reports
+  (Overview, Classes, Subjects, Needs support, Reading; the marks tabs keep their filters in the
+  address), Year end (three steps: next year's classes, decisions one class at a time, review
+  and close; the choices are held by the layout) and Privacy (Consent, Information Officer,
+  Keeping records) follow the same pattern.
+- **Sign-in pages**: navy brand panel (eyebrow, Fraunces headline, highlights, a tilted made-up
+  progress card, the logo's sun as a faint ring) beside the form, which sits on a white card on
+  the paper canvas. Long public text (the privacy notice) gets an "On this page" list.
+- **Two panes** (Messages): the list (max 23rem) beside the open conversation or announcement,
+  each pane scrolling inside on a desktop; one pane at a time under 992 px, with a back arrow in
+  the pane header. The open row has a navy edge and a soft navy fill.
+- **Needs-attention banner** (school admin overview): one amber banner above the summary strip,
+  "N things need you", each item a card linking to where it gets fixed (four shown, then *Show
+  all*); a green "All set" line when there is nothing. The year-end reminder comes first from
+  November.
+- **Activity feed** (`ActivityFeed`): grouped under Today / Yesterday / a date; a run of the same
+  change by the same person is one sentence ("recorded marks 3 times", with the time span).
+- **StatCard `text`**: for a name or word instead of a number (class teacher, Information
+  Officer). On phones an odd last card spans the row.
+- **Library cards** (worksheets, reading activities): an icon or stage chip on top, the title,
+  one muted line, and a footer line above a hairline. Stage chips are words (Build, Practise,
+  Stretch), never colour alone.
+- **Teacher dashboard:** "Today" is a to-do list (circle = marking to finish, calendar = on
+  today or tomorrow), classes are cards with a meter and the 50% tick, and "Worth a look"
+  lists learners whose average fell 15+ points since the term before (red chip with the drop).
+- **Parent screens:** the home card says in one sentence how the child is doing
+  (`childSummary` in `lib/progress.js`, always warm: below the expectation it says "still
+  working towards"), has Phonics games / Comments shortcuts and ends with "From school" (the
+  two newest announcements). The child page opens with a navy header (who, the sentence,
+  the pencil-yellow Phonics games button `.el-btn-accent`, Message teacher, Contact school, and
+  initials chips to switch child on the same tab). Privacy opens with three promises on navy.
+- **Panels and cards:** white, 16px radius, a warm 1px border and a faint shadow.
+- **Status chips:** good #0E6B58 on #E3F3EE, below #92400E on #FDF0D2, urgent #9A1B12 on #FBE7E4.
+  Each chip has a dot and a word.
+- **Buttons:** 10px radius. `outline-secondary` is white with a warm border.
+- **Dialogs:** white, with a navy backdrop, a 20px title and a paper footer for the actions.
+- **Search (Ctrl K / ⌘K):** `components/search/SearchTrigger.jsx` (the box in the top bar,
+  an icon on phones) opens `SearchCommand`, a dialog with a combobox and a listbox of grouped
+  results: arrow keys move, Enter opens, Escape closes, and the count is announced.
+  - Before you type, it lists the role's pages ("Go to"), and page names also match as you type.
+  - From two letters it asks `GET /api/search?q=` (backend `services/search.js`), which only
+    returns what the role may open:
+    - teachers: learners currently in their classes, their classes and assessments;
+    - school admins: learners, classes and teachers at the school;
+    - parents: their children;
+    - super admin: schools and staff, never learners.
+  - Anonymised learners are never returned. Teacher and staff results open the Teachers and
+    Users pages with `?q=` filled in.
 
 ## Motion (framer-motion)
 
@@ -177,10 +278,10 @@ Phase B adds:
 Phase C reuses `BandBars` for other splits: pass `bands` (each key needs an `.el-band--<key>`
 colour in `charts.css`), `unit` and `figure(counts, sum)`.
 
-- Year-end outcomes (`YearEnd.jsx`, live while deciding and after closing): promoted `#4F46E5`,
+- Year-end outcomes (`yearEnd/OutcomeBars.jsx`, in step 3 and after closing): promoted `#4F46E5`,
   finished Grade 3 `#0D9488` (dark count text), repeating `#D97706`, left grey; validated
   (CVD ΔE ≥ 12.5). The row ends with "N of M stay on".
-- Consent per purpose (`Privacy.jsx`): agreed indigo, declined amber, not answered grey.
+- Consent per purpose (`privacy/PrivacyConsent.jsx`): agreed indigo, declined amber, not answered grey.
 - Super admin: the school page has "At a glance" (`BarsChart` of current learners per grade and
   marks + reading results per month; `hideZero` leaves empty months unlabelled), and the
   platform reading summary is `BandBars` per grade. Counts only, never learner names.

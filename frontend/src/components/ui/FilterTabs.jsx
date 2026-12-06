@@ -3,15 +3,16 @@ import { motion } from 'framer-motion';
 
 /**
  * Segmented filter with optional counts. The selected pill slides between
- * options (shared layout animation).
+ * options (shared layout animation). `variant="underline"` is for switching between
+ * sections of a page (an underline slides instead of a pill).
  *
  * options: [{ value, label, count? }]
  */
-const FilterTabs = ({ options, value, onChange, label = 'Filter' }) => {
+const FilterTabs = ({ options, value, onChange, label = 'Filter', variant = 'pill' }) => {
   const layoutId = useId();
 
   return (
-    <div className="el-filter-tabs" role="tablist" aria-label={label}>
+    <div className={`el-filter-tabs${variant === 'underline' ? ' el-filter-tabs--underline' : ''}`} role="tablist" aria-label={label}>
       {options.map((option) => {
         const selected = option.value === value;
         return (

@@ -4,6 +4,7 @@ import app from '../../src/app.js';
 import pool from '../../src/config/database.js';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, seedDemo } from '../../src/config/seedDemo.js';
 import { resetDb } from '../helpers/db.js';
+import { droppedLearners } from '../../src/services/teacherInsights.js';
 
 describe('demo seed', () => {
   beforeEach(resetDb);
@@ -40,6 +41,9 @@ describe('demo seed', () => {
     );
     expect(paths.pathways).toBe(18);
     expect(paths.done).toBeGreaterThan(0);
+    // The demo teacher's dashboard has a learner worth a look (one learner per class slips in term 3).
+    const { rows: [teacher] } = await pool.query("SELECT user_id FROM users WHERE email = 'demo.teacher@example.com'");
+    expect((await droppedLearners(teacher.user_id)).length).toBeGreaterThan(0);
   });
 
   it('fills in genders that match names, home languages, and a conversation for the demo teacher and parent', async () => {

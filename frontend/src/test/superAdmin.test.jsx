@@ -98,7 +98,7 @@ describe('Schools list', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add school' }));
 
     // A new school opens on its detail page, ready to invite an administrator.
-    expect(await screen.findByText('No administrator yet')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'To finish setting up' })).toBeInTheDocument();
     expect(requests.find((r) => r.method === 'POST').body).toMatchObject({
       school_name: 'Galeshewe Primary',
       country: 'South Africa',
@@ -151,12 +151,21 @@ describe('School detail', () => {
 
     renderApp('/super-admin/schools/school-a');
     expect(await screen.findByText('67.5%')).toBeInTheDocument();
-    expect(screen.getByText('All grades (R–3) · 2026')).toBeInTheDocument();
     const perGrade = screen.getByRole('table', { name: 'Current learners per grade' });
     expect(within(perGrade).getByRole('row', { name: /No class/ })).toHaveTextContent('2');
     const perMonth = screen.getByRole('table', { name: 'Marks and reading results recorded per month' });
     expect(within(perMonth).getByRole('row', { name: /Feb/ })).toHaveTextContent('46');
 
+    // Administrators and Curricula are tabs with their own addresses.
+    const tabs = screen.getByRole('navigation', { name: 'Galeshewe Primary sections' });
+    expect(within(tabs).getByRole('link', { name: /^Administrators,\s?0$/ })).toHaveAttribute('href', '/super-admin/schools/school-a/admins');
+    await user.click(within(tabs).getByRole('link', { name: /^Curricula,\s?1$/ }));
+    expect(await screen.findByText('All grades (R–3) · 2026')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Current learners per grade' })).toBeNull();
+
+    // With no administrator, the overview says so and offers the invitation.
+    await user.click(within(tabs).getByRole('link', { name: 'Overview' }));
+    expect(await screen.findByRole('heading', { name: 'To finish setting up' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Invite an administrator' }));
     const form = await screen.findByRole('dialog');
     await user.type(within(form).getByLabelText('First name'), 'Ayanda');
@@ -188,7 +197,7 @@ describe('School detail', () => {
       },
     });
 
-    renderApp('/super-admin/schools/school-a');
+    renderApp('/super-admin/schools/school-a/admins');
     expect(await screen.findByText('Invite pending')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Resend invitation to Ayanda' }));
 

@@ -2,19 +2,28 @@
 // deep inside it. Used by the tab bar (which tab is active) and by the page transition
 // (which way to slide).
 
+import { pageKey } from './pageKey';
+
 /** The tabs in the order they appear in the bottom bar. */
-export const PARENT_TABS = ['/dashboard', '/parent/messages', '/parent/privacy'];
+export const PARENT_TABS = ['/dashboard', '/parent/messages', '/parent/games', '/parent/privacy'];
 
 /** { tab, depth }: tab is an index into PARENT_TABS, or -1 for pages outside them (e.g. profile). */
-export const parentPlace = (pathname) => {
+export const parentPlace = (path) => {
+  // A child's tabs (Subjects, Reading…) are the same place as the child's page.
+  const pathname = pageKey(path);
   const parts = pathname.split('/').filter(Boolean);
   if (pathname === '/dashboard') return { tab: 0, depth: 0 };
-  // /parent/children/:id is one level in, /games two, /games/:game three.
-  if (parts[0] === 'parent' && parts[1] === 'children') return { tab: 0, depth: parts.length - 2 };
-  if (parts[0] === 'parent' && (parts[1] === 'messages' || parts[1] === 'announcements')) {
-    return { tab: 1, depth: pathname === '/parent/messages' ? 0 : 1 };
+  if (parts[0] === 'parent' && parts[1] === 'children') {
+    // A child's play map (/games) and a game (/games/:game) belong to the Games tab.
+    if (parts[3] === 'games') return { tab: 2, depth: parts.length - 3 };
+    // /parent/children/:id (with any of its tabs) is one level in.
+    return { tab: 0, depth: parts.length - 2 };
   }
-  if (pathname === '/parent/privacy') return { tab: 2, depth: 0 };
+  if (parts[0] === 'parent' && (parts[1] === 'messages' || parts[1] === 'announcements')) {
+    return { tab: 1, depth: /^\/parent\/messages\/?$/.test(path.split('?')[0]) ? 0 : 1 };
+  }
+  if (pathname === '/parent/games') return { tab: 2, depth: 0 };
+  if (pathname === '/parent/privacy') return { tab: 3, depth: 0 };
   return { tab: -1, depth: 0 };
 };
 

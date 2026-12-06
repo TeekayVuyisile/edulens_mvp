@@ -136,6 +136,9 @@ describe('parent progress charts', () => {
     fireEvent.keyDown(plot, { key: 'ArrowLeft' });
     expect(screen.getByText('Term 1 2026: 70% average, level 6')).toBeInTheDocument();
 
+    // Subjects have their own tab (its own address).
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Amahle’s progress' })).getByRole('link', { name: 'Subjects' }));
+    expect(await screen.findByRole('heading', { name: 'How Amahle is doing' })).toBeInTheDocument();
     // Subjects are meters, strongest first, with the change in words.
     const meters = screen.getAllByRole('meter');
     expect(meters.map((m) => m.getAttribute('aria-valuenow'))).toEqual(['75', '45']);

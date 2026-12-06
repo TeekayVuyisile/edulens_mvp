@@ -1,10 +1,21 @@
 /* App-wide rules that sit on top of the Bootstrap theme (theme.scss). */
 
 body {
+  background-color: var(--el-canvas);
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+/* Page titles and big numbers use the display face (Fraunces); smaller headings stay in
+   Figtree so panel titles read as labels. */
+h1,
+.h1,
+.el-display {
+  font-family: var(--el-font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 /* Marks, percentages and counts line up in tables and stat cards. */
@@ -87,4 +98,30 @@ body {
 :where(p, .el-page-header__description, .el-auth__footer, .alert, .form-text) > a:not(.btn) {
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+/* Dialogs: a clear title and a paper footer for the actions. */
+.modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.modal-footer {
+  background: var(--el-canvas);
+  border-bottom-right-radius: var(--bs-modal-inner-border-radius);
+  border-bottom-left-radius: var(--bs-modal-inner-border-radius);
+}
+
+/* Secondary buttons sit on white with a warm border, like the cards. */
+.btn-outline-secondary {
+  --bs-btn-color: var(--el-text);
+  --bs-btn-bg: var(--el-surface);
+  --bs-btn-border-color: var(--el-border-strong);
+  --bs-btn-hover-color: var(--el-text);
+  --bs-btn-hover-bg: var(--el-surface-muted);
+  --bs-btn-hover-border-color: var(--el-border-strong);
+  --bs-btn-active-color: var(--el-text);
+  --bs-btn-active-bg: var(--el-surface-muted);
+  --bs-btn-active-border-color: var(--el-border-strong);
 }

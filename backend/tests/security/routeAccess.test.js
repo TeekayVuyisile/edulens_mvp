@@ -10,6 +10,7 @@ import parentRoutes from '../../src/routes/parentRoutes.js';
 import messageRoutes from '../../src/routes/messageRoutes.js';
 import notificationRoutes from '../../src/routes/notificationRoutes.js';
 import privacyRoutes from '../../src/routes/privacyRoutes.js';
+import searchRoutes from '../../src/routes/searchRoutes.js';
 import { resetDb } from '../helpers/db.js';
 import { authHeader, createUser } from '../helpers/factories.js';
 
@@ -29,6 +30,7 @@ const MOUNTS = [
   ['/api/messages', messageRoutes, ['school_admin', 'teacher', 'parent']],
   ['/api/notifications', notificationRoutes, ROLES],
   ['/api/privacy', privacyRoutes, ROLES],
+  ['/api/search', searchRoutes, ROLES],
 ];
 
 /** Routes anyone may call without signing in. */

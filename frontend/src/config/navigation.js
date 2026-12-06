@@ -6,6 +6,7 @@ import {
   LuChartColumn,
   LuClipboardList,
   LuFileText,
+  LuGamepad2,
   LuHeart,
   LuLayoutDashboard,
   LuMessagesSquare,
@@ -65,6 +66,7 @@ export const NAVIGATION = {
       items: [
         { to: '/dashboard', label: 'My children', icon: LuHeart },
         { to: '/parent/messages', label: 'Messages', icon: LuMessagesSquare, badge: 'messages' },
+        { to: '/parent/games', label: 'Games', icon: LuGamepad2 },
         { to: '/parent/privacy', label: 'Privacy', icon: LuShieldCheck },
       ],
     },

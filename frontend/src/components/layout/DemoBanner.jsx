@@ -14,8 +14,8 @@ const DemoBanner = () => {
     <div className="el-demo-banner" role="status">
       <LuFlaskConical className="el-demo-banner__icon" aria-hidden="true" />
       <p className="el-demo-banner__text">
-        <strong>Demo account.</strong> You’re exploring as {user.first_name} {user.last_name} (
-        {(ROLE_LABELS[user.role] ?? user.role).toLowerCase()}). Other visitors share this demo school.
+        <strong>Demo school</strong> — you’re exploring as {user.first_name} {user.last_name} (
+        {(ROLE_LABELS[user.role] ?? user.role).toLowerCase()}). Changes are shared with other visitors.
       </p>
       <button type="button" className="el-demo-banner__action" onClick={signOut}>
         Try another role

@@ -8,10 +8,13 @@ import { RealtimeProvider } from '../../contexts/RealtimeContext';
 import { UnreadProvider } from '../../contexts/UnreadContext';
 import { pageTransition, slideTransition } from '../../lib/motion';
 import { directionBetween } from '../../lib/parentNav';
+import { pageKey } from '../../lib/pageKey';
 import BrandMark from '../ui/BrandMark';
 import DemoBanner from './DemoBanner';
 import SyncBar from '../offline/SyncBar';
 import ParentTabBar from './ParentTabBar';
+import SidebarAccount from './SidebarAccount';
+import SidebarContext from './SidebarContext';
 import SidebarNav from './SidebarNav';
 import Topbar from './Topbar';
 
@@ -49,16 +52,18 @@ const AppShell = () => {
 
   // Which way the parent's page slides: remembered per path change (updating state
   // while rendering is React's pattern for values derived from the previous render).
-  const [route, setRoute] = useState({ path: location.pathname, direction: 0 });
-  if (route.path !== location.pathname) {
-    setRoute({ path: location.pathname, direction: parent ? directionBetween(route.path, location.pathname) : 0 });
+  // Tabs of one split page share a key (lib/pageKey.js): no transition between them.
+  const key = pageKey(location.pathname);
+  const [route, setRoute] = useState({ path: key, direction: 0 });
+  if (route.path !== key) {
+    setRoute({ path: key, direction: parent ? directionBetween(route.path, key) : 0 });
   }
   const transition = parent ? slideTransition : pageTransition;
 
   // A new page starts at the top (before it is painted, so it never flashes mid-page).
   useLayoutEffect(() => {
     window.scrollTo?.(0, 0);
-  }, [location.pathname]);
+  }, [key]);
 
   return (
     <RealtimeProvider>
@@ -69,26 +74,31 @@ const AppShell = () => {
         </a>
 
         <aside className="el-sidebar d-none d-lg-flex">
-          <Link to="/dashboard" className="el-sidebar__brand">
-            <BrandMark size={32} withWordmark={!collapsed} />
-          </Link>
+          <div className="el-sidebar__top">
+            <Link to="/dashboard" className="el-sidebar__brand">
+              <BrandMark size={32} withWordmark={!collapsed} inverted />
+            </Link>
+            <button
+              type="button"
+              className="el-sidebar__collapse"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? <LuPanelLeftOpen size={18} /> : <LuPanelLeftClose size={18} />}
+            </button>
+          </div>
+          {!collapsed && <SidebarContext user={user} />}
           <SidebarNav role={user.role} collapsed={collapsed} layoutId="sidebar-active-desktop" />
-          <button
-            type="button"
-            className="el-sidebar__collapse"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? <LuPanelLeftOpen size={19} /> : <LuPanelLeftClose size={19} />}
-            {!collapsed && <span>Collapse</span>}
-          </button>
+          <SidebarAccount user={user} collapsed={collapsed} />
         </aside>
 
         <Offcanvas show={menuOpen} onHide={() => setMenuOpen(false)} className="el-drawer" aria-label="Navigation">
-          <Offcanvas.Header closeButton closeLabel="Close navigation menu">
-            <BrandMark size={32} withWordmark />
+          <Offcanvas.Header closeButton closeLabel="Close navigation menu" closeVariant="white">
+            <BrandMark size={32} withWordmark inverted />
           </Offcanvas.Header>
+          <SidebarContext user={user} />
           <Offcanvas.Body className="pt-0">
             <SidebarNav role={user.role} layoutId="sidebar-active-drawer" onNavigate={() => setMenuOpen(false)} />
           </Offcanvas.Body>
@@ -105,7 +115,7 @@ const AppShell = () => {
               and when framer-motion lost that report, navigation hung on an invisible page.)
             */}
             <AnimatePresence mode="popLayout" initial={false} custom={route.direction}>
-              <motion.div key={location.pathname} custom={route.direction} {...transition}>
+              <motion.div key={key} custom={route.direction} {...transition}>
                 {outlet}
               </motion.div>
             </AnimatePresence>

@@ -28,7 +28,8 @@ describe('my profile', () => {
 
     await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true));
     expect(requests.find((r) => r.method === 'PUT').body).toEqual({ first_name: 'Thandiwe', last_name: 'Nkosi', phone: '082 555 0101' });
-    expect(await screen.findByRole('button', { name: /Thandiwe Nkosi|account menu/i })).toBeInTheDocument();
+    // The sidebar shows the new name straight away.
+    expect(await screen.findByRole('button', { name: /Your account: Thandiwe Nkosi/ })).toBeInTheDocument();
   });
 
   it('changes the password, keeps this device signed in, and explains mistakes', async () => {
@@ -44,6 +45,10 @@ describe('my profile', () => {
     });
 
     renderApp('/profile');
+    // Details and Password are separate tabs, each with its own address.
+    expect(await screen.findByRole('region', { name: 'Your details' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Password' })).toBeNull();
+    await user.click(within(screen.getByRole('navigation', { name: 'My profile' })).getByRole('link', { name: 'Password' }));
     const panel = await screen.findByRole('region', { name: 'Password' });
     const current = within(panel).getByLabelText('Current password');
     const fresh = within(panel).getByLabelText('New password');
@@ -72,7 +77,7 @@ describe('my profile', () => {
   it('tells demo users their shared password can’t be changed', async () => {
     signIn({ ...TEACHER, is_demo: true }, {});
 
-    renderApp('/profile');
+    renderApp('/profile/password');
 
     const panel = await screen.findByRole('region', { name: 'Password' });
     expect(panel).toHaveTextContent('their password can’t be changed');

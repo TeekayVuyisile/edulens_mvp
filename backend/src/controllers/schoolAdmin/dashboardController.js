@@ -6,6 +6,13 @@ import { ok } from '../../utils/respond.js';
 
 const GRADE_ORDER = `CASE c.grade_level WHEN 'R' THEN 0 WHEN '1' THEN 1 WHEN '2' THEN 2 WHEN '3' THEN 3 ELSE 4 END`;
 
+/**
+ * Whether to remind the school to close its year: a year still open after the calendar
+ * year it belongs to, or open classes from November on (SA schools close early December).
+ */
+export const yearEndDue = (year, openClasses, now = new Date()) =>
+  openClasses > 0 && (year < now.getFullYear() || (year === now.getFullYear() && now.getMonth() >= 10));
+
 // GET /api/school-admin/dashboard — the school at a glance, and what needs doing.
 export const getDashboard = async (req, res) => {
   const schoolId = req.user.schoolId;
@@ -71,6 +78,7 @@ export const getDashboard = async (req, res) => {
       fullClasses: classRows.filter((c) => c.learner_count >= c.max_capacity),
       pendingTeachers: pendingTeachers.rows,
       unplacedLearners: summary.rows[0].unplaced_learners,
+      yearEndDue: yearEndDue(year, summary.rows[0].classes),
     },
     recentActivity: activity,
   });

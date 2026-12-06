@@ -2,7 +2,7 @@
 
 **Product:** Edulens LMS, Grade R – Grade 3, after phases 1–13, 15 and 16
 **Test cycle:** 2 December 2026, on `master` after the watch-list merge
-**Result:** the automated suite that CI runs passed. The Learning Buddy was not built. A machine-learning model was not trained. A few checks that need a real phone, a screen reader, real email or a load test were not run.
+**Result:** the automated suite that CI runs passed. After the UI redesign (section 5a, 6 December 2026) the smoke run, the accessibility audit and the slow-phone check were repeated and pass. The Learning Buddy was not built. A machine-learning model was not trained. A few checks that need a real phone, a screen reader, real email or a load test were not run.
 
 The earlier cycle is [prototype-test-report.md](prototype-test-report.md). This report covers what was added after it, and hands the system over.
 
@@ -63,6 +63,46 @@ These were clicked through as a signed-in demo user. They are not a substitute f
 | Phonics games | The parent played Sound match and Word builder, including one save with no signal. The parent’s list showed only home scores. The teacher’s list showed home and class scores, as “4 of 5” lines, with no list of wrong taps. Pictures and letter buttons fit a 390 px screen and a 1366 px screen. |
 | Watch list | On Grade 1A → Reading, Amahle’s row said familiar words fell from 4 per minute to 1 per minute. The same sentence was on her teacher record. Her parent page showed both scores and did not show the sentence or the words “needs support”. |
 
+## 5a. UI redesign (6 December 2026)
+
+The whole interface except the phonics games was redesigned on branch `feat/ui-redesign` (phases U0–U9): a navy
+palette with the open-book-and-sun logo, Fraunces and Figtree type, dashboards that lead with what needs doing, one
+summary strip per page, and long pages split into tabs with their own addresses (the parent's child, the teacher's
+class, the learner record, the school admin's class, reports, year end and privacy, the super admin's school, and
+*My profile*). Messages became one two-pane screen. Every check below ran on that branch against the production build
+and the demo school.
+
+| Check | Result |
+|---|---|
+| API tests | 494 passed |
+| UI tests | 194 passed |
+| Lint and production build | Passed (`bash scripts/ci-local.sh`) |
+| End-to-end smoke run (`scripts/qa/smoke.mjs`) | **21 of 21 passed**, now including T-15 (a worksheet set answered on a device), T-16 (class progress and a term-report comment) and T-17 (a mark entered offline syncs). |
+| Accessibility audit (`scripts/qa/a11y-audit.mjs`, axe-core, WCAG 2.0/2.1 A and AA) | **174 page views** (84 distinct pages and dialogs, 7 of them dialogs; every role, the reading, offline, games-map and watch-list screens included) at 1366 px and 390 px: no violations and no sideways scrolling. |
+
+Performance on a slow phone (`scripts/qa/perf-check.mjs`; the same throttling as section 3.5 of the prototype report,
+uncompressed local files, second of two runs):
+
+| Page | First visit: first paint | First visit: usable | Return visit: usable |
+|---|---|---|---|
+| Sign-in page | 2.4 s | 2.4 s | 0.5 s |
+| Teacher dashboard | 2.2 s | 3.6 s | 1.4 s |
+| Teacher marks entry | 2.1 s | 3.7 s | 1.5 s |
+| Parent child progress | 2.1 s | 3.5 s | 1.5 s |
+
+Return visits are faster than in the prototype (1.4–1.5 s against 1.7–1.8 s). First visits are 0.4–0.6 s slower,
+because the app now holds every phase's screens and styles: the first visit downloads about **265 KB** compressed
+(1,055 KB uncompressed) plus the two web fonts, against 224 KB for the prototype. The charts library (Recharts, 360 KB)
+loads only on pages with those charts. On the first run of the check, marks entry once took 6.0 s while the local
+server warmed up; the repeat run is the one in the table.
+
+Defects found in this cycle:
+
+| ID | Found by | Problem | Fix |
+|---|---|---|---|
+| D-08 | Accessibility audit | On the parent *Privacy* page, the "Read the privacy notice" link inside a sentence was told apart by colour only. | Underlined. |
+| D-09 | Smoke run | Two scenarios looked for the old account menu and for message text that, on a phone, is also in the hidden list pane. The app was right; the script was out of date. | The script opens the sidebar account menu and looks for text in the open conversation or announcement only. |
+
 ## 6. Still not tested
 
 These were listed as L-06 in the prototype report. They are still open.
@@ -73,7 +113,7 @@ These were listed as L-06 in the prototype report. They are still open.
 | A screen reader on a phone | Not run. Automated UI tests check names on buttons and fields. NVDA or VoiceOver on a device has not been used. |
 | A real low-end phone | Not run. Layout was checked at 390 px in the browser, not on a handset. |
 | Load testing | Not run. No measurement of many schools signing in at once. |
-| A fresh WCAG audit of the newer screens | Not run. The prototype audit (no WCAG 2.1 A or AA violations on the screens it opened) was not repeated after reading, games and the watch list. |
+| A fresh WCAG audit of the newer screens | **Done** in the UI redesign cycle (section 5a): no violations on 84 pages and dialogs. A manual check with a screen reader is still open (above). |
 
 ## 7. Handover
 
