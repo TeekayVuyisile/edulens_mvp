@@ -222,25 +222,6 @@ const AssessmentDetail = () => {
         <StatCard label="Lowest" value={worst === null ? '—' : `${Math.round(worst * 10) / 10}%`} tone="warning" />
       </div>
 
-      {spread.some((row) => row.percentage !== null) && (
-        <section className="el-panel" aria-labelledby="spread-heading">
-          <div className="el-panel__header">
-            <div>
-              <h2 id="spread-heading" className="el-panel__title">
-                How the class did
-              </h2>
-              <p className="el-panel__subtitle">
-                Learners per CAPS level{dirty ? ', including the marks you haven’t saved yet' : ''}. Hover or tap a level to see
-                who’s in it.
-              </p>
-            </div>
-          </div>
-          <div className="el-panel__body">
-            <LevelDistribution rows={spread} label={`Learners per CAPS level for ${assessment.assessment_name}`} />
-          </div>
-        </section>
-      )}
-
       <div className="el-split">
         <section className="el-panel" aria-labelledby="marks-heading">
           <div className="el-panel__header">
@@ -342,7 +323,28 @@ const AssessmentDetail = () => {
           )}
         </section>
 
-        <ResourcesPanel assessment={assessment} resources={details.data?.resources ?? []} editable={editable} onChange={details.reload} />
+        {/* Marks entry is the page's main job; the live spread and resources sit beside it (below on phones). */}
+        <div className="el-stack">
+          {spread.some((row) => row.percentage !== null) && (
+            <section className="el-panel" aria-labelledby="spread-heading">
+              <div className="el-panel__header">
+                <div>
+                  <h2 id="spread-heading" className="el-panel__title">
+                    How the class did
+                  </h2>
+                  <p className="el-panel__subtitle">
+                    Learners per CAPS level{dirty ? ', including the marks you haven’t saved yet' : ''}. Hover or tap a level to see
+                    who’s in it.
+                  </p>
+                </div>
+              </div>
+              <div className="el-panel__body">
+                <LevelDistribution rows={spread} label={`Learners per CAPS level for ${assessment.assessment_name}`} />
+              </div>
+            </section>
+          )}
+          <ResourcesPanel assessment={assessment} resources={details.data?.resources ?? []} editable={editable} onChange={details.reload} />
+        </div>
       </div>
 
       <AnimatePresence>

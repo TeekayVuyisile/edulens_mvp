@@ -114,7 +114,7 @@ describe('reading levels (teachers)', () => {
         counts: { on_track: 1, needs_support: 0, urgent: 1, no_level: 1 },
       }),
     });
-    renderApp('/teacher/classes/c-1?tab=reading');
+    renderApp('/teacher/classes/c-1/reading');
 
     const amahle = (await screen.findByRole('link', { name: 'Amahle Dlamini' })).closest('tr');
     expect(within(amahle).getByText('Needs urgent support')).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('reading levels (teachers)', () => {
       'GET /api/teacher/literacy/assessments': ok({ assessments: [SITTING], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } }),
       'GET /api/teacher/literacy/learners/l-1/profile': ok({ profile: AMAHLE_PROFILE }),
     });
-    renderApp('/teacher/learners/l-1');
+    renderApp('/teacher/learners/l-1/reading');
 
     const panel = (await screen.findByRole('heading', { name: 'Reading' })).closest('section');
     await waitFor(() => expect(within(panel).getByText('Overall:')).toBeInTheDocument());
@@ -171,7 +171,7 @@ describe('reading levels (school admins)', () => {
       'GET /api/school-admin/literacy/assessments': ok({ assessments: [SITTING], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } }),
       'GET /api/school-admin/literacy/learners/l-1/profile': ok({ profile: AMAHLE_PROFILE }),
     });
-    renderApp('/school-admin/learners/l-1');
+    renderApp('/school-admin/learners/l-1/reading');
 
     const panel = (await screen.findByRole('heading', { name: 'Reading' })).closest('section');
     expect(await within(panel).findByText('Overall:')).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('reading on the parent portal', () => {
   });
   const open = (data) => {
     signIn(PARENT, { 'GET /api/parent/children/l-1': ok({ child: CHILD, subjects: [], marks: [], reading: data }) });
-    renderApp('/parent/children/l-1');
+    renderApp('/parent/children/l-1/reading');
   };
 
   it('shows the scores, the aim and “getting extra help”, never the at-risk wording', async () => {

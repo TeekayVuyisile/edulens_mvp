@@ -42,7 +42,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  max-width: 46rem;
+  max-width: 62rem;
   margin: 0 auto 1.5rem;
 }
 
@@ -58,11 +58,14 @@
 
 .el-notice h1 {
   margin-bottom: 0.75rem;
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-family: var(--el-font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .el-notice h2 {
+  scroll-margin-top: 1.5rem;
   margin: 1.75rem 0 0.5rem;
   font-size: 1.125rem;
   font-weight: 700;
@@ -79,6 +82,92 @@
 .el-notice__lede {
   font-size: 1.0625rem;
   color: var(--el-text-muted);
+}
+
+/* "On this page": a sticky list beside the notice on a desktop, a compact list above it on phones. */
+.el-notice-layout {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.el-notice-layout .el-notice {
+  max-width: none;
+  margin: 0;
+}
+
+.el-notice-toc {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--el-border);
+  border-radius: var(--el-radius-lg);
+  background: var(--el-surface);
+  font-size: 0.9375rem;
+}
+
+.el-notice-toc__title {
+  margin: 0 0 0.5rem;
+  color: var(--el-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.el-notice-toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el-notice-toc a {
+  display: inline-block;
+  padding: 0.25rem 0;
+  color: var(--el-text);
+  text-decoration: none;
+}
+
+.el-notice-toc a:hover,
+.el-notice-toc a:focus-visible {
+  color: var(--el-primary);
+  text-decoration: underline;
+}
+
+@media (min-width: 992px) {
+  .el-notice-layout {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .el-notice-toc {
+    position: sticky;
+    top: 1.5rem;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+  }
+
+  .el-notice-toc ol {
+    display: grid;
+    gap: 0;
+    border-left: 2px solid var(--el-border);
+  }
+
+  .el-notice-toc a {
+    margin-left: -2px;
+    padding: 0.375rem 0 0.375rem 1rem;
+    border-left: 2px solid transparent;
+    color: var(--el-text-muted);
+  }
+
+  .el-notice-toc a:hover,
+  .el-notice-toc a:focus-visible {
+    border-left-color: var(--el-primary);
+    text-decoration: none;
+  }
 }
 
 .el-notice__version {
@@ -174,6 +263,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   width: 100%;
   min-height: 3.25rem;
   border: 1px solid var(--el-border);
@@ -191,8 +281,29 @@
 }
 
 .el-parent .el-consent-choices .form-check:last-child .form-check-input:checked + .form-check-label {
-  border-color: var(--el-text);
-  background: var(--el-text);
+  border-color: var(--el-text-muted);
+  background: var(--el-text-muted);
+}
+
+.el-parent .el-consent-choices .form-check-label svg {
+  opacity: 0.45;
+}
+
+.el-parent .el-consent-choices .form-check-input:checked + .form-check-label svg {
+  opacity: 1;
+}
+
+.el-parent .el-consent-choices .form-check-label:hover {
+  border-color: var(--el-primary-soft-strong);
+  background: var(--el-primary-soft);
+}
+
+.el-parent .el-consent-choices .form-check-input:checked + .form-check-label:hover {
+  background: var(--el-primary);
+}
+
+.el-parent .el-consent-choices .form-check:last-child .form-check-input:checked + .form-check-label:hover {
+  background: var(--el-text-muted);
 }
 
 .el-parent .el-consent-choices .form-check-input:focus-visible + .form-check-label {
@@ -279,4 +390,65 @@
 
 .el-password-form {
   max-width: 28rem;
+}
+
+/* ---- Parent privacy: promises and a card per child -------------------------- */
+.el-privacy-promises {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--el-radius-xl);
+  background: var(--el-sidebar-bg);
+  color: #c3c8d9;
+  list-style: none;
+}
+
+@media (min-width: 992px) {
+  .el-privacy-promises {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+.el-privacy-promises li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.el-privacy-promises svg {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  color: var(--el-accent);
+  font-size: 1.125rem;
+}
+
+.el-privacy-promises strong {
+  color: #fff;
+}
+
+.el-privacy-promises a {
+  color: #fff;
+}
+
+.el-privacy-promises a:focus-visible {
+  outline-color: var(--el-accent);
+}
+
+.el-consent-child {
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.el-consent-child__avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 0.875rem;
+  background: var(--el-primary-soft);
+  color: var(--el-primary);
 }

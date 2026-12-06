@@ -55,9 +55,9 @@ describe('Parent portal', () => {
     await user.click(screen.getByRole('button', { name: 'About this page' }));
     expect(screen.getByRole('dialog', { name: 'My children' })).toHaveTextContent('Level 4 and above');
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Privacy']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Games', 'Privacy']);
     const tabs = screen.getByRole('navigation', { name: 'Primary' });
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Privacy']);
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['My children', 'Messages', 'Games', 'Privacy']);
     expect(within(tabs).getByRole('link', { name: 'My children' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -74,15 +74,40 @@ describe('Parent portal', () => {
       },
     });
 
-    renderApp('/parent/children/l-1');
+    renderApp('/parent/children/l-1/comments');
 
     expect(await screen.findByText('Counts confidently to 100')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'What the levels mean' }));
-    expect(screen.getByRole('dialog', { name: 'What the levels mean' })).toBeInTheDocument();
-    expect(screen.getByText(/Level 4 and above/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Term 1' }));
     expect(screen.queryByText('Test a')).not.toBeInTheDocument();
     expect(screen.getByText('Test b')).toBeInTheDocument();
+
+    // The levels are explained on the Subjects tab.
+    await user.click(within(screen.getByRole('navigation', { name: 'Amahle’s progress' })).getByRole('link', { name: 'Subjects' }));
+    await user.click(await screen.findByRole('button', { name: 'What the levels mean' }));
+    expect(screen.getByRole('dialog', { name: 'What the levels mean' })).toBeInTheDocument();
+    expect(screen.getByText(/Level 4 and above/)).toBeInTheDocument();
+  });
+
+  it('says in words how each child is doing, with quick actions and the latest from school', async () => {
+    signIn(PARENT, {
+      'GET /api/parent/children': { status: 'success', data: { children: [{ ...CHILD, academic_status: 'active' }] } },
+      'GET /api/messages/announcements': {
+        status: 'success',
+        data: {
+          announcements: [
+            { announcement_id: 'an-1', title: 'Sports day on Friday', class_name: 'Grade 2A', created_at: new Date().toISOString(), is_read: false },
+          ],
+        },
+      },
+    });
+    renderApp('/dashboard');
+
+    const card = await screen.findByRole('link', { name: /Amahle Dlamini/ });
+    expect(card).toHaveTextContent('Amahle is doing very well: well above what Grade 2 expects.');
+    expect(screen.getByRole('link', { name: /Phonics games for Amahle/ })).toHaveAttribute('href', '/parent/children/l-1/games');
+    expect(screen.getByRole('link', { name: /Teacher’s comments for Amahle/ })).toHaveAttribute('href', '/parent/children/l-1/comments');
+    const fromSchool = await screen.findByRole('region', { name: 'From school' });
+    expect(within(fromSchool).getByRole('link', { name: /^Sports day on Friday ?\(new\)/ })).toHaveAttribute('href', '/parent/announcements/an-1');
   });
 
   it('keeps parents out of staff pages', async () => {
@@ -125,7 +150,7 @@ describe('Inviting a parent (school admin)', () => {
       }),
     });
 
-    renderApp('/school-admin/learners/l-1');
+    renderApp('/school-admin/learners/l-1/details');
     await user.click(await screen.findByRole('button', { name: /^Invite$/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Invite a parent to follow Amahle' });
     expect(within(dialog).getByLabelText('Email address')).toHaveValue('zanele@example.com');

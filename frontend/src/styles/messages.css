@@ -569,7 +569,7 @@
 }
 
 .is-mine .el-thread__bubble.is-deleted {
-  border-color: var(--el-border-strong, #cbd5e1);
+  border-color: var(--el-border-strong, #d6d0c4);
   color: var(--el-text-muted);
 }
 
@@ -908,4 +908,172 @@
   .el-swipe-reply {
     transition: none;
   }
+}
+
+/* ---- Two panes (U7): the list beside the open conversation or announcement ---- */
+.el-messages {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.el-messages > * {
+  min-width: 0;
+}
+
+/* Phones and tablets: one pane at a time. */
+@media (max-width: 991.98px) {
+  .el-messages:not(.is-open) .el-messages__pane,
+  .el-messages.is-open .el-messages__list {
+    display: none;
+  }
+
+  /* With a conversation open, its header replaces the page header. */
+  .el-messages__header:has(+ .el-messages.is-open) {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  .el-messages {
+    grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+  }
+
+  /* Both panes fill the window below the page header and scroll inside. */
+  .el-messages {
+    --el-messages-height: max(28rem, calc(100dvh - var(--el-messages-top, 14rem) - 1.5rem));
+  }
+
+  .el-messages__list,
+  .el-messages__pane > .el-panel {
+    max-height: var(--el-messages-height);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .el-messages__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .el-messages__pane > .el-conversation {
+    height: var(--el-messages-height);
+  }
+
+  .el-conversation .el-conversation__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .el-messages__pane > .el-announcement .el-panel__body {
+    overflow-y: auto;
+  }
+
+  .el-pane-head__back {
+    display: none !important;
+  }
+
+  .el-messages__empty {
+    min-height: 24rem;
+    justify-content: center;
+  }
+}
+
+.el-messages__list .el-toolbar {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.el-messages__list .el-inbox > li:last-child .el-inbox__row {
+  border-radius: 0;
+}
+
+/* The open row: a navy edge and a soft fill. */
+.el-inbox__row.is-open {
+  background: var(--el-primary-soft);
+  box-shadow: inset 3px 0 0 var(--el-primary);
+}
+
+/* Header of the open pane: back (phones), avatar, who, and a link to the learner. */
+.el-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--el-border);
+}
+
+.el-pane-head__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.el-pane-head__eyebrow {
+  margin: 0;
+  color: var(--el-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.el-pane-head__title {
+  margin: 0;
+  font-family: var(--el-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.el-pane-head__subtitle {
+  margin: 0.125rem 0 0;
+  color: var(--el-text-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 575.98px) {
+  .el-pane-head {
+    padding: 0.75rem 1rem;
+  }
+
+  .el-pane-head .el-avatar {
+    display: none;
+  }
+}
+
+/* ---- Bell (U7): New / Earlier groups, an unread dot, the count in the heading ---- */
+.el-notifications__group {
+  padding: 0.5rem 1rem 0.25rem;
+  color: var(--el-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.el-notifications__count {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--el-primary-soft);
+  color: var(--el-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.el-notifications__item {
+  position: relative;
+}
+
+.el-notifications__dot {
+  flex-shrink: 0;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--el-primary);
 }

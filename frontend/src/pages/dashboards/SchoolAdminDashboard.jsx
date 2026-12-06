@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import {
   LuActivity,
   LuChartColumn,
   LuChevronRight,
+  LuCalendarCheck,
+  LuCircleAlert,
   LuCircleCheck,
   LuClipboardList,
   LuSchool,
@@ -18,11 +21,21 @@ import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import ActivityFeed from '../../components/ui/ActivityFeed';
 import CapacityMeter from '../../components/ui/CapacityMeter';
-import StatusBadge from '../../components/ui/StatusBadge';
 import { BarsChart } from '../../components/charts/Charts';
 
 /** Attention items, most urgent first. Each links to where it gets fixed. */
-const attentionItems = (attention) => [
+const attentionItems = (attention, year) => [
+  ...(attention.yearEndDue
+    ? [
+        {
+          key: 'year-end',
+          to: '/school-admin/year-end',
+          title: `Close the ${year} school year`,
+          detail: 'Decide who moves up, then set up next year’s classes.',
+          icon: LuCalendarCheck,
+        },
+      ]
+    : []),
   ...attention.classesWithoutTeacher.map((c) => ({
     key: `teacher-${c.class_id}`,
     to: `/school-admin/classes/${c.class_id}`,
@@ -53,6 +66,59 @@ const attentionItems = (attention) => [
   })),
 ];
 
+const SHOWN = 4;
+
+/** What needs the admin, at the top of the page: one banner, each item a link to fix it. */
+const AttentionBanner = ({ items }) => {
+  const [all, setAll] = useState(false);
+  if (items.length === 0) {
+    return (
+      <section className="el-attention el-attention--clear" aria-labelledby="attention-heading">
+        <LuCircleCheck aria-hidden="true" className="el-attention__icon" />
+        <div>
+          <h2 id="attention-heading" className="el-attention__title">
+            All set
+          </h2>
+          <p className="el-attention__lead">Every class has a teacher, every learner has a class and every teacher has signed in.</p>
+        </div>
+      </section>
+    );
+  }
+  const shown = all ? items : items.slice(0, SHOWN);
+  return (
+    <section className="el-attention" aria-labelledby="attention-heading">
+      <div className="el-attention__head">
+        <LuCircleAlert aria-hidden="true" className="el-attention__icon" />
+        <div>
+          <h2 id="attention-heading" className="el-attention__title">
+            {items.length === 1 ? 'One thing needs you' : `${items.length} things need you`}
+          </h2>
+          <p className="el-attention__lead">Sort these out so teachers can get on with teaching.</p>
+        </div>
+      </div>
+      <ul className="el-attention__list">
+        {shown.map((item) => (
+          <li key={item.key}>
+            <Link to={item.to} className="el-attention__item">
+              {item.icon && <item.icon aria-hidden="true" className="flex-shrink-0" />}
+              <span className="min-w-0">
+                <span className="el-cell-primary d-block">{item.title}</span>
+                <span className="el-cell-secondary">{item.detail}</span>
+              </span>
+              <LuChevronRight aria-hidden="true" className="flex-shrink-0 ms-auto" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.length > SHOWN && (
+        <Button variant="link" size="sm" className="el-attention__more" onClick={() => setAll((v) => !v)} aria-expanded={all}>
+          {all ? 'Show fewer' : `Show all ${items.length}`}
+        </Button>
+      )}
+    </section>
+  );
+};
+
 const SchoolAdminDashboard = () => {
   useDocumentTitle('Dashboard');
   const { user } = useAuth();
@@ -68,7 +134,7 @@ const SchoolAdminDashboard = () => {
     );
   }
 
-  const todo = data ? attentionItems(data.attention) : [];
+  const todo = data ? attentionItems(data.attention, data.year) : [];
 
   return (
     <>
@@ -86,6 +152,8 @@ const SchoolAdminDashboard = () => {
           </>
         }
       />
+
+      {data && <AttentionBanner items={todo} />}
 
       <div className="el-stat-grid">
         <StatCard
@@ -207,42 +275,14 @@ const SchoolAdminDashboard = () => {
         </div>
 
         <div className="el-stack">
-          <section className="el-panel" aria-labelledby="attention-heading">
-            <div className="el-panel__header">
-              <div>
-                <h2 id="attention-heading" className="el-panel__title">
-                  Needs attention
-                </h2>
-                <p className="el-panel__subtitle">Things to sort out so teachers can get on with teaching.</p>
-              </div>
-              {todo.length > 0 && <StatusBadge status="attention" label={plural(todo.length, 'item')} />}
-            </div>
-            {!loading && todo.length === 0 ? (
-              <EmptyState compact icon={LuCircleCheck} title="All set">
-                Every class has a teacher and every learner has a class.
-              </EmptyState>
-            ) : (
-              <ul className="el-list">
-                {todo.slice(0, 6).map((item) => (
-                  <li key={item.key}>
-                    <Link to={item.to} className="el-list-link">
-                      <span className="min-w-0">
-                        <span className="el-cell-primary d-block">{item.title}</span>
-                        <span className="el-cell-secondary">{item.detail}</span>
-                      </span>
-                      <LuChevronRight aria-hidden="true" className="flex-shrink-0" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
           <section className="el-panel" aria-labelledby="activity-heading">
             <div className="el-panel__header">
-              <h2 id="activity-heading" className="el-panel__title">
-                Recent activity
-              </h2>
+              <div>
+                <h2 id="activity-heading" className="el-panel__title">
+                  Recent activity
+                </h2>
+                <p className="el-panel__subtitle">What you and your teachers changed lately.</p>
+              </div>
             </div>
             <ActivityFeed items={data?.recentActivity} emptyText="Changes made by you and your teachers show up here." />
           </section>

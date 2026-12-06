@@ -31,7 +31,7 @@ const SchoolReading = () => {
   };
 
   return (
-    <section className="el-panel mt-4" aria-labelledby="reading-reports-heading">
+    <section className="el-panel" aria-labelledby="reading-reports-heading">
       <div className="el-panel__header">
         <div>
           <h2 id="reading-reports-heading" className="el-panel__title">

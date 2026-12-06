@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuMail, LuPhone, LuShieldCheck } from 'react-icons/lu';
+import { LuCheck, LuEyeOff, LuMail, LuPhone, LuRefreshCw, LuShieldCheck, LuX } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
-import { formatDate } from '../../lib/format';
+import { formatDate, initials } from '../../lib/format';
 import { CONSENT_PURPOSES } from '../../lib/privacy';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
@@ -35,8 +35,11 @@ const ChildChoices = ({ child, onSaved }) => {
 
   return (
     <section className="el-panel" aria-labelledby={`consent-${child.learner_id}`}>
-      <header className="el-panel__header">
-        <div>
+      <header className="el-panel__header el-consent-child">
+        <span className="el-avatar el-consent-child__avatar" aria-hidden="true">
+          {initials(child.first_name, child.last_name)}
+        </span>
+        <div className="min-w-0 flex-grow-1">
           <h2 id={`consent-${child.learner_id}`} className="el-panel__title">
             {child.first_name} {child.last_name}
           </h2>
@@ -58,18 +61,20 @@ const ChildChoices = ({ child, onSaved }) => {
               </legend>
               <div className="el-consent-choices">
                 {[
-                  [true, 'Yes'],
-                  [false, 'No'],
-                ].map(([value, label]) => (
-                  <Form.Check
-                    key={label}
-                    type="radio"
-                    id={`${child.learner_id}-${key}-${label}`}
-                    name={`${child.learner_id}-${key}`}
-                    label={label}
-                    checked={choices[key] === value}
-                    onChange={() => setChoices((c) => ({ ...c, [key]: value }))}
-                  />
+                  [true, 'Yes', LuCheck],
+                  [false, 'No', LuX],
+                ].map(([value, label, Icon]) => (
+                  <Form.Check key={label} type="radio" id={`${child.learner_id}-${key}-${label}`}>
+                    <Form.Check.Input
+                      type="radio"
+                      name={`${child.learner_id}-${key}`}
+                      checked={choices[key] === value}
+                      onChange={() => setChoices((c) => ({ ...c, [key]: value }))}
+                    />
+                    <Form.Check.Label>
+                      <Icon aria-hidden="true" /> {label}
+                    </Form.Check.Label>
+                  </Form.Check>
                 ))}
               </div>
               {answer && (
@@ -131,6 +136,7 @@ const ParentPrivacy = () => {
   return (
     <div className="el-parent">
       <PageHeader
+        eyebrow="Your choices"
         title="Privacy and consent"
         info={
           <InfoButton label="About these choices" title="About these choices">
@@ -141,6 +147,28 @@ const ParentPrivacy = () => {
           </InfoButton>
         }
       />
+      <ul className="el-privacy-promises" aria-label="What we promise">
+        <li>
+          <LuShieldCheck aria-hidden="true" />
+          <span>
+            <strong>Nothing is ticked for you.</strong> The school only does what you say yes to.
+          </span>
+        </li>
+        <li>
+          <LuRefreshCw aria-hidden="true" />
+          <span>
+            <strong>Change your mind any time.</strong> A new answer replaces the old one.
+          </span>
+        </li>
+        <li>
+          <LuEyeOff aria-hidden="true" />
+          <span>
+            <strong>Private notes stay private.</strong> Support and medical notes are never shared outside the school.{' '}
+            <Link to="/privacy" className="text-decoration-underline">Read the privacy notice</Link>
+          </span>
+        </li>
+      </ul>
+
       {data.children.length === 0 ? (
         <section className="el-panel">
           <EmptyState icon={LuShieldCheck} title="No children linked yet">

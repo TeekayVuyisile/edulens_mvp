@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { tokenStore } from '../lib/http';
 import { directionBetween, parentPlace } from '../lib/parentNav';
@@ -36,11 +36,13 @@ describe('where a parent is, for the tab bar and the slide direction', () => {
   it('knows the tab and how deep inside it each page is', () => {
     expect(parentPlace('/dashboard')).toEqual({ tab: 0, depth: 0 });
     expect(parentPlace('/parent/children/l-1')).toEqual({ tab: 0, depth: 1 });
-    expect(parentPlace('/parent/children/l-1/games/blend')).toEqual({ tab: 0, depth: 3 });
+    expect(parentPlace('/parent/children/l-1/games')).toEqual({ tab: 2, depth: 1 });
+    expect(parentPlace('/parent/children/l-1/games/blend')).toEqual({ tab: 2, depth: 2 });
+    expect(parentPlace('/parent/games')).toEqual({ tab: 2, depth: 0 });
     expect(parentPlace('/parent/messages')).toEqual({ tab: 1, depth: 0 });
     expect(parentPlace('/parent/messages/m-1')).toEqual({ tab: 1, depth: 1 });
     expect(parentPlace('/parent/announcements/a-1')).toEqual({ tab: 1, depth: 1 });
-    expect(parentPlace('/parent/privacy')).toEqual({ tab: 2, depth: 0 });
+    expect(parentPlace('/parent/privacy')).toEqual({ tab: 3, depth: 0 });
     expect(parentPlace('/profile')).toEqual({ tab: -1, depth: 0 });
   });
 
@@ -84,21 +86,10 @@ describe('the parent tab bar', () => {
   });
 });
 
-describe('the jump bar on a child’s page', () => {
-  let scrolled;
-  beforeEach(() => {
-    scrolled = [];
-    Element.prototype.scrollIntoView = vi.fn(function scrollIntoView() {
-      scrolled.push(this.getAttribute('aria-labelledby'));
-    });
-  });
-  afterEach(() => {
-    delete Element.prototype.scrollIntoView;
-  });
-
-  it('offers only the sections on the page and glides to the one tapped', async () => {
+describe('a child’s page, split into tabs', () => {
+  it('gives every section its own address and keeps the header while switching', async () => {
     const user = userEvent.setup();
-    signIn({
+    const requests = signIn({
       'GET /api/parent/children/l-1': ok({
         child: CHILD,
         subjects: [{ subject_name: 'Mathematics', assessments: 2, average: 72.5 }],
@@ -108,14 +99,29 @@ describe('the jump bar on a child’s page', () => {
     });
     renderApp('/parent/children/l-1');
 
-    const bar = await screen.findByRole('navigation', { name: 'Jump to a part of Amahle’s progress' });
-    // No reading results, so no Reading chip.
-    await waitFor(() => expect(within(bar).getAllByRole('button').map((b) => b.textContent)).toContain('Comments'));
-    expect(within(bar).queryByRole('button', { name: 'Reading' })).not.toBeInTheDocument();
-    await user.click(within(bar).getByRole('button', { name: 'Comments' }));
-    expect(scrolled).toEqual(['marks-heading']);
-    expect(within(bar).getByRole('button', { name: 'Comments' })).toHaveAttribute('aria-current', 'true');
-    expect(document.activeElement).toBe(document.getElementById('marks-heading'));
+    const tabs = await screen.findByRole('navigation', { name: 'Amahle’s progress' });
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Progress', 'Subjects', 'Reading', 'Phonics', 'Term report', 'Comments']);
+    expect(within(tabs).getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Comments' })).toHaveAttribute('href', '/parent/children/l-1/comments');
+
+    await user.click(within(tabs).getByRole('link', { name: 'Comments' }));
+    expect(await screen.findByRole('heading', { name: 'Marks and comments' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Amahle’s progress' })).not.toBeInTheDocument();
+    expect(within(tabs).getByRole('link', { name: 'Comments' })).toHaveAttribute('aria-current', 'page');
+    // Same header, and the child was loaded once.
+    expect(screen.getByRole('heading', { level: 1, name: 'Amahle Dlamini' })).toBeInTheDocument();
+    expect(requests.filter((r) => r.url === '/api/parent/children/l-1')).toHaveLength(1);
+  });
+
+  it('opens a tab straight from its address', async () => {
+    signIn({ 'GET /api/parent/children/l-1': ok({ child: CHILD, subjects: [], marks: [], reading: null }) });
+    renderApp('/parent/children/l-1/subjects');
+    expect(await screen.findByRole('heading', { name: 'How Amahle is doing' })).toBeInTheDocument();
+    expect(screen.getByText('No marks yet')).toBeInTheDocument();
+  });
+
+  it('counts a child’s tabs as the child’s page in the tab bar', () => {
+    expect(parentPlace('/parent/children/l-1/comments')).toEqual(parentPlace('/parent/children/l-1'));
   });
 
   it('puts the main action first and the two contact buttons side by side', async () => {

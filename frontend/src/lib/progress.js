@@ -112,3 +112,18 @@ export const subjectAverages = (marks) => {
     assessments: assessments.size,
   }));
 };
+
+/**
+ * One plain sentence for a parent about a child's year so far, from the average mark and
+ * the grade expectation (50%, CAPS level 4). Warm, never alarming: below the expectation
+ * it says the child is working towards it.
+ */
+export const childSummary = (child) => {
+  const grade = child.grade_level ? (child.grade_level === 'R' ? 'Grade R' : `Grade ${child.grade_level}`) : 'their grade';
+  const name = child.first_name;
+  if (child.average === null || child.average === undefined) return `${name} has no marks yet this year.`;
+  if (child.average >= 70) return `${name} is doing very well: well above what ${grade} expects.`;
+  if (child.average >= 60) return `${name} is doing well: a little above what ${grade} expects.`;
+  if (child.average >= EXPECTATION) return `${name} is on track with what ${grade} expects.`;
+  return `${name} is still working towards what ${grade} expects. The teacher can tell you how to help at home.`;
+};

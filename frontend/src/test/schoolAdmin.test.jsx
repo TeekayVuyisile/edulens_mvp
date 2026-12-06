@@ -76,8 +76,19 @@ describe('School admin dashboard', () => {
             fullClasses: [],
             pendingTeachers: [],
             unplacedLearners: 3,
+            yearEndDue: true,
           },
-          recentActivity: [],
+          recentActivity: [
+            {
+              id: 'a1',
+              actor: 'Thandi Nkosi',
+              role: 'teacher',
+              description: 'Recorded marks',
+              count: 3,
+              first_at: new Date(Date.now() - 3600000).toISOString(),
+              created_at: new Date().toISOString(),
+            },
+          ],
         },
       },
     });
@@ -91,6 +102,46 @@ describe('School admin dashboard', () => {
       'href',
       '/school-admin/learners?status=unplaced'
     );
+    // One banner at the top, the year end first in December.
+    const banner = screen.getByRole('region', { name: '3 things need you' });
+    expect(within(banner).getAllByRole('link')[0]).toHaveAccessibleName(/Close the 2026 school year/);
+    // A run of the same change reads as one sentence, under its day.
+    const today = within(screen.getByRole('region', { name: 'Today' }));
+    expect(today.getByText('recorded marks 3 times')).toBeInTheDocument();
+    expect(today.getByText(/^Teacher · /)).toBeInTheDocument();
+  });
+});
+
+describe('Reports', () => {
+  it('splits into tabs that keep the filters in the address', async () => {
+    const user = userEvent.setup();
+    const requests = asSchoolAdmin({
+      'GET /api/school-admin/reports/performance': {
+        status: 'success',
+        data: {
+          year: 2026,
+          years: [2026],
+          summary: { marks: 4, learners_assessed: 2, assessments: 2, average: 55 },
+          levels: [{ level: 5, marks: 2 }, { level: 2, marks: 2 }],
+          terms: [],
+          classes: [],
+          subjects: [{ subject_name: 'Mathematics', assessments: 2, average: 55 }],
+          needsSupport: [{ learner_id: 'l-9', first_name: 'Sipho', last_name: 'Ndlovu', class_name: 'Grade 1A', marks: 2, average: 35 }],
+        },
+      },
+    });
+
+    renderApp('/school-admin/reports?grade=1');
+
+    expect(await screen.findByRole('heading', { name: 'Achievement levels' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Grade')).toHaveValue('1');
+    expect(requests.find((r) => r.url === '/api/school-admin/reports/performance').params).toMatchObject({ grade: '1' });
+
+    const tabs = screen.getByRole('navigation', { name: 'Reports' });
+    expect(within(tabs).getByRole('link', { name: 'Needs support' })).toHaveAttribute('href', '/school-admin/reports/support?grade=1');
+    await user.click(within(tabs).getByRole('link', { name: 'Needs support' }));
+    expect(await screen.findByRole('link', { name: 'Ndlovu, Sipho' })).toHaveAttribute('href', '/school-admin/learners/l-9');
+    expect(screen.getByLabelText('Grade')).toHaveValue('1');
   });
 });
 
@@ -231,6 +282,10 @@ describe('Classes', () => {
 
     renderApp('/school-admin/classes/class-1a');
     await screen.findByRole('heading', { name: /Grade 1A/ });
+    // An empty class has only the register tab, and says who teaches it in the strip.
+    const tabs = screen.getByRole('navigation', { name: 'Grade 1A sections' });
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learners & teachers, 0']);
+    expect(within(screen.getByRole('group', { name: 'Grade 1A at a glance' })).getByText('Class teacher')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: /Add learners/ })[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Add learners to Grade 1A' });
     await user.click(await within(dialog).findByLabelText(/Ndlovu, Sipho/));

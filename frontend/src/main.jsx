@@ -1,5 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/fraunces';
+// The phonics games keep their own type (styles/games.css).
 import '@fontsource-variable/plus-jakarta-sans';
 import './styles/theme.scss';
 import './styles/global.css';

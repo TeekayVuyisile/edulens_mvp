@@ -45,6 +45,9 @@ describe('teacher list', () => {
 
     expect(active.body.data.teachers.map((t) => t.first_name)).toEqual(['Sipho']);
     expect(search.body.data.teachers.map((t) => t.first_name)).toEqual(['Thandi']);
+    // A full name works too (the Ctrl K search opens this page with one).
+    const fullName = await api('get', `/teachers?search=${encodeURIComponent('Thandi User')}`);
+    expect(fullName.body.data.teachers.map((t) => t.first_name)).toEqual(['Thandi']);
   });
 });
 

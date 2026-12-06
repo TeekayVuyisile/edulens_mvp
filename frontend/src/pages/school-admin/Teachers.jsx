@@ -41,8 +41,15 @@ const Teachers = () => {
   useDocumentTitle('Teachers');
   const [searchParams, setSearchParams] = useSearchParams();
   const status = STATUSES.includes(searchParams.get('status')) ? searchParams.get('status') : 'all';
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [page, setPage] = useState(1);
+  // ?q= (from the Ctrl K search) fills the search box, also when it changes on this page.
+  const linkedSearch = searchParams.get('q');
+  const [seenSearch, setSeenSearch] = useState(linkedSearch);
+  if (seenSearch !== linkedSearch) {
+    setSeenSearch(linkedSearch);
+    if (linkedSearch) setSearch(linkedSearch);
+  }
   const debouncedSearch = useDebouncedValue(search.trim());
 
   const { data, loading, error, reload } = useApi('/api/school-admin/teachers', {

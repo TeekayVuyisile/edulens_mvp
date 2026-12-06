@@ -189,7 +189,7 @@ class User {
       conditions.push(sql.replaceAll('?', `$${values.length}`));
     };
 
-    if (search) add('(u.first_name ILIKE ? OR u.last_name ILIKE ? OR u.email ILIKE ?)', `%${search}%`);
+    if (search) add("(u.first_name || ' ' || u.last_name ILIKE ? OR u.email ILIKE ?)", `%${search}%`);
     if (role) add('u.role = ?', role);
     if (schoolId) add('u.school_id = ?', schoolId);
     const baseWhere = `WHERE ${conditions.join(' AND ')}`;

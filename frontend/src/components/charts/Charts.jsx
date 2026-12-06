@@ -14,9 +14,9 @@ import {
 
 // Single-series charts use the brand indigo (validated: lightness band, chroma,
 // 3:1 against the surface). Axis text uses text tokens, never the series colour.
-const SERIES = '#4F46E5';
-const GRID = '#E2E8F0';
-const AXIS_TEXT = '#475569';
+const SERIES = '#2B4CB3';
+const GRID = '#E7E2D8';
+const AXIS_TEXT = '#4A4F5C';
 
 const axisProps = {
   tickLine: false,
@@ -102,12 +102,12 @@ export const BarsChart = ({ data, xKey, yKey, label, unit, formatX, height = 220
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey={xKey} tickFormatter={formatX} {...axisProps} />
         <YAxis allowDecimals={false} {...axisProps} width={48} />
-        <Tooltip content={<ChartTooltip formatLabel={formatX} unit={unit} />} cursor={{ fill: '#EEF2FF' }} />
+        <Tooltip content={<ChartTooltip formatLabel={formatX} unit={unit} />} cursor={{ fill: '#ECF0FB' }} />
         <Bar dataKey={yKey} fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
           <LabelList
             dataKey={yKey}
             position="top"
-            fill="#0F172A"
+            fill="#1B1E27"
             fontSize={12}
             fontWeight={600}
             {...(hideZero && { formatter: (value) => (value ? value : '') })}

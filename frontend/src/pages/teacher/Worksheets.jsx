@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { LuFileText, LuSparkles } from 'react-icons/lu';
+import { LuFileText, LuLayers, LuSparkles } from 'react-icons/lu';
 import { useApi, useDebouncedValue, useDocumentTitle } from '../../hooks/useApi';
 import { CLASS_GRADES, formatDate, gradeLabel } from '../../lib/format';
 import PageHeader from '../../components/ui/PageHeader';
@@ -98,23 +98,34 @@ const Worksheets = () => {
         <div className="el-worksheet-cards">
           {libraryCards(worksheets).map((card) => card.kind === 'set' ? (
             <Link key={card.set_id} to={`/teacher/worksheets/sets/${card.set_id}`} className="el-worksheet-card">
-              <span className="el-cell-secondary">
-                {[card.set_class_name, gradeLabel(card.grade_level), '3 levels'].filter(Boolean).join(' · ')}
+              <span className="el-worksheet-card__top">
+                <span className="el-worksheet-card__icon el-worksheet-card__icon--set" aria-hidden="true">
+                  <LuLayers />
+                </span>
+                <span className="el-chip el-chip--accent">Set · 3 levels</span>
               </span>
-              <span className="el-cell-primary fs-6">{card.concept}</span>
-              <span className="el-cell-secondary mt-auto">
+              <span className="el-worksheet-card__title">{card.concept}</span>
+              <span className="el-cell-secondary">{[card.set_class_name, gradeLabel(card.grade_level)].filter(Boolean).join(' · ')}</span>
+              <span className="el-worksheet-card__foot">
                 {card.teacher_first_name} {card.teacher_last_name} · {formatDate(card.created_at)}
               </span>
             </Link>
           ) : (
             <Link key={card.worksheet.worksheet_id} to={`/teacher/worksheets/${card.worksheet.worksheet_id}`} className="el-worksheet-card">
-              <span className="el-cell-secondary">
-                {[card.worksheet.subject_name, gradeLabel(card.worksheet.grade_level), card.worksheet.language !== 'English' && card.worksheet.language].filter(Boolean).join(' · ')}
+              <span className="el-worksheet-card__top">
+                <span className="el-worksheet-card__icon" aria-hidden="true">
+                  <LuFileText />
+                </span>
+                <span className="el-chip">{card.worksheet.question_count} questions</span>
               </span>
-              <span className="el-cell-primary fs-6">{card.worksheet.worksheet_title}</span>
-              {card.worksheet.topic_name && <span className="el-cell-secondary">{card.worksheet.topic_name}</span>}
-              <span className="el-cell-secondary mt-auto">
-                {card.worksheet.question_count} questions · {card.worksheet.teacher_first_name} {card.worksheet.teacher_last_name} · {formatDate(card.worksheet.created_at)}
+              <span className="el-worksheet-card__title">{card.worksheet.worksheet_title}</span>
+              <span className="el-cell-secondary">
+                {[card.worksheet.subject_name, gradeLabel(card.worksheet.grade_level), card.worksheet.topic_name, card.worksheet.language !== 'English' && card.worksheet.language]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <span className="el-worksheet-card__foot">
+                {card.worksheet.teacher_first_name} {card.worksheet.teacher_last_name} · {formatDate(card.worksheet.created_at)}
               </span>
             </Link>
           ))}

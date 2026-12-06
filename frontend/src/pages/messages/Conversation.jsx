@@ -1,21 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LuEye, LuMessagesSquare, LuPencil, LuReply, LuSend, LuUserRound, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuEye, LuMessagesSquare, LuPencil, LuReply, LuSend, LuUserRound, LuX } from 'react-icons/lu';
 import { useApi, useDocumentTitle } from '../../hooks/useApi';
 import { useMutation } from '../../hooks/useMutation';
 import { useAuth } from '../../contexts/useAuth';
 import { useUnread } from '../../contexts/useUnread';
 import { useRealtime, useRealtimeEvent } from '../../contexts/useRealtime';
 import http, { errorMessage } from '../../lib/http';
-import { formatDate, formatTime } from '../../lib/format';
+import { formatDate, formatTime, initials } from '../../lib/format';
 import { learnerRecordPath, MESSAGE_MAX, messagesPath, newDeviceId, VISIBILITY_NOTE } from '../../lib/messaging';
-import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import FormAlert from '../../components/ui/FormAlert';
 import InfoButton from '../../components/ui/InfoButton';
-import FullPageLoader from '../../components/ui/FullPageLoader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import MessageThread from '../../components/messages/MessageThread';
 
@@ -199,9 +197,10 @@ const HistoryModal = ({ history, onClose }) => (
   </Modal>
 );
 
-/** One conversation: the messages (newest at the bottom), who can read it, and a reply box. */
+/** The open conversation's pane: who it's with, the messages (newest at the bottom), a reply box. */
 const Conversation = () => {
   const { conversationId } = useParams();
+  const { reloadList, listSearch = '' } = useOutletContext() ?? {};
   const { user } = useAuth();
   const { refresh } = useUnread();
   const { connected, emit } = useRealtime();
@@ -215,7 +214,7 @@ const Conversation = () => {
   const highlightTimer = useRef(null);
   useEffect(() => () => clearTimeout(highlightTimer.current), []);
   const remove = useMutation();
-  const endRef = useRef(null);
+  const bodyRef = useRef(null);
   // Every message seen since the page opened: each refresh returns only the latest
   // ones, and nothing should disappear once it has been shown.
   const [seen, setSeen] = useState({ source: null, messages: [] });
@@ -283,7 +282,8 @@ const Conversation = () => {
 
   // Keep the newest message in view, and look for replies while the page is open.
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' });
+    const body = bodyRef.current;
+    if (body) body.scrollTop = body.scrollHeight;
   }, [latestId]);
   useEffect(() => {
     if (connected) return undefined;
@@ -293,9 +293,20 @@ const Conversation = () => {
     return () => clearInterval(timer);
   }, [reload, connected]);
 
-  if (loading && !data) return <FullPageLoader label="Loading conversation…" />;
+  if (loading && !data) {
+    return (
+      <section className="el-panel el-conversation" aria-busy="true" aria-label="Loading conversation">
+        <div className="el-inbox__loading">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="el-skeleton" aria-hidden="true" />
+          ))}
+        </div>
+      </section>
+    );
+  }
   if (error && !data) {
     return (
+      <section className="el-panel">
       <EmptyState
         icon={LuMessagesSquare}
         title="Couldn’t open this conversation"
@@ -307,6 +318,7 @@ const Conversation = () => {
       >
         {error}
       </EmptyState>
+      </section>
     );
   }
 
@@ -375,38 +387,48 @@ const Conversation = () => {
   const c = conversation;
   const learnerName = `${c.learner_first_name} ${c.learner_last_name}`;
 
-  const conversationPage = (
+  const title = isParent ? `About ${c.learner_first_name}` : `${c.guardian_first_name} ${c.guardian_last_name}`;
+  const subtitle = isParent
+    ? [c.class_name, c.school_name].filter(Boolean).join(' · ')
+    : `Parent · about ${learnerName}${c.class_name ? ` · ${c.class_name}` : ''}`;
+
+  return (
     <>
-      <PageHeader
-        back={{ to: messagesPath(user.role), label: 'Messages' }}
-        eyebrow={isParent ? [c.class_name, c.school_name].filter(Boolean).join(' · ') : `About ${learnerName}${c.class_name ? ` · ${c.class_name}` : ''}`}
-        title={isParent ? `About ${c.learner_first_name}` : `${c.guardian_first_name} ${c.guardian_last_name}`}
-        description={isParent ? undefined : 'Parent'}
-        info={
-          isParent && (
+      <section className="el-panel el-conversation" aria-labelledby="conversation-title">
+        <header className="el-pane-head">
+          <Link to={`${messagesPath(user.role)}${listSearch}`} className="el-icon-btn el-pane-head__back" aria-label="Back to messages">
+            <LuArrowLeft aria-hidden="true" />
+          </Link>
+          <span className="el-avatar el-avatar--soft" aria-hidden="true">
+            {isParent ? initials(c.learner_first_name, c.learner_last_name) : initials(c.guardian_first_name, c.guardian_last_name)}
+          </span>
+          <div className="el-pane-head__text">
+            <h2 id="conversation-title" className="el-pane-head__title">
+              {title}
+            </h2>
+            <p className="el-pane-head__subtitle">{subtitle}</p>
+          </div>
+          {isParent && (
             <InfoButton label="Who can read this" title="Who can read this">
               <p className="mb-0">{VISIBILITY_NOTE.parent}</p>
             </InfoButton>
-          )
-        }
-        actions={
+          )}
           <Link
             to={isParent ? `/parent/children/${c.learner_id}` : learnerRecordPath(user.role, c.learner_id)}
-            className="btn btn-light d-inline-flex align-items-center gap-2"
+            className="btn btn-light btn-sm d-inline-flex align-items-center gap-2 flex-shrink-0"
+            aria-label={isParent ? `${c.learner_first_name}’s progress` : `Learner record for ${learnerName}`}
           >
-            <LuUserRound aria-hidden="true" /> {isParent ? `${c.learner_first_name}’s progress` : 'Learner record'}
+            <LuUserRound aria-hidden="true" />
+            <span className="d-none d-sm-inline">{isParent ? `${c.learner_first_name}’s progress` : 'Learner record'}</span>
           </Link>
-        }
-      />
-
-      <section className="el-panel el-conversation" aria-label="Conversation">
+        </header>
         {!isParent && (
           <p className="el-conversation__note">
             <LuEye aria-hidden="true" /> {VISIBILITY_NOTE[user.role]}
           </p>
         )}
 
-        <div className="el-conversation__body" role="log" aria-live="polite" aria-label="Messages">
+        <div className="el-conversation__body" role="log" aria-live="polite" aria-label="Messages" ref={bodyRef}>
           {hasMore && (
             <div className="text-center mb-3">
               <Button variant="light" size="sm" onClick={loadEarlier} disabled={older.loading}>
@@ -424,7 +446,6 @@ const Conversation = () => {
             handlers={handlers}
             highlighted={highlighted}
           />
-          <div ref={endRef} />
         </div>
 
         <p className="el-typing" aria-live="polite">
@@ -447,7 +468,10 @@ const Conversation = () => {
             me={user.user_id}
             draft={draft}
             onCancelDraft={() => setDraft(null)}
-            onSent={reload}
+            onSent={() => {
+              reload();
+              reloadList?.();
+            }}
             onEdited={(message) => {
               showLive(message);
               toast.success('Message edited');
@@ -475,8 +499,6 @@ const Conversation = () => {
       <HistoryModal history={history} onClose={() => setHistory(null)} />
     </>
   );
-
-  return isParent ? <div className="el-parent">{conversationPage}</div> : conversationPage;
 };
 
 export default Conversation;

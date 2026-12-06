@@ -167,6 +167,7 @@ const Literacy = () => {
       <section className="el-panel" aria-label="Literacy assessments">
         <div className="el-toolbar">
           <FilterTabs
+            variant="underline"
             label="Show"
             value={tab}
             onChange={(value) => setSearchParams(value === 'forms' ? {} : { tab: value }, { replace: true })}

@@ -9,13 +9,14 @@ import { conflict, onDuplicate } from '../../utils/httpError.js';
 import { created, ok } from '../../utils/respond.js';
 import { requireRoomInClass } from '../schoolAdmin/scope.js';
 import { findClassForTeacher, findLearnerForTeacher, requireActiveClass } from './scope.js';
+import { droppedLearners, DROP_POINTS } from '../../services/teacherInsights.js';
 
 // GET /api/teacher/dashboard — today's work: what to mark, classes, and what's coming up.
 export const getDashboard = async (req, res) => {
   const teacherId = req.user.userId;
 
   // Active classes are this year's: closing a year deactivates its classes.
-  const [classes, assessments, upcoming] = await Promise.all([
+  const [classes, assessments, upcoming, dropped] = await Promise.all([
     ClassModel.forTeacher(teacherId),
     Assessment.listForTeacher(teacherId),
     pool.query(
@@ -29,6 +30,7 @@ export const getDashboard = async (req, res) => {
        LIMIT 5`,
       [teacherId]
     ),
+    droppedLearners(teacherId),
   ]);
 
   const toMark = assessments.filter((a) => a.marked_count < a.learner_count);
@@ -52,6 +54,8 @@ export const getDashboard = async (req, res) => {
     classes,
     toMark: toMark.filter((a) => a.class_is_active).slice(0, 6),
     upcoming: upcoming.rows,
+    // Worth a look: learners whose average fell sharply since the term before.
+    insights: { dropped, drop_points: DROP_POINTS },
   });
 };
 

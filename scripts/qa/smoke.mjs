@@ -91,7 +91,7 @@ await run('A-03', 'One-click demo sign-in for each role shows the demo banner', 
   for (const role of ['teacher', 'school admin', 'parent']) {
     const page = await session();
     await demo(page, role);
-    await expectVisible(page.getByText('Demo account.'));
+    await expectVisible(page.getByText('Demo school'));
     await page.context().close();
   }
 });
@@ -99,7 +99,8 @@ await run('A-03', 'One-click demo sign-in for each role shows the demo banner', 
 await run('A-04', 'Signing out ends the session; protected pages send you to sign in', async () => {
   const page = await session();
   await demo(page, 'teacher');
-  await page.getByRole('button', { name: /account menu/i }).click();
+  // On a desktop the account menu is at the foot of the sidebar.
+  await page.getByRole('button', { name: /^Your account:/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   await page.goto(`${BASE}/teacher/classes`);
@@ -126,7 +127,7 @@ await run('A-05', 'Forgot password gives the same answer for any email', async (
 await run('A-06', 'Demo accounts can’t change their password', async () => {
   const page = await session();
   await demo(page, 'teacher');
-  await page.goto(`${BASE}/profile`);
+  await page.goto(`${BASE}/profile/password`);
   await expectVisible(page.getByText(/their password can’t be changed/));
   await page.context().close();
 });
@@ -190,6 +191,7 @@ await run('SA-05', 'Invite a parent from a learner’s record and get a link to 
   await demo(page, 'school admin');
   await page.goto(`${BASE}/school-admin/learners?search=Bongani`);
   await page.getByText(/Mokoena, Bongani/).first().click();
+  await page.getByRole('navigation', { name: /record$/ }).getByRole('link', { name: 'Details & family' }).click();
   await page.getByRole('region', { name: 'Parent portal' }).getByRole('button', { name: /Invite/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Email address').fill(`parent${stamp}@example.com`);
@@ -205,6 +207,7 @@ await run('SA-08', 'Privacy: record a paper form and download a learner’s data
   await demo(page, 'school admin');
   await page.goto(`${BASE}/school-admin/learners?search=Amahle`);
   await page.getByText(/Dlamini, Amahle/).first().click();
+  await page.getByRole('navigation', { name: /record$/ }).getByRole('link', { name: 'Details & family' }).click();
   const panel = page.getByRole('region', { name: 'Consent' });
   await panel.getByRole('button', { name: /Record a paper form/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Record a paper form' });
@@ -262,7 +265,7 @@ await run('T-04', 'The class marksheet shows the new marks', async () => {
   await demo(page, 'teacher');
   await page.goto(`${BASE}/teacher/classes`);
   await page.getByRole('link', { name: /Grade 1A/ }).first().click();
-  await page.getByRole('tab', { name: /Marksheet/ }).click();
+  await page.getByRole('navigation', { name: /sections$/ }).getByRole('link', { name: /Marksheet/ }).click();
   await expectVisible(page.getByText(`Smoke spelling test ${stamp}`));
   await page.context().close();
 });
@@ -308,10 +311,11 @@ await run('T-16', 'The class progress tab and a term-report comment', async () =
   await demo(page, 'teacher');
   await page.goto(`${BASE}/teacher/classes`);
   await page.getByRole('link', { name: 'Grade 1A' }).click();
-  await page.getByRole('tab', { name: 'Progress' }).click();
+  await page.getByRole('navigation', { name: /sections$/ }).getByRole('link', { name: 'Progress' }).click();
   await expectVisible(page.getByText(/assessed in term/));
-  await page.getByRole('tab', { name: 'Learners' }).click();
+  await page.getByRole('navigation', { name: /sections$/ }).getByRole('link', { name: /^Learners/ }).click();
   await page.getByRole('link', { name: /Dlamini, Amahle/ }).click();
+  await page.getByRole('navigation', { name: /record$/ }).getByRole('link', { name: 'Term report' }).click();
   await page.getByLabel('Comment for the report').fill(`Amahle is reading more words on her own this term. Smoke ${stamp}`);
   await page.getByRole('button', { name: 'Save comment' }).click();
   await expectVisible(page.getByText('Comment saved'));
@@ -323,7 +327,7 @@ await run('T-17', 'A mark entered offline syncs once the signal returns', async 
   await demo(page, 'teacher');
   await page.goto(`${BASE}/teacher/classes`);
   await page.getByRole('link', { name: 'Grade 1A' }).click();
-  await page.getByRole('tab', { name: 'Assessments' }).click();
+  await page.getByRole('navigation', { name: /sections$/ }).getByRole('link', { name: 'Assessments' }).click();
   await page.getByRole('link', { name: 'Phonics quiz' }).click();
   await page.getByLabel(/Mark for Amahle/).waitFor();
   await page.context().setOffline(true);
@@ -353,10 +357,11 @@ await run('P-02', 'A parent is told about the reply and the announcement, and op
   await demo(page, 'parent');
   await page.getByRole('button', { name: /^Notifications, \d+ unread/ }).click();
   await page.getByRole('button', { name: /Thandi Nkosi sent you a message about Amahle/ }).first().click();
-  await expectVisible(page.getByText(`Smoke reply ${stamp}`));
+  // On a phone the list pane is hidden but still holds a preview of the reply: look in the thread.
+  await expectVisible(page.getByRole('log', { name: 'Messages' }).getByText(`Smoke reply ${stamp}`));
   await page.goto(`${BASE}/parent/messages?tab=announcements`);
   await page.getByRole('link', { name: new RegExp(`Smoke outing ${stamp}`) }).click();
-  await expectVisible(page.getByText('We are visiting the library on Thursday.'));
+  await expectVisible(page.locator('.el-announcement__body').getByText('We are visiting the library on Thursday.'));
   await page.context().close();
 });
 

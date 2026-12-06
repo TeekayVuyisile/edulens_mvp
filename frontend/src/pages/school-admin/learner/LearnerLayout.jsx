@@ -1,43 +1,34 @@
 import { useState } from 'react';
 import { Alert, Button } from 'react-bootstrap';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LuArrowRightLeft, LuDownload, LuLogOut, LuMessageCircle, LuPencil, LuSchool, LuTrash2, LuUndo2 } from 'react-icons/lu';
-import http, { errorMessage } from '../../lib/http';
-import ConsentPanel from '../../components/learners/ConsentPanel';
-import ReadingPanel from '../../components/literacy/ReadingPanel';
-import PathwayPanel from '../../components/literacy/PathwayPanel';
-import PracticeSummary from '../../components/phonics/PracticeSummary';
-import TermReportPanel from '../../components/literacy/TermReportPanel';
-import { useApi, useDocumentTitle } from '../../hooks/useApi';
-import { useMutation } from '../../hooks/useMutation';
-import { formatDate, fullName, gradeLabel, isCurrentLearner, learnerStatus } from '../../lib/format';
-import {
-  ClassHistoryPanel,
-  DetailsPanel,
-  GuardianPanel,
-  SupportPanel,
-} from '../../components/learners/LearnerPanels';
-import SubjectMarksPanel from '../../components/learners/SubjectMarksPanel';
-import PageHeader from '../../components/ui/PageHeader';
-import StatusBadge from '../../components/ui/StatusBadge';
-import EmptyState from '../../components/ui/EmptyState';
-import RowActions from '../../components/ui/RowActions';
-import FullPageLoader from '../../components/ui/FullPageLoader';
-import LearnerFormModal from '../../components/learners/LearnerFormModal';
-import MoveLearnerModal from './components/MoveLearnerModal';
-import LearnerStatusDialogs from './components/LearnerStatusDialogs';
-import ParentAccessPanel from './components/ParentAccessPanel';
-import NewMessageModal from '../../components/messages/NewMessageModal';
-import { messagesPath } from '../../lib/messaging';
+import http, { errorMessage } from '../../../lib/http';
+import { useApi, useDocumentTitle } from '../../../hooks/useApi';
+import { useMutation } from '../../../hooks/useMutation';
+import { formatDate, fullName, isCurrentLearner, learnerStatus } from '../../../lib/format';
+import { messagesPath } from '../../../lib/messaging';
+import PageHeader from '../../../components/ui/PageHeader';
+import StatusBadge from '../../../components/ui/StatusBadge';
+import EmptyState from '../../../components/ui/EmptyState';
+import RowActions from '../../../components/ui/RowActions';
+import FullPageLoader from '../../../components/ui/FullPageLoader';
+import LearnerFormModal from '../../../components/learners/LearnerFormModal';
+import NewMessageModal from '../../../components/messages/NewMessageModal';
+import { LearnerFacts, LearnerTabs } from '../../../components/learners/LearnerRecord';
+import MoveLearnerModal from '../components/MoveLearnerModal';
+import LearnerStatusDialogs from '../components/LearnerStatusDialogs';
 
-const LearnerDetail = () => {
+/**
+ * A learner's record for a school admin: header with the record's actions (edit, message,
+ * move, leave/return, download, delete), the facts strip, then the shared tabs.
+ */
+const AdminLearnerLayout = () => {
   const { learnerId } = useParams();
   const navigate = useNavigate();
   const { data, loading, error, reload } = useApi(`/api/school-admin/learners/${learnerId}`);
   const classesQuery = useApi('/api/school-admin/classes');
   useDocumentTitle(data ? fullName(data.learner) : 'Learner');
-
   const [dialog, setDialog] = useState(null);
   const mutate = useMutation();
   const close = () => setDialog(null);
@@ -51,7 +42,9 @@ const LearnerDetail = () => {
     );
   }
 
-  const { learner, history, performance, consents } = data;
+  const { learner } = data;
+  const marks = data.marks ?? [];
+  const base = `/school-admin/learners/${learner.learner_id}`;
   const current = isCurrentLearner(learner);
   const anonymised = Boolean(learner.anonymised_at);
 
@@ -76,7 +69,7 @@ const LearnerDetail = () => {
   };
 
   return (
-    <>
+    <div className="el-learner">
       <PageHeader
         back={{ to: '/school-admin/learners', label: 'All learners' }}
         eyebrow={learner.admission_number && <span className="font-monospace">{learner.admission_number}</span>}
@@ -89,9 +82,8 @@ const LearnerDetail = () => {
         description={
           learner.class_name ? (
             <>
-              <Link to={`/school-admin/classes/${learner.current_class_id}`}>{learner.class_name}</Link> ·{' '}
-              {gradeLabel(learner.grade_level)} · {learner.academic_year}
-              {learner.teacher_first_name && ` · ${learner.teacher_first_name} ${learner.teacher_last_name}`}
+              <Link to={`/school-admin/classes/${learner.current_class_id}`}>{learner.class_name}</Link>
+              {learner.teacher_first_name && ` · Class teacher: ${learner.teacher_first_name} ${learner.teacher_last_name}`}
             </>
           ) : current ? (
             'Not in a class yet'
@@ -101,19 +93,20 @@ const LearnerDetail = () => {
         }
         actions={
           <>
-            {!anonymised && (
-              <Button variant="light" onClick={() => setDialog({ type: 'edit' })} className="d-inline-flex align-items-center gap-2">
-                <LuPencil aria-hidden="true" /> Edit
-              </Button>
-            )}
-            {current && (
-              <Button variant="light" onClick={() => setDialog({ type: 'message' })} className="d-inline-flex align-items-center gap-2">
-                <LuMessageCircle aria-hidden="true" /> Message parent
-              </Button>
-            )}
             {current && (
               <Button onClick={() => setDialog({ type: 'move' })} className="d-inline-flex align-items-center gap-2">
                 <LuArrowRightLeft aria-hidden="true" /> {learner.current_class_id ? 'Move class' : 'Place in a class'}
+              </Button>
+            )}
+            {current && (
+              // Icon only on a phone, so the actions stay on one line.
+              <Button
+                variant="light"
+                onClick={() => setDialog({ type: 'message' })}
+                className="d-inline-flex align-items-center gap-2"
+                aria-label="Message parent"
+              >
+                <LuMessageCircle aria-hidden="true" /> <span className="d-none d-sm-inline">Message parent</span>
               </Button>
             )}
             <RowActions
@@ -122,6 +115,7 @@ const LearnerDetail = () => {
                 anonymised
                   ? [{ label: 'Download data', icon: LuDownload, onClick: downloadData }]
                   : [
+                      { label: 'Edit details', icon: LuPencil, onClick: () => setDialog({ type: 'edit' }) },
                       current
                         ? { label: 'Mark as left school', icon: LuLogOut, onClick: () => setDialog({ type: 'leave', learner }) }
                         : { label: 'Return to school', icon: LuUndo2, onClick: () => setDialog({ type: 'return', learner }) },
@@ -142,31 +136,21 @@ const LearnerDetail = () => {
         </Alert>
       )}
 
-      <div className="el-split">
-        <div className="el-stack">
-          <SubjectMarksPanel learner={learner} performance={performance} />
-          <ReadingPanel learner={learner} role="school-admin" />
-          <TermReportPanel learner={learner} role="school-admin" canEdit={!anonymised} />
-          {learner.current_class_id && <PathwayPanel learner={learner} role="school-admin" />}
-          <PracticeSummary url={`/api/school-admin/learners/${learner.learner_id}/phonics`} />
-          <ClassHistoryPanel learner={learner} history={history} />
-        </div>
-        <div className="el-stack">
-          <DetailsPanel learner={learner} />
-          {!anonymised && <GuardianPanel learner={learner} onEdit={() => setDialog({ type: 'edit' })} />}
-          {!anonymised && <ParentAccessPanel learner={learner} />}
-          {!anonymised && <SupportPanel learner={learner} />}
-          <ConsentPanel
-            learner={learner}
-            consents={consents}
-            canRecord
-            onChanged={(message) => {
-              toast.success(message);
-              reload();
-            }}
-          />
-        </div>
-      </div>
+      <LearnerFacts learner={learner} marks={marks} />
+      <LearnerTabs base={base} learner={learner} marks={marks} />
+
+      <Outlet
+        context={{
+          ...data,
+          marks,
+          role: 'school-admin',
+          base,
+          anonymised,
+          canEditReport: !anonymised,
+          openDialog: (type) => setDialog({ type }),
+          reload,
+        }}
+      />
 
       {dialog?.type === 'message' && (
         <NewMessageModal
@@ -175,9 +159,7 @@ const LearnerDetail = () => {
           onSent={(conversation) => navigate(messagesPath('school_admin', conversation.conversation_id))}
         />
       )}
-      {dialog?.type === 'edit' && (
-        <LearnerFormModal learner={learner} onClose={close} onSaved={(_, message) => afterChange(message)} />
-      )}
+      {dialog?.type === 'edit' && <LearnerFormModal learner={learner} onClose={close} onSaved={(_, message) => afterChange(message)} />}
       {dialog?.type === 'move' && (
         <MoveLearnerModal
           learner={learner}
@@ -187,8 +169,8 @@ const LearnerDetail = () => {
         />
       )}
       <LearnerStatusDialogs dialog={dialog} mutate={mutate} onClose={close} onDone={afterChange} />
-    </>
+    </div>
   );
 };
 
-export default LearnerDetail;
+export default AdminLearnerLayout;

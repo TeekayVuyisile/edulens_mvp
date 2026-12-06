@@ -61,7 +61,9 @@ const NotificationBell = () => {
 
       <Dropdown.Menu className="el-dropdown el-notifications">
         <div className="el-notifications__head">
-          <span className="fw-semibold">Notifications</span>
+          <span className="fw-semibold">
+            Notifications{unread > 0 && <span className="el-notifications__count">{unread} new</span>}
+          </span>
           {unread > 0 && (
             <button type="button" className="btn btn-link btn-sm p-0 d-inline-flex align-items-center gap-1" onClick={markAll}>
               <LuCheckCheck aria-hidden="true" /> Mark all as read
@@ -77,7 +79,16 @@ const NotificationBell = () => {
         {state.error && <div className="el-notifications__empty text-danger">{state.error}</div>}
         {state.items?.length === 0 && <div className="el-notifications__empty">You’re all caught up.</div>}
 
-        {state.items?.map((n) => {
+        {[
+          { key: 'new', label: 'New', items: state.items?.filter((n) => !n.read_at) ?? [] },
+          { key: 'earlier', label: 'Earlier', items: state.items?.filter((n) => n.read_at) ?? [] },
+        ]
+          .filter((group) => group.items.length)
+          .map((group) => [
+            <Dropdown.Header key={group.key} as="div" className="el-notifications__group">
+              {group.label}
+            </Dropdown.Header>,
+            ...group.items.map((n) => {
           const Icon = ICONS[n.kind] ?? LuBell;
           return (
             <Dropdown.Item
@@ -97,13 +108,15 @@ const NotificationBell = () => {
                   {!n.read_at && <span className="visually-hidden"> (unread)</span>}
                 </span>
               </span>
+              {!n.read_at && <span className="el-notifications__dot" aria-hidden="true" />}
             </Dropdown.Item>
           );
-        })}
+            }),
+          ])}
 
         <Dropdown.Divider className="my-1" />
         <Dropdown.Item as={Link} to={messagesPath(user.role)} className="text-center small fw-semibold">
-          Open messages
+          Open all messages
         </Dropdown.Item>
       </Dropdown.Menu>
     </Dropdown>

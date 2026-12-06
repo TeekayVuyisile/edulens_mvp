@@ -6,15 +6,15 @@ import '../../styles/charts.css';
 // colour-blind separation and 3:1 contrast checks on the white panel surface.
 
 export const INK = {
-  series: '#4F46E5', // on or above the grade expectation
+  series: '#2B4CB3', // on or above the grade expectation
   below: '#D97706', // below the grade expectation (always with a label or legend too)
-  track: '#E0E7FF', // the lighter step of the series ramp
-  trackBelow: '#FEF3C7',
-  grid: '#E2E8F0',
-  rule: '#CBD5E1',
-  axis: '#64748B',
-  text: '#0F172A',
-  muted: '#475569',
+  track: '#D6DFF5', // the lighter step of the series ramp
+  trackBelow: '#FDF0D2',
+  grid: '#E7E2D8',
+  rule: '#D6D0C4',
+  axis: '#5E6472',
+  text: '#1B1E27',
+  muted: '#4A4F5C',
   quiet: '#94A3B8',
 };
 

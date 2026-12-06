@@ -50,6 +50,30 @@ describe('dashboard and classes', () => {
     expect(list.body.data.classes[0]).toMatchObject({ class_name: 'Grade 1A', is_primary: true, learner_count: 2, assessment_count: 2 });
   });
 
+  it('flags learners whose average fell sharply since the term before', async () => {
+    const dropped = await createLearner({ klass, first_name: 'Sipho', last_name: 'Mokoena' });
+    const steady = await createLearner({ klass, first_name: 'Ayanda', last_name: 'Zulu' });
+    const otherClass = await createClass({ school_id: klass.school_id, class_name: 'Not mine' });
+    const elsewhere = await createLearner({ klass: otherClass });
+    const t1 = await createAssessment({ teacher, klass, term_number: '1' });
+    const t2 = await createAssessment({ teacher, klass, term_number: '2' });
+    const o1 = await createAssessment({ teacher, klass: otherClass, term_number: '1' });
+    const o2 = await createAssessment({ teacher, klass: otherClass, term_number: '2' });
+    await createGrade({ assessment: t1, learner: dropped, teacher, percentage: 80 });
+    await createGrade({ assessment: t2, learner: dropped, teacher, percentage: 50 });
+    await createGrade({ assessment: t1, learner: steady, teacher, percentage: 70 });
+    await createGrade({ assessment: t2, learner: steady, teacher, percentage: 62 });
+    await createGrade({ assessment: o1, learner: elsewhere, teacher, percentage: 90 });
+    await createGrade({ assessment: o2, learner: elsewhere, teacher, percentage: 20 });
+
+    const { body } = await api('get', '/dashboard');
+
+    expect(body.data.insights.drop_points).toBe(15);
+    expect(body.data.insights.dropped).toEqual([
+      expect.objectContaining({ learner_id: dropped.learner_id, first_name: 'Sipho', average: 50, previous_average: 80, drop: 30, term: '2', previous_term: '1', class_id: klass.class_id }),
+    ]);
+  });
+
   it('builds a marksheet of learners against assessments, per term', async () => {
     const zola = await createLearner({ klass, first_name: 'Zola', last_name: 'Zulu' });
     const term1 = await createAssessment({ teacher, klass, term_number: '1' });

@@ -498,7 +498,9 @@ export const seedDemo = async ({ reset = false } = {}) => {
         // The last assessment is still being marked in one class.
         const marked = index === assessmentPlan.length - 1 && klass.grade_level === '1' ? learners.slice(0, 3) : learners;
         const entries = marked.map((learner, i) => {
-          const score = Math.max(0, Math.min(1, ability[i] + (random() - 0.5) * 0.2));
+          // The last learner in each class slips in term 3, so "Worth a look" has something to show.
+          const slip = i === learners.length - 1 && term === '3' ? 0.35 : 0;
+          const score = Math.max(0, Math.min(1, ability[i] - slip + (random() - 0.5) * 0.2));
           const band = score >= 0.7 ? 'high' : score >= 0.5 ? 'mid' : 'low';
           return { learner_id: learner.learner_id, marks_obtained: Math.round(score * total), teacher_feedback: pick(COMMENTS[band]) || null };
         });

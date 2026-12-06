@@ -35,7 +35,7 @@ describe('demo sign-in', () => {
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
     await user.click(teacher);
 
-    expect(await screen.findByText('Demo account.')).toBeInTheDocument();
+    expect(await screen.findByText('Demo school')).toBeInTheDocument();
     expect(requests.find((r) => r.url === '/api/auth/demo-login').body).toEqual({ account: 'teacher' });
     expect(tokenStore.get()).toBe('demo-token');
 
@@ -81,6 +81,6 @@ describe('demo sign-in', () => {
     renderApp('/profile');
 
     expect(await screen.findByRole('button', { name: /account menu/i })).toBeInTheDocument();
-    expect(screen.queryByText('Demo account.')).toBeNull();
+    expect(screen.queryByText('Demo school')).toBeNull();
   });
 });

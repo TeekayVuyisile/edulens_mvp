@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Form, Table } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LuPencil, LuPower, LuSend, LuUserPlus, LuUsers } from 'react-icons/lu';
 import { useApi, useDebouncedValue, useDocumentTitle } from '../../hooks/useApi';
@@ -27,8 +27,16 @@ const Users = () => {
   const [status, setStatus] = useState('all');
   const [role, setRole] = useState('');
   const [schoolId, setSchoolId] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [page, setPage] = useState(1);
+  // ?q= (from the Ctrl K search) fills the search box, also when it changes on this page.
+  const linkedSearch = searchParams.get('q');
+  const [seenSearch, setSeenSearch] = useState(linkedSearch);
+  if (seenSearch !== linkedSearch) {
+    setSeenSearch(linkedSearch);
+    if (linkedSearch) setSearch(linkedSearch);
+  }
   const debouncedSearch = useDebouncedValue(search.trim());
 
   const { data, loading, error, reload } = useApi('/api/super-admin/users', {
